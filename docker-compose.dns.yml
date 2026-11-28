@@ -1,0 +1,27 @@
+# Дополнительный override для локального домена ivan-pc.biplane.
+# Поднимать вместе с debug-оркестрацией:
+#   docker compose --env-file debug.env -f docker-compose.debug.yml -f docker-compose.dns.yml up -d
+#
+# В debug.env обязательно задайте:
+#   BIPLANE_LAN_IP=192.168.3.36
+#   UPSTREAM_DNS=1.1.1.1
+#
+# После этого в роутере укажите DNS-сервер = BIPLANE_LAN_IP
+# (DHCP option 6), либо пропишите этот DNS вручную на устройствах.
+
+name: myak-biplane-debug
+
+services:
+  dns:
+    image: andyshinn/dnsmasq:2.80
+    container_name: myak-biplane-dns
+    command:
+      - --address=/ivan-pc.biplane/${BIPLANE_LAN_IP}
+      - --domain=biplane
+      - --server=${UPSTREAM_DNS:-1.1.1.1}
+      - --server=${UPSTREAM_DNS2:-8.8.8.8}
+      - --log-facility=-
+    ports:
+      - "53:53/udp"
+      - "53:53/tcp"
+    restart: unless-stopped
