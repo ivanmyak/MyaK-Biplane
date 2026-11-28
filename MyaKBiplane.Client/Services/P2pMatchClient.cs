@@ -265,7 +265,7 @@ public sealed class P2pMatchClient : IManualMatchClient
     }
 
     /// <inheritdoc />
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         ResetPeer();
 
@@ -273,7 +273,7 @@ public sealed class P2pMatchClient : IManualMatchClient
         _self = null;
         self?.Dispose();
 
-        await ValueTask.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 
     /// <summary>Вызывается при открытии прямого DataChannel.</summary>
