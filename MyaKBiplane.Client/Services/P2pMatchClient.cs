@@ -592,9 +592,14 @@ public sealed class P2pMatchClient : IManualMatchClient
             return;
         }
 
+        _ = InvokeWebRtcAsync("myakWebrtc.send", json);
+    }
+
+    private async Task InvokeWebRtcAsync(string identifier, params object?[] args)
+    {
         try
         {
-            _ = _js.InvokeVoidAsync("myakWebrtc.send", json).AsTask();
+            await _js.InvokeVoidAsync(identifier, args);
         }
         catch (JSException)
         {
@@ -613,14 +618,7 @@ public sealed class P2pMatchClient : IManualMatchClient
         _lastInputSent = 0d;
         _rttMilliseconds = -1;
 
-        try
-        {
-            _ = _js.InvokeVoidAsync("myakWebrtc.close").AsTask();
-        }
-        catch (JSException)
-        {
-            // Страница уже выгружается.
-        }
+        _ = InvokeWebRtcAsync("myakWebrtc.close");
     }
 
     private RoomInfo BuildInfo() => new()
