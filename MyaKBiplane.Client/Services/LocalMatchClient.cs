@@ -89,7 +89,7 @@ public sealed class LocalMatchClient : IMatchClient
             : Math.Min(0.1d, (timestamp - _lastTimestamp) / 1000d);
         _lastTimestamp = timestamp;
 
-        _session.Update(ToPlayerInput(input), (float)delta);
+        _session.Update(input.ToPlayerInput(), (float)delta);
 
         if (_session.IsFinished)
         {
@@ -184,22 +184,5 @@ public sealed class LocalMatchClient : IMatchClient
     }
 
     private static PlaneKind ParseKind(string kindName) =>
-        Enum.TryParse<PlaneKind>(kindName, ignoreCase: true, out var kind)
-            ? kind
-            : PlaneKind.Biplane;
-
-    private static PlayerInput ToPlayerInput(InputState input) => new()
-    {
-        Thrust = input.Thrust,
-        Turn = input.Turn,
-        MoveX = input.MoveX,
-        MoveY = input.MoveY,
-        AimX = input.AimX,
-        AimY = input.AimY,
-        Fire = input.Fire,
-        Ability = input.Ability,
-        Reload = input.Reload,
-        Eject = input.Eject,
-        Parachute = input.Parachute
-    };
+        PlaneKindNames.TryParse(kindName, out var kind) ? kind : PlaneKind.Biplane;
 }

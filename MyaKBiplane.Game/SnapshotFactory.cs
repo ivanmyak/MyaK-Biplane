@@ -143,8 +143,7 @@ public static class SnapshotFactory
     /// </summary>
     /// <param name="kind">Класс аппарата.</param>
     /// <returns><c>biplane</c> или <c>pterodactyl</c>.</returns>
-    public static string ToKindName(PlaneKind kind) =>
-        kind == PlaneKind.Biplane ? "biplane" : "pterodactyl";
+    public static string ToKindName(PlaneKind kind) => PlaneKindNames.ToName(kind);
 
     /// <summary>
     /// Преобразует состояние лётчика в строковое имя.

@@ -30,10 +30,10 @@ public sealed class HostGameSessionTests
         var hostPlanes = hostSnapshot.RootElement.GetProperty("planes").EnumerateArray().ToArray();
         var guestPlanes = guestSnapshot.RootElement.GetProperty("planes").EnumerateArray().ToArray();
 
-        Assert.Equal(ToName(hostKind), hostPlanes[0].GetProperty("kind").GetString());
-        Assert.Equal(ToName(guestKind), hostPlanes[1].GetProperty("kind").GetString());
-        Assert.Equal(ToName(hostKind), guestPlanes[0].GetProperty("kind").GetString());
-        Assert.Equal(ToName(guestKind), guestPlanes[1].GetProperty("kind").GetString());
+        Assert.Equal(PlaneKindNames.ToName(hostKind), hostPlanes[0].GetProperty("kind").GetString());
+        Assert.Equal(PlaneKindNames.ToName(guestKind), hostPlanes[1].GetProperty("kind").GetString());
+        Assert.Equal(PlaneKindNames.ToName(hostKind), guestPlanes[0].GetProperty("kind").GetString());
+        Assert.Equal(PlaneKindNames.ToName(guestKind), guestPlanes[1].GetProperty("kind").GetString());
         Assert.Equal(1, guestSnapshot.RootElement.GetProperty("yourSlot").GetInt32());
     }
 
@@ -87,7 +87,4 @@ public sealed class HostGameSessionTests
         var scores = snapshot.RootElement.GetProperty("scores").EnumerateArray().Select(x => x.GetInt32()).ToArray();
         Assert.Equal(ZeroScores, scores);
     }
-
-    private static string ToName(PlaneKind kind) =>
-        kind == PlaneKind.Biplane ? "biplane" : "pterodactyl";
 }

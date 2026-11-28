@@ -133,7 +133,7 @@ public sealed class HostGameSession
 
         while (_accumulator >= FixedStep && steps < MaxStepsPerFrame && !IsFinished)
         {
-            _world.Step(ToPlayerInput(_hostInput), ToPlayerInput(_guestInput), FixedStep);
+            _world.Step(_hostInput.ToPlayerInput(), _guestInput.ToPlayerInput(), FixedStep);
 
             // Команды действуют ровно один шаг: иначе зажатая R сразу же
             // начинала бы следующую перезарядку.
@@ -304,19 +304,4 @@ public sealed class HostGameSession
         input.Eject = false;
         input.Parachute = false;
     }
-
-    private static PlayerInput ToPlayerInput(InputState input) => new()
-    {
-        Thrust = input.Thrust,
-        Turn = input.Turn,
-        MoveX = input.MoveX,
-        MoveY = input.MoveY,
-        AimX = input.AimX,
-        AimY = input.AimY,
-        Fire = input.Fire,
-        Ability = input.Ability,
-        Reload = input.Reload,
-        Eject = input.Eject,
-        Parachute = input.Parachute
-    };
 }

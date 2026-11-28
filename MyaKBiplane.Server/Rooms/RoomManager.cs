@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.AspNetCore.SignalR;
 using MyaKBiplane.Core.Simulation;
+using MyaKBiplane.Game;
 using MyaKBiplane.Server.Hubs;
 using MyaKBiplane.Shared.Contracts;
 
@@ -206,7 +207,7 @@ public sealed class RoomManager
 
     private static PlaneKind ParseKind(string kindName)
     {
-        if (Enum.TryParse<PlaneKind>(kindName, ignoreCase: true, out var kind))
+        if (PlaneKindNames.TryParse(kindName, out var kind))
         {
             return kind;
         }

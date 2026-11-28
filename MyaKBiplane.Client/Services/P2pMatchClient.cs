@@ -111,7 +111,7 @@ public sealed class P2pMatchClient : IManualMatchClient
         _outgoingCode = Encode(new InviteCode
         {
             Version = _version,
-            HostKind = KindName(_hostKind),
+            HostKind = SnapshotFactory.ToKindName(_hostKind),
             Settings = _settings,
             Rtc = rtc
         });
@@ -140,8 +140,8 @@ public sealed class P2pMatchClient : IManualMatchClient
         _outgoingCode = Encode(new InviteCode
         {
             Version = _version,
-            HostKind = KindName(_hostKind),
-            GuestKind = KindName(_guestKind),
+            HostKind = SnapshotFactory.ToKindName(_hostKind),
+            GuestKind = SnapshotFactory.ToKindName(_guestKind),
             Settings = _settings,
             Rtc = rtc
         });
@@ -630,8 +630,8 @@ public sealed class P2pMatchClient : IManualMatchClient
         Status = _status,
         YourSlot = _yourSlot,
         IsHost = _isHost,
-        HostKind = KindName(_hostKind),
-        GuestKind = _isHost ? null : KindName(_guestKind),
+        HostKind = SnapshotFactory.ToKindName(_hostKind),
+        GuestKind = _isHost ? null : SnapshotFactory.ToKindName(_guestKind),
         Settings = _settings,
         OpponentConnected = _peerConnected,
         PeerConnected = _peerConnected
@@ -688,12 +688,9 @@ public sealed class P2pMatchClient : IManualMatchClient
         DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
     private static PlaneKind ParseKind(string kindName) =>
-        Enum.TryParse<PlaneKind>(kindName, ignoreCase: true, out var kind)
+        PlaneKindNames.TryParse(kindName, out var kind)
             ? kind
             : throw new InvalidOperationException("Неизвестный класс летательного аппарата.");
-
-    private static string KindName(PlaneKind kind) =>
-        kind == PlaneKind.Biplane ? "biplane" : "pterodactyl";
 
     /// <summary>Сжатый пакет, которым игроки обмениваются вручную.</summary>
     private sealed class InviteCode
