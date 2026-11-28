@@ -50,9 +50,6 @@ public sealed class GameSession
     /// <summary>Правила комнаты.</summary>
     public RoomSettings Settings { get; }
 
-    /// <summary>Текущее состояние мира.</summary>
-    public GameWorld World => _world;
-
     /// <summary>Завершён ли матч.</summary>
     public bool IsFinished => _world.Status == MatchStatus.Finished;
 

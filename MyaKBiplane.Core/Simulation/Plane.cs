@@ -113,9 +113,6 @@ public sealed class Plane
     /// <summary>Действует ли ускорение.</summary>
     public bool IsBoosting => BoostTimeRemaining > 0f;
 
-    /// <summary>Идёт ли зарядка копья.</summary>
-    public bool IsCharging => Charge > 0f;
-
     /// <summary>Радиус аппарата для проверки столкновений.</summary>
     public float Radius => Kind == PlaneKind.Biplane ? 24f : 22f;
 

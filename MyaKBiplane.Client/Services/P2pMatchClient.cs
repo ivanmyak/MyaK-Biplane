@@ -47,7 +47,6 @@ public sealed class P2pMatchClient : IManualMatchClient
     private int? _rematchOfferSlot;
     private string? _notice;
     private string? _outgoingCode;
-    private bool _kindAdjusted;
 
     private bool _peerStarted;
     private bool _peerConnected;
@@ -93,9 +92,6 @@ public sealed class P2pMatchClient : IManualMatchClient
     /// <inheritdoc />
     public string? OutgoingCode => _outgoingCode;
 
-    /// <summary>Был ли класс гостя автоматически изменён из-за правила «разные аппараты».</summary>
-    public bool KindAdjusted => _kindAdjusted;
-
     /// <inheritdoc />
     public Task ConnectAsync() => Task.CompletedTask;
 
@@ -137,7 +133,6 @@ public sealed class P2pMatchClient : IManualMatchClient
 
         var requestedKind = ParseKind(kind);
         _guestKind = _settings.ResolveGuestKind(_hostKind, requestedKind);
-        _kindAdjusted = _guestKind != requestedKind;
 
         await StartPeerAsync();
 

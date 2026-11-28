@@ -179,7 +179,6 @@ public sealed class RoomManager
         }
 
         room.Close();
-        await room.DisposeAsync();
         _logger.LogInformation("Комната {Code} закрыта", room.Code);
     }
 

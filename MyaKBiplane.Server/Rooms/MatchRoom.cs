@@ -10,7 +10,7 @@ namespace MyaKBiplane.Server.Rooms;
 /// Реестр комнаты для P2P-матча: сервер помнит код, игроков и классы аппаратов,
 /// а также ретранслирует SDP/ICE до открытия прямого канала. Сам матч считает хост.
 /// </summary>
-public sealed class MatchRoom : IAsyncDisposable
+public sealed class MatchRoom
 {
     private readonly object _sync = new();
     private readonly IHubContext<GameHub> _hub;
@@ -72,18 +72,6 @@ public sealed class MatchRoom : IAsyncDisposable
             lock (_sync)
             {
                 return _status;
-            }
-        }
-    }
-
-    /// <summary>Закрыта ли комната.</summary>
-    public bool IsClosed
-    {
-        get
-        {
-            lock (_sync)
-            {
-                return _closed;
             }
         }
     }
@@ -192,9 +180,6 @@ public sealed class MatchRoom : IAsyncDisposable
             _status = "closed";
         }
     }
-
-    /// <inheritdoc />
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     private RoomInfo BuildInfoLocked(int slot) => new()
     {
