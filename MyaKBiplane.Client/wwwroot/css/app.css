@@ -1164,6 +1164,24 @@ html.telegram-webapp .menu-shell {
     pointer-events: none;
 }
 
+.touch-button svg.icon-reload path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+
+.touch-button svg.icon-reload rect,
+.touch-button svg.icon-fire circle {
+    fill: currentColor;
+    stroke: none;
+}
+
+.touch-button svg.icon-fire path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+
 /* Крест геймпада: Y — лётчик, X — огонь, A — газ, B — способность. */
 .touch-context {
     top: calc(var(--touch-size) * 1.1);
