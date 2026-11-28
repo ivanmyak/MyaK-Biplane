@@ -444,7 +444,7 @@ public sealed class GameWorld
         {
             // Как в BT: тяга максимальна в горизонтальном полёте и почти нулевая в свечке.
             var acceleration = balance.Thrust
-                * (pitchFactor < 0.15f ? 0.15f : pitchFactor)
+                * (pitchFactor < 0.3f ? 0.3f : pitchFactor)
                 * (isBoosting ? balance.BoostMultiplier : 1f);
             plane.Velocity += GameMath.Direction(plane.Rotation) * (acceleration * thrust * dt);
         }
