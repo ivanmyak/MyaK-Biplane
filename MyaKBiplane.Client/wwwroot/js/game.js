@@ -369,8 +369,6 @@
 
         ctx.globalAlpha = 1;
         ctx.restore();
-
-        drawHud(game, state);
     }
 
     function drawClouds(ctx, elapsed, view) {
@@ -1021,81 +1019,6 @@
         }
 
         ctx.globalAlpha = 1;
-    }
-
-    function drawHud(game, state) {
-        const ctx = game.ctx;
-        const yourSlot = state.yourSlot || 0;
-
-        ctx.save();
-
-        ctx.restore();
-    }
-
-    function drawPilotHud(ctx, game, state) {
-        const x = game.cssWidth - 252;
-        const y = game.cssHeight - 106;
-        const width = 234;
-        const height = 88;
-
-        ctx.fillStyle = "rgba(2, 6, 23, 0.62)";
-        pathRoundRect(ctx, x, y, width, height, 12);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.2)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        const yourSlot = state.yourSlot || 0;
-        const pilot = (state.pilots || []).find((entry) => entry.slot === yourSlot);
-        const pilotState = pilot ? pilot.state : "waiting";
-        const vy = pilot && typeof pilot.vy === "number" ? Math.max(0, pilot.vy) : 0;
-        const safe = state.safeLandingSpeed || 240;
-        const tooFast = vy > safe;
-
-        let title;
-        let first;
-        let second;
-        let speedColor = "#94a3b8";
-
-        if (pilotState === "falling") {
-            title = "СВОБОДНОЕ ПАДЕНИЕ";
-            first = pilot && pilot.parachuteBroken
-                ? "Парашют уничтожен до респавна"
-                : "Пробел — раскрыть парашют";
-            second = "A / D — планирование";
-            speedColor = tooFast ? "#f87171" : "#4ade80";
-        } else if (pilotState === "parachuting") {
-            title = "ПАРАШЮТ";
-            first = "A / D — управление";
-            second = "Пробел — сложить · E — в аппарат";
-            speedColor = "#4ade80";
-        } else if (pilotState === "onground") {
-            title = "ЛЁТЧИК НА ЗЕМЛЕ";
-            first = "Бегите к башне-маяку";
-            second = "E — вернуться в аппарат";
-        } else {
-            title = "ВОЗРОЖДЕНИЕ";
-            first = "Аппарат разбит";
-            second = "Новый аппарат у башни";
-        }
-
-        ctx.textAlign = "left";
-        ctx.font = "600 12px 'Segoe UI', sans-serif";
-        ctx.fillStyle = "#94a3b8";
-        ctx.fillText(title, x + 14, y + 19);
-
-        ctx.fillStyle = "#e2e8f0";
-        ctx.fillText(first, x + 14, y + 39);
-        ctx.fillStyle = "#7dd3fc";
-        ctx.fillText(second, x + 14, y + 57);
-
-        if (pilotState === "falling" || pilotState === "parachuting") {
-            ctx.fillStyle = speedColor;
-            ctx.fillText(
-                `Снижение: ${Math.round(vy)} / норма ${Math.round(safe)}`,
-                x + 14,
-                y + 77);
-        }
     }
 
     function handleEvents(game, state) {
