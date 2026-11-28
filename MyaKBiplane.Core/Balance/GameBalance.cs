@@ -170,13 +170,13 @@ public sealed class BiplaneBalance
     public float StallSpeed { get; init; } = 320f;
 
     /// <summary>Максимальная просадка при полной потере скорости.</summary>
-    public float MaxStallSink { get; init; } = 260f;
+    public float MaxStallSink { get; init; } = 170f;
 
     /// <summary>Дополнительное торможение при наборе высоты.</summary>
-    public float ClimbDrag { get; init; } = 0.35f;
+    public float ClimbDrag { get; init; } = 0.2f;
 
     /// <summary>Ускорение свободного падения.</summary>
-    public float Gravity { get; init; } = 170f;
+    public float Gravity { get; init; } = 110f;
 
     /// <summary>Коэффициент сопротивления воздуха в секунду.</summary>
     public float Drag { get; init; } = 0.35f;

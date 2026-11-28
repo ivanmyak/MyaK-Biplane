@@ -1033,23 +1033,55 @@ html.telegram-webapp .menu-shell {
     display: none;
 }
 
-.touch-stick-steer {
+.touch-stick.touch-stick-steer {
     left: 50%;
     bottom: calc(2rem + var(--tg-safe-bottom, 0px));
-    width: calc(var(--touch-stick-size) * 1.15);
-    height: calc(var(--touch-stick-size) * 0.6);
+    width: calc(var(--touch-stick-size) * 1.35);
+    height: calc(var(--touch-stick-size) * 0.56);
     border-radius: 3rem;
-    opacity: 0.3;
+    opacity: 0.34;
 }
 
-.touch-stick-steer.is-active {
-    opacity: 0.85;
+.touch-stick.touch-stick-steer.is-active {
+    opacity: 0.9;
 }
 
-.touch-stick-steer .touch-stick-knob {
-    width: calc(var(--touch-stick-size) * 0.34);
-    height: calc(var(--touch-stick-size) * 0.34);
-    margin: calc(var(--touch-stick-size) * -0.17) 0 0 calc(var(--touch-stick-size) * -0.17);
+.steer-track {
+    position: absolute;
+    top: 50%;
+    left: 14%;
+    right: 14%;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.42);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.touch-stick.touch-stick-steer .steer-knob {
+    width: calc(var(--touch-stick-size) * 0.17);
+    height: calc(var(--touch-stick-size) * 0.46);
+    margin: calc(var(--touch-stick-size) * -0.23) 0 0 calc(var(--touch-stick-size) * -0.085);
+    border-radius: 0.4rem;
+    background: rgba(56, 189, 248, 0.7);
+}
+
+.steer-mark {
+    position: absolute;
+    top: 50%;
+    color: rgba(226, 232, 240, 0.75);
+    font-size: clamp(0.6rem, 2vh, 0.8rem);
+    font-weight: 800;
+    line-height: 1;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.steer-mark-left {
+    left: 0.45rem;
+}
+
+.steer-mark-right {
+    right: 0.45rem;
 }
 
 .touch-stick {
@@ -1134,8 +1166,8 @@ html.telegram-webapp .menu-shell {
 
 /* Крест геймпада: Y — лётчик, X — огонь, A — газ, B — способность. */
 .touch-context {
-    top: 0;
-    right: calc(var(--touch-size) * 1.1);
+    top: calc(var(--touch-size) * 1.1);
+    right: 0;
     background: rgba(74, 222, 128, 0.85);
     color: #052e16;
     box-shadow: 0 0 0.7rem rgba(74, 222, 128, 0.35);
@@ -1167,7 +1199,7 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-reload {
-    top: calc(var(--touch-size) * 0.1);
+    top: 0;
     right: calc(var(--touch-size) * 2.5);
     width: calc(var(--touch-size) * 0.62);
     height: calc(var(--touch-size) * 0.62);
@@ -1189,7 +1221,7 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-gas {
-    top: calc(var(--touch-size) * 2.2);
+    top: 0;
     right: calc(var(--touch-size) * 1.1);
     background: rgba(250, 204, 21, 0.86);
     color: #422006;
@@ -1243,8 +1275,8 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-ability {
-    top: calc(var(--touch-size) * 1.1);
-    right: 0;
+    top: calc(var(--touch-size) * 2.2);
+    right: calc(var(--touch-size) * 1.1);
     background: rgba(56, 189, 248, 0.72);
     color: #082f49;
 }
