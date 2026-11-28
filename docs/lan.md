@@ -35,23 +35,31 @@ New-NetFirewallRule -DisplayName 'MyaK dev 5049' -Direction Inbound -LocalPort 5
 ```env
 CLIENT_PORT=80
 SERVER_PORT=5080
-BIPLANE_LAN_IP=192.168.3.36
-UPSTREAM_DNS=1.1.1.1
 ```
 
-Запуск:
+Запуск (как и раньше, без дополнительных файлов):
 
 ```powershell
-docker compose --env-file debug.env -f docker-compose.debug.yml -f docker-compose.dns.yml up -d --build
+docker compose --env-file debug.env -f docker-compose.debug.yml up -d --build
 ```
 
-### 3.2. DNS
+### 3.2. DNS без дополнительного docker-файла
 
-Override `docker-compose.dns.yml` поднимает `dnsmasq`, который отвечает на
-`ivan-pc.biplane` адресом `BIPLANE_LAN_IP`, а остальные имена пересылает на
-`UPSTREAM_DNS`.
+Я не завожу отдельный compose-файл: `dnsmasq` поднимается одной командой:
 
-Дальше нужно, чтобы устройства спрашивали этот DNS. Есть три варианта:
+```powershell
+docker run -d --name myak-dns --restart unless-stopped `
+  -p 53:53/udp -p 53:53/tcp `
+  andyshinn/dnsmasq:2.80 `
+  --address=/ivan-pc.biplane/192.168.3.36 `
+  --server=1.1.1.1 --server=8.8.8.8 --log-facility=-
+```
+
+IP `192.168.3.36` замените на свой LAN-IP и закрепите его за ПК в роутере.
+DNS можно вообще не поднимать, если роутер умеет задать статическое имя хоста
+`ivan-pc` и локальный домен `biplane` — тогда достаточно его настроек DHCP/DNS.
+
+Дальше устройства должны спрашивать этот DNS. Есть три варианта:
 
 1. **Лучший:** в роутере в настройках DHCP указать DNS-сервер `192.168.3.36`
    (DHCP option 6). Тогда всё в сети будет резолвить домен автоматически.
@@ -59,8 +67,8 @@ Override `docker-compose.dns.yml` поднимает `dnsmasq`, который �
 3. На ПК — `C:\Windows\System32\drivers\etc\hosts`, на телефоне — приложение
    hosts-редактора (не везде возможно).
 
-Рекомендуется закрепить IP за ПК в роутере (DHCP reservation), чтобы
-`192.168.3.36` не менялся.
+Если нужен только `.local` вместо `.biplane`, можно обойтись mDNS (Bonjour/Avahi)
+и адресом `http://ivan-pc.local` — тогда контейнер с DNS не нужен вовсе.
 
 ### 3.3. Файрвол
 
