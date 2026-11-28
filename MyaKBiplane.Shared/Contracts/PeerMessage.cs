@@ -10,28 +10,38 @@ namespace MyaKBiplane.Shared.Contracts;
 public sealed class PeerMessage
 {
     /// <summary>
-    /// Тип сообщения: <c>input</c>, <c>snapshot</c>, <c>room</c>, <c>control</c>, <c>ping</c> или <c>pong</c>.
+    /// Возвращает или задаёт тип сообщения: <c>input</c>, <c>snapshot</c>,
+    /// <c>room</c>, <c>control</c>, <c>ping</c> или <c>pong</c>.
     /// </summary>
     public string Type { get; set; } = string.Empty;
 
-    /// <summary>Ввод игрока для сообщения <c>input</c>.</summary>
+    /// <summary>Возвращает или задаёт ввод игрока для сообщения <c>input</c>.</summary>
     public InputState? Input { get; set; }
 
-    /// <summary>JSON-снимок для сообщения <c>snapshot</c>.</summary>
+    /// <summary>
+    /// Возвращает или задаёт JSON-снимок для сообщения <c>snapshot</c>.
+    /// </summary>
     public string? Snapshot { get; set; }
 
-    /// <summary>Состояние матча для сообщения <c>room</c>.</summary>
+    /// <summary>
+    /// Возвращает или задаёт состояние матча для сообщения <c>room</c>.
+    /// </summary>
     public RoomInfo? Room { get; set; }
 
-    /// <summary>Действие для сообщений <c>control</c>: pause, offer-rematch, respond-rematch.</summary>
+    /// <summary>
+    /// Возвращает или задаёт действие для сообщений <c>control</c>:
+    /// pause, offer-rematch, respond-rematch.
+    /// </summary>
     public string? Action { get; set; }
 
-    /// <summary>Слот инициатора действия.</summary>
+    /// <summary>Возвращает или задаёт слот инициатора действия.</summary>
     public int Slot { get; set; }
 
-    /// <summary>Ответ на предложение реванша.</summary>
+    /// <summary>Возвращает или задаёт ответ на предложение реванша.</summary>
     public bool Accept { get; set; }
 
-    /// <summary>Метка времени для измерения задержки.</summary>
+    /// <summary>
+    /// Возвращает или задаёт метку времени для измерения задержки.
+    /// </summary>
     public double Timestamp { get; set; }
 }

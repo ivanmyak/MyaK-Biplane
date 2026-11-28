@@ -36,6 +36,7 @@ public sealed class GameHub : Hub
     /// <param name="kind">Класс аппарата хозяина.</param>
     /// <param name="settings">Правила комнаты. Пустые значения означают стандартные.</param>
     /// <returns>Информация о комнате.</returns>
+    /// <exception cref="HubException">Класс аппарата неизвестен.</exception>
     public Task<RoomInfo> CreateRoom(string kind, RoomSettings? settings = null) =>
         _rooms.CreateOnlineRoomAsync(Context.ConnectionId, kind, settings);
 
@@ -45,6 +46,9 @@ public sealed class GameHub : Hub
     /// <param name="code">Код комнаты.</param>
     /// <param name="kind">Класс аппарата гостя.</param>
     /// <returns>Информация о комнате.</returns>
+    /// <exception cref="HubException">
+    /// Комната не найдена, уже занята или указан неизвестный класс аппарата.
+    /// </exception>
     public Task<RoomInfo> JoinRoom(string code, string kind) =>
         _rooms.JoinRoomAsync(Context.ConnectionId, code, kind);
 

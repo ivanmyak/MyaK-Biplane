@@ -40,6 +40,10 @@ public sealed class RoomManager
     /// <param name="kindName">Класс аппарата хозяина.</param>
     /// <param name="settings">Правила комнаты.</param>
     /// <returns>Информация о комнате с кодом.</returns>
+    /// <exception cref="HubException">Класс аппарата неизвестен.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// Не удалось подобрать свободный код комнаты.
+    /// </exception>
     public async Task<RoomInfo> CreateOnlineRoomAsync(
         string connectionId,
         string kindName,
@@ -79,6 +83,9 @@ public sealed class RoomManager
     /// <param name="code">Код комнаты.</param>
     /// <param name="kindName">Класс аппарата гостя.</param>
     /// <returns>Информация о комнате.</returns>
+    /// <exception cref="HubException">
+    /// Комната не найдена, уже занята или указан неизвестный класс аппарата.
+    /// </exception>
     public async Task<RoomInfo> JoinRoomAsync(string connectionId, string code, string kindName)
     {
         var normalizedCode = (code ?? string.Empty).Trim().ToUpperInvariant();

@@ -83,10 +83,16 @@ public interface IMatchClient : IAsyncDisposable
 /// </remarks>
 public interface IManualMatchClient : IMatchClient
 {
-    /// <summary>Код, который нужно передать сопернику (offer у хоста, answer у гостя).</summary>
+    /// <summary>
+    /// Возвращает код, который нужно передать сопернику: offer у хоста,
+    /// answer у гостя.
+    /// </summary>
     string? OutgoingCode { get; }
 
-    /// <summary>Принимает код соперника. Хост вводит answer, гость получает offer через <see cref="IMatchClient.JoinRoomAsync"/>.</summary>
+    /// <summary>
+    /// Принимает код соперника: хост вводит answer, гость передаёт offer
+    /// через <see cref="IMatchClient.JoinRoomAsync"/>.
+    /// </summary>
     /// <param name="code">Код соперника.</param>
     Task AcceptCodeAsync(string code);
 }

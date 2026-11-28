@@ -14,19 +14,27 @@ public sealed record RoomSettings
     /// <summary>Стандартное количество уничтожений для победы.</summary>
     public const int DefaultScoreToWin = 10;
 
-    /// <summary>Стандартные настройки: текущие правила игры.</summary>
+    /// <summary>Возвращает стандартные настройки: текущие правила игры.</summary>
     public static RoomSettings Default { get; } = new();
 
-    /// <summary>Количество уничтожений, необходимое для победы.</summary>
+    /// <summary>Возвращает или задаёт количество уничтожений, необходимое для победы.</summary>
     public int ScoreToWin { get; init; } = DefaultScoreToWin;
 
-    /// <summary>Можно ли обоим игрокам выбрать одинаковый аппарат.</summary>
+    /// <summary>
+    /// Возвращает или задаёт значение, указывающее, можно ли обоим игрокам
+    /// выбрать одинаковый аппарат.
+    /// </summary>
     public bool AllowSameKind { get; init; } = true;
 
-    /// <summary>Разрешено ли катапультирование из аппарата.</summary>
+    /// <summary>
+    /// Возвращает или задаёт значение, указывающее, разрешено ли
+    /// катапультирование из аппарата.
+    /// </summary>
     public bool AllowEjection { get; init; } = true;
 
-    /// <summary>Отличаются ли настройки от стандартных.</summary>
+    /// <summary>
+    /// Возвращает значение, указывающее, отличаются ли настройки от стандартных.
+    /// </summary>
     public bool IsDefault =>
         ScoreToWin == DefaultScoreToWin && AllowSameKind && AllowEjection;
 

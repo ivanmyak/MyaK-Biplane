@@ -14,7 +14,9 @@ public static class SnapshotFactory
     /// </summary>
     /// <param name="world">Мир матча.</param>
     /// <param name="yourSlot">Слот получателя снимка.</param>
-    /// <param name="status">Статус матча: <c>playing</c>, <c>paused</c> или <c>finished</c>.</param>
+    /// <param name="status">
+    /// Статус матча: <c>waiting</c>, <c>playing</c>, <c>paused</c> или <c>finished</c>.
+    /// </param>
     /// <param name="events">События, накопленные с предыдущего снимка.</param>
     /// <returns>Снимок для сериализации.</returns>
     public static GameSnapshot Create(

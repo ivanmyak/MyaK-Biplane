@@ -11,8 +11,9 @@ namespace MyaKBiplane.Server.Logging;
 /// Настраивает Serilog по секциям конфигурации <c>LoggingProviders</c> и <c>LogFiles</c>.
 /// </summary>
 /// <remarks>
-/// Схема повторяет подход проекта SchoolShedule: консоль, обычный файл и JSON-файл
-/// включаются независимо друг от друга через конфигурацию.
+/// Консоль, обычный файл и JSON-файл включаются независимо друг от друга
+/// через конфигурацию, поэтому на стенде можно оставить только консоль,
+/// а в production — файлы с ограниченным сроком хранения.
 /// </remarks>
 public static class LoggingProviderFactory
 {

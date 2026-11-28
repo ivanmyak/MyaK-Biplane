@@ -17,13 +17,18 @@ public sealed record MatchRules
     /// <summary>Максимальное количество уничтожений для победы.</summary>
     public const int MaxScoreToWin = 50;
 
-    /// <summary>Правила по умолчанию: стандартный лимит и все механики доступны.</summary>
+    /// <summary>
+    /// Возвращает правила по умолчанию: стандартный лимит и все механики доступны.
+    /// </summary>
     public static MatchRules Default { get; } = new();
 
-    /// <summary>Количество уничтожений, необходимое для победы.</summary>
+    /// <summary>Возвращает или задаёт количество уничтожений, необходимое для победы.</summary>
     public int ScoreToWin { get; init; } = GameBalance.ScoreToWin;
 
-    /// <summary>Разрешено ли лётчику катапультироваться из аппарата.</summary>
+    /// <summary>
+    /// Возвращает или задаёт значение, указывающее, разрешено ли лётчику
+    /// катапультироваться из аппарата.
+    /// </summary>
     public bool AllowEjection { get; init; } = true;
 
     /// <summary>Приводит значения к допустимым границам.</summary>

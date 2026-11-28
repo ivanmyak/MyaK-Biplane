@@ -5,36 +5,48 @@ namespace MyaKBiplane.Shared.Contracts;
 /// </summary>
 public sealed class InputState
 {
-    /// <summary>Тяга вперёд/назад для биплана в диапазоне -1..1.</summary>
+    /// <summary>Возвращает или задаёт тягу вперёд/назад для биплана в диапазоне -1..1.</summary>
     public float Thrust { get; set; }
 
-    /// <summary>Поворот биплана в диапазоне -1..1.</summary>
+    /// <summary>Возвращает или задаёт поворот биплана в диапазоне -1..1.</summary>
     public float Turn { get; set; }
 
-    /// <summary>Горизонтальное перемещение птеродактиля или парашютиста.</summary>
+    /// <summary>
+    /// Возвращает или задаёт горизонтальное перемещение птеродактиля или парашютиста.
+    /// </summary>
     public float MoveX { get; set; }
 
-    /// <summary>Вертикальное перемещение птеродактиля.</summary>
+    /// <summary>Возвращает или задаёт вертикальное перемещение птеродактиля.</summary>
     public float MoveY { get; set; }
 
-    /// <summary>Координата прицела по X.</summary>
+    /// <summary>Возвращает или задаёт координату прицела по X.</summary>
     public float AimX { get; set; }
 
-    /// <summary>Координата прицела по Y.</summary>
+    /// <summary>Возвращает или задаёт координату прицела по Y.</summary>
     public float AimY { get; set; }
 
-    /// <summary>Удерживается ли кнопка огня.</summary>
+    /// <summary>Возвращает или задаёт значение, указывающее, удерживается ли кнопка огня.</summary>
     public bool Fire { get; set; }
 
-    /// <summary>Нажата ли кнопка специальной способности.</summary>
+    /// <summary>
+    /// Возвращает или задаёт значение, указывающее, нажата ли кнопка специальной способности.
+    /// </summary>
     public bool Ability { get; set; }
 
-    /// <summary>Запрошена ли ручная перезарядка биплана.</summary>
+    /// <summary>
+    /// Возвращает или задаёт значение, указывающее, запрошена ли ручная перезарядка биплана.
+    /// </summary>
     public bool Reload { get; set; }
 
-    /// <summary>Покинуть аппарат или забраться обратно.</summary>
+    /// <summary>
+    /// Возвращает или задаёт значение, указывающее, нужно ли покинуть аппарат или
+    /// забраться обратно.
+    /// </summary>
     public bool Eject { get; set; }
 
-    /// <summary>Раскрыть или сложить парашют при свободном падении.</summary>
+    /// <summary>
+    /// Возвращает или задаёт значение, указывающее, нужно ли раскрыть или сложить
+    /// парашют при свободном падении.
+    /// </summary>
     public bool Parachute { get; set; }
 }
