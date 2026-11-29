@@ -1,7 +1,7 @@
 namespace MyaKBiplane.Shared.Contracts;
 
 /// <summary>
-/// Ввод игрока, отправляемый клиентом на сервер.
+/// Ввод игрока, передаваемый в симуляцию матча.
 /// </summary>
 public sealed class InputState
 {

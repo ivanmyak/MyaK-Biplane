@@ -1,7 +1,7 @@
 namespace MyaKBiplane.Shared.Contracts;
 
 /// <summary>
-/// Состояние комнаты, которое сервер сообщает каждому игроку отдельно.
+/// Состояние комнаты, которое получает каждый игрок.
 /// </summary>
 public sealed record RoomInfo
 {
