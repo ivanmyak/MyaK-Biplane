@@ -3,13 +3,14 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 @inject IConfiguration Configuration
+@inject IStringLocalizer<AppStrings> L
 
 <PageTitle>@GameInfo.Title</PageTitle>
 
 <div class="game-shell">
     <canvas id="gameCanvas" class="game-canvas"></canvas>
 
-    <button type="button" class="back-link" @onclick="TogglePause">Пауза</button>
+    <button type="button" class="back-link" @onclick="TogglePause">@L["Пауза"]</button>
 
     @* Сенсорное управление: видно только на телефоне/в Telegram mobile. *@
     <div class="touch-controls @(_room?.Status == "playing" || _warmupActive ? "touch-controls-active" : string.Empty)"
@@ -34,7 +35,7 @@
         <div class="touch-cluster">
             <button type="button" class="touch-button touch-context touch-action-eject"
                     data-touch-action="context" data-touch-state="eject"
-                    aria-label="Покинуть аппарат">
+                    aria-label="@L["Покинуть аппарат"]">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M2.5 10.5a9.5 9.5 0 0 1 19 0H2.5Z" />
                     <path d="M2.5 10.5 8 16m13.5-5.5L16 16M8 16h8m-4 0v4.5M6 20.5h12" />
@@ -43,7 +44,7 @@
             </button>
 
             <button type="button" class="touch-button touch-fire" data-touch-action="fire"
-                    aria-label="Огонь">
+                    aria-label="@L["Огонь"]">
                 <svg class="icon-fire" viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="15" cy="12" r="3.2" />
                     <path d="M3 12h7M5 8h5M5 16h5" />
@@ -52,7 +53,7 @@
             </button>
 
             <button type="button" class="touch-button touch-reload touch-reload-loaded"
-                    data-touch-action="reload" aria-label="Перезарядка">
+                    data-touch-action="reload" aria-label="@L["Перезарядка"]">
                 <svg class="icon-reload" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M20 12a8 8 0 1 1-2.4-5.7" />
                     <path d="M17.6 2.8v4.2h-4.2" />
@@ -62,7 +63,7 @@
             </button>
 
             <button type="button" class="touch-button touch-gas" data-touch-action="gas"
-                    aria-label="Газ, тяга вперёд">
+                    aria-label="@L["Газ, тяга вперёд"]">
                 <svg class="icon-gas" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M6 19l6-6 6 6" />
                     <path d="M6 11l6-6 6 6" />
@@ -71,7 +72,7 @@
             </button>
 
             <button type="button" class="touch-button touch-ability" data-touch-action="ability"
-                    aria-label="Способность">
+                    aria-label="@L["Способность"]">
                 @if (_kind == PlaneKind.Biplane)
                 {
                     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -102,23 +103,23 @@
     @if (_showDevInfo && _room is not null && (_room.Status != "waiting" || _warmupActive))
     {
         <div class="game-meta">
-            <span>@(Mode == "bot" ? "Игра с ботом" : _warmupActive ? "Сетевая игра · тренировка" : ModeLabel)</span>
+            <span>@(Mode == "bot" ? L["Игра с ботом"] : _warmupActive ? L["Сетевая игра · тренировка"] : ModeLabel)</span>
             @if (!string.IsNullOrEmpty(_room.Code))
             {
-                <span>Код: <strong>@_room.Code</strong></span>
+                <span>@L["Код"]: <strong>@_room.Code</strong></span>
             }
-            <span>До победы: <strong>@_room.Settings.ScoreToWin</strong></span>
+            <span>@L["До победы"]: <strong>@_room.Settings.ScoreToWin</strong></span>
             @if (!_room.Settings.AllowSameKind)
             {
-                <span>Разные аппараты</span>
+                <span>@L["Разные аппараты"]</span>
             }
             @if (!_room.Settings.AllowEjection)
             {
-                <span>Без катапульты</span>
+                <span>@L["Без катапульты"]</span>
             }
             @if (!string.IsNullOrWhiteSpace(_kindAdjustedNotice))
             {
-                <span>Аппарат изменён хозяином</span>
+                <span>@L["Аппарат изменён хозяином"]</span>
             }
             <span>@(Mode == "bot" ? "LOCAL" : "P2P") · Ping: @PingLabel</span>
         </div>
@@ -128,11 +129,11 @@
     {
         <div class="game-overlay">
             <div class="overlay-panel">
-                <p class="overlay-eyebrow">Матч закрыт</p>
-                <h2>Соперник вышел</h2>
+                <p class="overlay-eyebrow">@L["Матч закрыт"]</p>
+                <h2>@L["Соперник вышел"]</h2>
                 <p class="overlay-text">@_closedReason</p>
                 <div class="overlay-actions">
-                    <button class="button button-primary" @onclick="ExitToMenuAsync">В меню</button>
+                    <button class="button button-primary" @onclick="ExitToMenuAsync">@L["В меню"]</button>
                 </div>
             </div>
         </div>
@@ -141,12 +142,12 @@
     {
         <div class="game-overlay">
             <div class="overlay-panel">
-                <p class="overlay-eyebrow">Ошибка подключения</p>
-                <h2>Не удалось войти в матч</h2>
+                <p class="overlay-eyebrow">@L["Ошибка подключения"]</p>
+                <h2>@L["Не удалось войти в матч"]</h2>
                 <p class="overlay-text">@_error</p>
                 <div class="overlay-actions">
-                    <button class="button button-primary" @onclick="RetryConnectAsync">Повторить</button>
-                    <button class="button button-ghost" @onclick="ExitToMenuAsync">В меню</button>
+                    <button class="button button-primary" @onclick="RetryConnectAsync">@L["Повторить"]</button>
+                    <button class="button button-ghost" @onclick="ExitToMenuAsync">@L["В меню"]</button>
                 </div>
             </div>
         </div>
@@ -155,24 +156,24 @@
     {
         <div class="game-overlay">
             <div class="overlay-panel">
-                <p class="overlay-eyebrow">Приглашение от соперника</p>
-                <h2>Выберите аппарат</h2>
-                <p class="overlay-text">Примите приглашение и выберите аппарат перед началом боя.</p>
+                <p class="overlay-eyebrow">@L["Приглашение от соперника"]</p>
+                <h2>@L["Выберите аппарат"]</h2>
+                <p class="overlay-text">@L["Примите приглашение и выберите аппарат перед началом боя."]</p>
                 <div class="invite-kind-grid">
                     @foreach (var kind in new[] { PlaneKind.Biplane, PlaneKind.Pterodactyl })
                     {
                         <button type="button"
                                 class="button @(_kind == kind ? "button-primary" : "button-secondary")"
                                 @onclick="() => _kind = kind">
-                            @(kind == PlaneKind.Biplane ? "Биплан" : "Птеродактиль")
+                            @(kind == PlaneKind.Biplane ? L["Биплан"] : L["Птеродактиль"])
                         </button>
                     }
                 </div>
                 <div class="overlay-actions">
                     <button type="button" class="button button-primary" @onclick="AcceptInviteAsync">
-                        Начать бой
+                        @L["Начать бой"]
                     </button>
-                    <button type="button" class="button button-ghost" @onclick="ExitToMenuAsync">Отменить</button>
+                    <button type="button" class="button button-ghost" @onclick="ExitToMenuAsync">@L["Отменить"]</button>
                 </div>
             </div>
         </div>
@@ -181,8 +182,8 @@
     {
         <div class="game-overlay">
             <div class="overlay-panel compact">
-                <p class="overlay-eyebrow">Подключение</p>
-                <h2>Готовим матч…</h2>
+                <p class="overlay-eyebrow">@L["Подключение"]</p>
+                <h2>@L["Готовим матч…"]</h2>
                 <div class="loading-dots"><span></span><span></span><span></span></div>
             </div>
         </div>
@@ -191,16 +192,16 @@
     {
         <div class="game-overlay">
             <div class="overlay-panel">
-                <p class="overlay-eyebrow">@(Mode == "host" ? "Шаг 1 · хост" : "Шаг 2 · гость")</p>
-                <h2>@(Mode == "host" ? "Код приглашения" : "Код ответа")</h2>
+                <p class="overlay-eyebrow">@(Mode == "host" ? L["Шаг 1 · хост"] : L["Шаг 2 · гость"])</p>
+                <h2>@(Mode == "host" ? L["Код приглашения"] : L["Код ответа"])</h2>
                 <p class="overlay-text">
                     @if (Mode == "host")
                     {
-                        <text>Отправьте этот код сопернику. Когда он вернёт вам код ответа, вставьте его ниже.</text>
+                        <text>@L["Отправьте этот код сопернику. Когда он вернёт вам код ответа, вставьте его ниже."]</text>
                     }
                     else
                     {
-                        <text>Отправьте этот код хозяину комнаты. После этого соединение установится само.</text>
+                        <text>@L["Отправьте этот код хозяину комнаты. После этого соединение установится само."]</text>
                     }
                 </p>
 
@@ -208,7 +209,7 @@
 
                 <div class="overlay-actions">
                     <button class="button button-secondary" @onclick="CopyManualCodeAsync">
-                        Скопировать код
+                        @L["Скопировать код"]
                     </button>
                 </div>
 
@@ -218,13 +219,13 @@
                         @if (Mode == "host")
                         {
                             <button class="button button-primary" @onclick="ShareHostInviteAsync">
-                                Пригласить через Telegram
+                                @L["Пригласить через Telegram"]
                             </button>
                         }
                         else
                         {
                             <button class="button button-primary" @onclick="ShareGuestAnswerAsync">
-                                Отправить ответ через Telegram
+                                @L["Отправить ответ через Telegram"]
                             </button>
                         }
                     </div>
@@ -232,30 +233,30 @@
                     @if (Mode == "host" && _inviteSent)
                     {
                         <p class="overlay-notice">
-                            Приглашение отправлено. Ждём, пока соперник откроет его и выберет аппарат…
+                            @L["Приглашение отправлено. Ждём, пока соперник откроет его и выберет аппарат…"]
                         </p>
                     }
                 }
 
                 @if (Mode == "host")
                 {
-                    <label class="field-label" for="answer-code">Код ответа от соперника</label>
+                    <label class="field-label" for="answer-code">@L["Код ответа от соперника"]</label>
                     <textarea id="answer-code" class="code-area" rows="3"
                               @bind="_answerCode" @bind:event="oninput"></textarea>
                     <div class="overlay-actions">
                         <button class="button button-primary"
                                 disabled="@(string.IsNullOrWhiteSpace(_answerCode))"
                                 @onclick="AcceptAnswerAsync">
-                            Подключить соперника
+                            @L["Подключить соперника"]
                         </button>
                         <button class="button button-ghost" @onclick="StartWarmupAsync">
-                            Тренировка с ботом
+                            @L["Тренировка с ботом"]
                         </button>
-                        <button class="button button-ghost" @onclick="ExitToMenuAsync">Отменить</button>
+                        <button class="button button-ghost" @onclick="ExitToMenuAsync">@L["Отменить"]</button>
                     </div>
                 }
 
-                @RulesPanel(_room, Mode == "host" ? "Правила комнаты" : "Хозяин изменил правила")
+                @RulesPanel(_room, Mode == "host" ? L["Правила комнаты"] : L["Хозяин изменил правила"])
 
                 @if (!string.IsNullOrWhiteSpace(_kindAdjustedNotice))
                 {
@@ -268,31 +269,30 @@
     {
         <div class="game-overlay">
             <div class="overlay-panel">
-                <p class="overlay-eyebrow">Комната создана</p>
-                <h2>Ожидание соперника</h2>
+                <p class="overlay-eyebrow">@L["Комната создана"]</p>
+                <h2>@L["Ожидание соперника"]</h2>
                 <p class="overlay-text">
-                    Передайте сопернику код комнаты. Второй игрок выбирает свой аппарат
-                    на стартовом экране.
+                    @L["Передайте сопернику код комнаты. Второй игрок выбирает свой аппарат на стартовом экране."]
                 </p>
                 <div class="room-code">@_room.Code</div>
 
                 @if (!string.IsNullOrWhiteSpace(_room.OpponentName))
                 {
                     <p class="overlay-notice">
-                        Контакт @_room.OpponentName принял приглашение и выбрал аппарат.
+                        @L["Контакт"] @_room.OpponentName @L["принял приглашение и выбрал аппарат."]
                     </p>
                 }
 
-                @RulesPanel(_room, "Правила комнаты")
+                @RulesPanel(_room, L["Правила комнаты"])
 
                 <div class="overlay-actions">
                     <button class="button button-secondary" @onclick="CopyCodeAsync">
-                        Скопировать код
+                        @L["Скопировать код"]
                     </button>
                     <button class="button button-primary" @onclick="StartWarmupAsync">
-                        Тренировка с ботом
+                        @L["Тренировка с ботом"]
                     </button>
-                    <button class="button button-ghost" @onclick="ExitToMenuAsync">Отменить</button>
+                    <button class="button button-ghost" @onclick="ExitToMenuAsync">@L["Отменить"]</button>
                 </div>
             </div>
         </div>
@@ -301,20 +301,20 @@
     {
         <div class="game-overlay">
             <div class="overlay-panel">
-                <p class="overlay-eyebrow">Тренировка · комната @_room!.Code</p>
-                <h2>Тренировка завершена</h2>
+                <p class="overlay-eyebrow">@L["Тренировка"] · @L["Комната"] @_room!.Code</p>
+                <h2>@L["Тренировка завершена"]</h2>
                 <div class="score-line">
                     <span class="score-you">@_warmupYourScore</span>
                     <span class="score-sep">:</span>
                     <span class="score-opponent">@_warmupOpponentScore</span>
                 </div>
-                <p class="overlay-text">Соперник ещё не подключился — можно сыграть ещё раз.</p>
+                <p class="overlay-text">@L["Соперник ещё не подключился — можно сыграть ещё раз."]</p>
                 <div class="overlay-actions">
                     <button class="button button-primary" @onclick="RetryWarmupAsync">
-                        Ещё тренировка
+                        @L["Ещё тренировка"]
                     </button>
                     <button class="button button-secondary" @onclick="StopWarmupAsync">
-                        Вернуться к ожиданию
+                        @L["Вернуться к ожиданию"]
                     </button>
                 </div>
             </div>
@@ -324,11 +324,10 @@
     {
         <div class="game-overlay">
             <div class="overlay-panel compact">
-                <p class="overlay-eyebrow">Прямое соединение</p>
-                <h2>Соединяемся с соперником…</h2>
+                <p class="overlay-eyebrow">@L["Прямое соединение"]</p>
+                <h2>@L["Соединяемся с соперником…"]</h2>
                 <p class="overlay-text">
-                    Игра начнётся, когда прямое соединение между игроками будет установлено.
-                    Сервер больше не участвует в матче.
+                    @L["Игра начнётся, когда прямое соединение между игроками будет установлено. Сервер больше не участвует в матче."]
                 </p>
 
                 @if (!string.IsNullOrWhiteSpace(_kindAdjustedNotice))
@@ -336,7 +335,7 @@
                     <p class="overlay-notice">@_kindAdjustedNotice</p>
                 }
 
-                @RulesPanel(_room, Mode == "host" ? "Правила комнаты" : "Хозяин изменил правила")
+                @RulesPanel(_room, Mode == "host" ? L["Правила комнаты"] : L["Хозяин изменил правила"])
 
                 <div class="loading-dots"><span></span><span></span><span></span></div>
             </div>
@@ -348,7 +347,7 @@
             <div class="overlay-panel">
                 @if (_room.Status == "finished")
                 {
-                    <p class="overlay-eyebrow">Матч завершён</p>
+                    <p class="overlay-eyebrow">@L["Матч завершён"]</p>
                     <h2 class="@OutcomeClass">@OutcomeTitle</h2>
                     <div class="score-line">
                         <span class="score-you">@_yourScore</span>
@@ -356,13 +355,13 @@
                         <span class="score-opponent">@_opponentScore</span>
                     </div>
                     <p class="overlay-text">
-                        @(_opponentIsBot ? "Счёт против бота" : "Счёт по уничтожениям")
+                        @(_opponentIsBot ? L["Счёт против бота"] : L["Счёт по уничтожениям"])
                     </p>
                 }
                 else
                 {
-                    <p class="overlay-eyebrow">Пауза</p>
-                    <h2>Игра приостановлена</h2>
+                    <p class="overlay-eyebrow">@L["Пауза"]</p>
+                    <h2>@L["Игра приостановлена"]</h2>
                     <p class="overlay-text">@PauseText</p>
                 }
 
@@ -376,12 +375,12 @@
                 @if (_room.RematchOfferedByOpponent)
                 {
                     <p class="overlay-notice offer">
-                        Соперник предлагает реванш.
+                        @L["Соперник предлагает реванш."]
                     </p>
                 }
                 else if (_room.RematchOfferedByYou)
                 {
-                    <p class="overlay-notice">Ожидание ответа соперника…</p>
+                    <p class="overlay-notice">@L["Ожидание ответа соперника…"]</p>
                 }
 
                 <div class="overlay-actions">
@@ -390,7 +389,7 @@
                         <button class="button button-primary"
                                 disabled="@_busy"
                                 @onclick="ResumeAsync">
-                            Продолжить
+                            @L["Продолжить"]
                         </button>
                     }
 
@@ -399,12 +398,12 @@
                         <button class="button button-primary"
                                 disabled="@_busy"
                                 @onclick="() => RespondRematchAsync(true)">
-                            Принять реванш
+                            @L["Принять реванш"]
                         </button>
                         <button class="button button-ghost"
                                 disabled="@_busy"
                                 @onclick="() => RespondRematchAsync(false)">
-                            Отказаться
+                            @L["Отказаться"]
                         </button>
                     }
                     else if (!_room.RematchOfferedByYou)
@@ -412,14 +411,14 @@
                         <button class="button button-secondary"
                                 disabled="@_busy"
                                 @onclick="OfferRematchAsync">
-                            @(_room.Mode == "bot" ? "Реванш" : "Предложить реванш")
+                            @(_room.Mode == "bot" ? L["Реванш"] : L["Предложить реванш"])
                         </button>
                     }
 
                     <button class="button button-ghost"
                             disabled="@_busy"
                             @onclick="ExitToMenuAsync">
-                        В меню
+                        @L["В меню"]
                     </button>
                 </div>
             </div>
@@ -430,11 +429,11 @@
     {
         <div class="warmup-banner">
             <div class="warmup-text">
-                <strong>Тренировка с ботом</strong>
-                <span>Комната @_room!.Code ждёт соперника</span>
+                <strong>@L["Тренировка с ботом"]</strong>
+                <span>@L["Комната"] @_room!.Code @L["ждёт соперника"]</span>
             </div>
             <button class="button button-ghost button-small" @onclick="StopWarmupAsync">
-                Закончить
+                @L["Закончить"]
             </button>
         </div>
     }
@@ -507,16 +506,16 @@
 
     private string ModeLabel => Mode switch
     {
-        "host" => "Сетевая игра · хозяин комнаты",
-        "join" => "Сетевая игра · гость",
-        _ => "Игра с ботом"
+        "host" => L["Сетевая игра · хозяин комнаты"],
+        "join" => L["Сетевая игра · гость"],
+        _ => L["Игра с ботом"]
     };
 
     private string OutcomeTitle => _winnerSlot < 0
-        ? "НИЧЬЯ"
+        ? L["НИЧЬЯ"]
         : _room is not null && _winnerSlot == _room.YourSlot
-            ? "ПОБЕДА"
-            : "ПОРАЖЕНИЕ";
+            ? L["Победа"].Value.ToUpperInvariant()
+            : L["ПОРАЖЕНИЕ"];
 
     private string OutcomeClass => _winnerSlot < 0
         ? "overlay-draw"
@@ -524,10 +523,11 @@
             ? "overlay-win"
             : "overlay-loss";
 
-    private string PingLabel => _rttMs < 0 ? "—" : $"{_rttMs:0} мс";
+    private string PingLabel => _rttMs < 0 ? "—" : $"{_rttMs:0} {L["мс"]}";
 
-    private string PauseText => _room is not null && _room.PausedBySlot == _room.YourSlot        ? "Вы поставили игру на паузу. Соперник тоже видит это окно."
-        : "Соперник поставил игру на паузу. Продолжить может любой из вас.";
+    private string PauseText => _room is not null && _room.PausedBySlot == _room.YourSlot
+        ? L["Вы поставили игру на паузу. Соперник тоже видит это окно."]
+        : L["Соперник поставил игру на паузу. Продолжить может любой из вас."];
 
     protected override void OnInitialized()
     {
@@ -918,7 +918,7 @@
         {
             await JS.InvokeVoidAsync(
                 "myakTelegram.share",
-                $"Приглашаю в MyaK Biplane. Откройте ссылку и выберите аппарат. Хост: {_playerName}",
+                $"{L["Приглашаю в MyaK Biplane. Откройте ссылку и выберите аппарат. Хост:"]} {_playerName}",
                 InviteUrl);
             _inviteSent = true;
         }
@@ -939,7 +939,7 @@
         {
             await JS.InvokeVoidAsync(
                 "myakTelegram.share",
-                $"Ответ для MyaK Biplane:\n{_manual.OutgoingCode}",
+                $"{L["Ответ для MyaK Biplane"]}:\n{_manual.OutgoingCode}",
                 string.Empty);
         }
         catch (JSException)
@@ -999,10 +999,10 @@
         }
 
         _kindAdjustedNotice =
-            $"Хозяин запретил одинаковые аппараты, поэтому вам выдан «{KindTitle(actualKind)}».";
+            $"{L["Хозяин запретил одинаковые аппараты, поэтому вам выдан"]} «{KindTitle(actualKind)}».";
     }
 
-    private static List<string> CustomRuleLines(RoomInfo? room)
+    private List<string> CustomRuleLines(RoomInfo? room)
     {
         var lines = new List<string>();
 
@@ -1016,46 +1016,35 @@
         if (settings.ScoreToWin != RoomSettings.DefaultScoreToWin)
         {
             lines.Add(
-                $"Победа — {settings.ScoreToWin} {KillsWord(settings.ScoreToWin)} " +
-                $"(обычно {RoomSettings.DefaultScoreToWin}).");
+                $"{L["Победа"]} — {settings.ScoreToWin} {KillsWord(settings.ScoreToWin)} " +
+                $"({L["обычно"]} {RoomSettings.DefaultScoreToWin}).");
         }
 
         if (!settings.AllowSameKind)
         {
-            lines.Add("Одинаковые аппараты запрещены: у игроков будут разные классы.");
+            lines.Add(L["Одинаковые аппараты запрещены: у игроков будут разные классы."]);
         }
 
         if (!settings.AllowEjection)
         {
-            lines.Add("Катапультирование запрещено: покинуть аппарат нельзя.");
+            lines.Add(L["Катапультирование запрещено: покинуть аппарат нельзя."]);
         }
 
         return lines;
     }
 
-    private static string KillsWord(int count)
+    private string KillsWord(int count)
     {
-        var mod100 = count % 100;
-        var mod10 = count % 10;
-
-        if (mod10 == 1 && mod100 != 11)
+        if (count == 1)
         {
-            return "уничтожение";
+            return L["уничтожение"];
         }
 
-        var few = mod10 is >= 2 and <= 4;
-        var notTeen = mod100 is < 12 or > 14;
-
-        if (few && notTeen)
-        {
-            return "уничтожения";
-        }
-
-        return "уничтожений";
+        return L["уничтожений"];
     }
 
-    private static string KindTitle(PlaneKind kind) =>
-        kind == PlaneKind.Biplane ? "Биплан" : "Птеродактиль";
+    private string KindTitle(PlaneKind kind) =>
+        kind == PlaneKind.Biplane ? L["Биплан"] : L["Птеродактиль"];
 
     private RenderFragment RulesPanel(RoomInfo? room, string title) =>
         @<text>
@@ -1278,7 +1267,7 @@
         _ = InvokeAsync(async () =>
         {
             _closedReason = string.IsNullOrWhiteSpace(reason)
-                ? "Соединение с соперником закрыто."
+                ? L["Соединение с соперником закрыто."]
                 : reason;
             _room = null;
             await SetScrollLockedAsync(false);

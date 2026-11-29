@@ -376,4 +376,244 @@
   <data name="Изменить никнейм" xml:space="preserve">
     <value>Change nickname</value>
   </data>
+  <data name="Победа" xml:space="preserve">
+    <value>Victory</value>
+  </data>
+  <data name="Ещё тренировка" xml:space="preserve">
+    <value>Another practice round</value>
+  </data>
+  <data name="Не удалось войти в матч" xml:space="preserve">
+    <value>Could not join the match</value>
+  </data>
+  <data name="До победы" xml:space="preserve">
+    <value>First to</value>
+  </data>
+  <data name="Код ответа" xml:space="preserve">
+    <value>Answer code</value>
+  </data>
+  <data name="Начать бой" xml:space="preserve">
+    <value>Start battle</value>
+  </data>
+  <data name="уничтожений" xml:space="preserve">
+    <value>kills</value>
+  </data>
+  <data name="Сетевая игра · гость" xml:space="preserve">
+    <value>Online game - guest</value>
+  </data>
+  <data name="Вернуться к ожиданию" xml:space="preserve">
+    <value>Back to waiting</value>
+  </data>
+  <data name="Покинуть аппарат" xml:space="preserve">
+    <value>Leave aircraft</value>
+  </data>
+  <data name="Соперник вышел" xml:space="preserve">
+    <value>Opponent left</value>
+  </data>
+  <data name="обычно" xml:space="preserve">
+    <value>usually</value>
+  </data>
+  <data name="Катапультирование запрещено: покинуть аппарат нельзя." xml:space="preserve">
+    <value>Ejection disabled: you cannot leave the aircraft.</value>
+  </data>
+  <data name="Предложить реванш" xml:space="preserve">
+    <value>Offer rematch</value>
+  </data>
+  <data name="Скопировать код" xml:space="preserve">
+    <value>Copy code</value>
+  </data>
+  <data name="Счёт против бота" xml:space="preserve">
+    <value>Score vs bot</value>
+  </data>
+  <data name="Соединение с соперником закрыто." xml:space="preserve">
+    <value>Connection to the opponent closed.</value>
+  </data>
+  <data name="Без катапульты" xml:space="preserve">
+    <value>No ejection</value>
+  </data>
+  <data name="Вы поставили игру на паузу. Соперник тоже видит это окно." xml:space="preserve">
+    <value>You paused the game. Your opponent sees this window too.</value>
+  </data>
+  <data name="Счёт по уничтожениям" xml:space="preserve">
+    <value>Score by kills</value>
+  </data>
+  <data name="Приглашаю в MyaK Biplane. Откройте ссылку и выберите аппарат. Хост:" xml:space="preserve">
+    <value>Inviting you to MyaK Biplane. Open the link and choose an aircraft. Host:</value>
+  </data>
+  <data name="Отказаться" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="Комната" xml:space="preserve">
+    <value>Room</value>
+  </data>
+  <data name="Игра приостановлена" xml:space="preserve">
+    <value>Battle paused</value>
+  </data>
+  <data name="Игра начнётся, когда прямое соединение между игроками будет установлено. Сервер больше не участвует в матче." xml:space="preserve">
+    <value>The battle starts once a direct connection between players is established. The server no longer takes part.</value>
+  </data>
+  <data name="Способность" xml:space="preserve">
+    <value>Ability</value>
+  </data>
+  <data name="Матч завершён" xml:space="preserve">
+    <value>Match finished</value>
+  </data>
+  <data name="мс" xml:space="preserve">
+    <value>ms</value>
+  </data>
+  <data name="Комната создана" xml:space="preserve">
+    <value>Room created</value>
+  </data>
+  <data name="Хозяин запретил одинаковые аппараты, поэтому вам выдан" xml:space="preserve">
+    <value>The host disabled matching aircraft, so you were given</value>
+  </data>
+  <data name="Передайте сопернику код комнаты. Второй игрок выбирает свой аппарат на стартовом экране." xml:space="preserve">
+    <value>Give the room code to your opponent. The second player picks an aircraft on the start screen.</value>
+  </data>
+  <data name="Тренировка с ботом" xml:space="preserve">
+    <value>Practice vs bot</value>
+  </data>
+  <data name="Закончить" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="Хозяин изменил правила" xml:space="preserve">
+    <value>Host changed the rules</value>
+  </data>
+  <data name="Матч закрыт" xml:space="preserve">
+    <value>Match closed</value>
+  </data>
+  <data name="Продолжить" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Приглашение от соперника" xml:space="preserve">
+    <value>Invitation from opponent</value>
+  </data>
+  <data name="Примите приглашение и выберите аппарат перед началом боя." xml:space="preserve">
+    <value>Accept the invitation and choose an aircraft before the battle starts.</value>
+  </data>
+  <data name="Код ответа от соперника" xml:space="preserve">
+    <value>Answer code from opponent</value>
+  </data>
+  <data name="Соперник ещё не подключился — можно сыграть ещё раз." xml:space="preserve">
+    <value>The opponent has not joined yet - you can play again.</value>
+  </data>
+  <data name="НИЧЬЯ" xml:space="preserve">
+    <value>DRAW</value>
+  </data>
+  <data name="Отправьте этот код сопернику. Когда он вернёт вам код ответа, вставьте его ниже." xml:space="preserve">
+    <value>Send this code to your opponent. When they return the answer code, paste it below.</value>
+  </data>
+  <data name="Разные аппараты" xml:space="preserve">
+    <value>Different aircraft</value>
+  </data>
+  <data name="Газ, тяга вперёд" xml:space="preserve">
+    <value>Throttle, forward thrust</value>
+  </data>
+  <data name="Ожидание соперника" xml:space="preserve">
+    <value>Waiting for opponent</value>
+  </data>
+  <data name="Ожидание ответа соперника…" xml:space="preserve">
+    <value>Waiting for the opponent response...</value>
+  </data>
+  <data name="Сетевая игра · хозяин комнаты" xml:space="preserve">
+    <value>Online game - host</value>
+  </data>
+  <data name="Повторить" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Одинаковые аппараты запрещены: у игроков будут разные классы." xml:space="preserve">
+    <value>Matching aircraft are disabled: players will use different classes.</value>
+  </data>
+  <data name="Отменить" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ждёт соперника" xml:space="preserve">
+    <value>is waiting for the opponent</value>
+  </data>
+  <data name="Тренировка завершена" xml:space="preserve">
+    <value>Practice finished</value>
+  </data>
+  <data name="Правила комнаты" xml:space="preserve">
+    <value>Room rules</value>
+  </data>
+  <data name="Готовим матч…" xml:space="preserve">
+    <value>Preparing match...</value>
+  </data>
+  <data name="ПОРАЖЕНИЕ" xml:space="preserve">
+    <value>DEFEAT</value>
+  </data>
+  <data name="Отправьте этот код хозяину комнаты. После этого соединение установится само." xml:space="preserve">
+    <value>Send this code to the room host. The connection will then be established automatically.</value>
+  </data>
+  <data name="Приглашение отправлено. Ждём, пока соперник откроет его и выберет аппарат…" xml:space="preserve">
+    <value>Invitation sent. Waiting for the opponent to open it and choose an aircraft...</value>
+  </data>
+  <data name="Сетевая игра · тренировка" xml:space="preserve">
+    <value>Online game - practice</value>
+  </data>
+  <data name="В меню" xml:space="preserve">
+    <value>Main menu</value>
+  </data>
+  <data name="принял приглашение и выбрал аппарат." xml:space="preserve">
+    <value>accepted the invitation and chose an aircraft.</value>
+  </data>
+  <data name="Шаг 2 · гость" xml:space="preserve">
+    <value>Step 2 - guest</value>
+  </data>
+  <data name="Отправить ответ через Telegram" xml:space="preserve">
+    <value>Send answer via Telegram</value>
+  </data>
+  <data name="Аппарат изменён хозяином" xml:space="preserve">
+    <value>Aircraft changed by the host</value>
+  </data>
+  <data name="Код" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="уничтожение" xml:space="preserve">
+    <value>kill</value>
+  </data>
+  <data name="Реванш" xml:space="preserve">
+    <value>Rematch</value>
+  </data>
+  <data name="Принять реванш" xml:space="preserve">
+    <value>Accept rematch</value>
+  </data>
+  <data name="Шаг 1 · хост" xml:space="preserve">
+    <value>Step 1 - host</value>
+  </data>
+  <data name="Код приглашения" xml:space="preserve">
+    <value>Invite code</value>
+  </data>
+  <data name="Соперник поставил игру на паузу. Продолжить может любой из вас." xml:space="preserve">
+    <value>Your opponent paused the game. Either player can resume.</value>
+  </data>
+  <data name="Соединяемся с соперником…" xml:space="preserve">
+    <value>Connecting to opponent...</value>
+  </data>
+  <data name="Ошибка подключения" xml:space="preserve">
+    <value>Connection error</value>
+  </data>
+  <data name="Подключение" xml:space="preserve">
+    <value>Connecting</value>
+  </data>
+  <data name="Соперник предлагает реванш." xml:space="preserve">
+    <value>Opponent offers a rematch.</value>
+  </data>
+  <data name="Пригласить через Telegram" xml:space="preserve">
+    <value>Invite via Telegram</value>
+  </data>
+  <data name="Контакт" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="Тренировка" xml:space="preserve">
+    <value>Practice</value>
+  </data>
+  <data name="Подключить соперника" xml:space="preserve">
+    <value>Connect opponent</value>
+  </data>
+  <data name="Ответ для MyaK Biplane" xml:space="preserve">
+    <value>Answer for MyaK Biplane</value>
+  </data>
+  <data name="Прямое соединение" xml:space="preserve">
+    <value>Direct connection</value>
+  </data>
 </root>
