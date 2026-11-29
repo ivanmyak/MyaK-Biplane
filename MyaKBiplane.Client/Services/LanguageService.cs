@@ -59,6 +59,8 @@ public sealed class LanguageService(IJSRuntime js)
         var culture = CultureInfo.GetCultureInfo(Code);
         CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
+        CultureInfo.CurrentCulture = culture;
+        CultureInfo.CurrentUICulture = culture;
         LanguageChanged?.Invoke();
     }
 }
