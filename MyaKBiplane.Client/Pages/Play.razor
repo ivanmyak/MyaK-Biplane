@@ -483,7 +483,7 @@
 
     protected override void OnInitialized()
     {
-        _kind = Enum.TryParse<PlaneKind>(Kind, ignoreCase: true, out var parsed)
+        _kind = PlaneKindNames.TryParse(Kind, out var parsed)
             ? parsed
             : PlaneKind.Biplane;
         _requestedKind = _kind;
@@ -637,9 +637,9 @@
 
             _room = Mode switch
             {
-                "host" => await _client.CreateRoomAsync(KindName(_kind), _hostSettings),
-                "join" => await _client.JoinRoomAsync(joinCode ?? Code ?? string.Empty, KindName(_kind)),
-                _ => await _client.CreateBotRoomAsync(KindName(_kind))
+                "host" => await _client.CreateRoomAsync(PlaneKindNames.ToName(_kind), _hostSettings),
+                "join" => await _client.JoinRoomAsync(joinCode ?? Code ?? string.Empty, PlaneKindNames.ToName(_kind)),
+                _ => await _client.CreateBotRoomAsync(PlaneKindNames.ToName(_kind))
             };
 
             // Класс аппарата берём из состояния комнаты: даже если параметр ссылки потерялся,
@@ -885,7 +885,7 @@
         if (Mode != "join"
             || info.Settings.AllowSameKind
             || string.IsNullOrWhiteSpace(info.GuestKind)
-            || !Enum.TryParse<PlaneKind>(info.GuestKind, ignoreCase: true, out var actualKind)
+            || !PlaneKindNames.TryParse(info.GuestKind, out var actualKind)
             || actualKind == _requestedKind)
         {
             return;
@@ -977,7 +977,7 @@
         {
             var warmup = new LocalMatchClient(_kind, _room.Settings);
             await warmup.ConnectAsync();
-            await warmup.CreateBotRoomAsync(KindName(_kind));
+            await warmup.CreateBotRoomAsync(PlaneKindNames.ToName(_kind));
 
             warmup.SnapshotReceived += OnWarmupSnapshot;
             _warmup = warmup;
@@ -1101,7 +1101,7 @@
         var name = info.YourSlot == 0 ? info.HostKind : info.GuestKind;
 
         if (!string.IsNullOrWhiteSpace(name)
-            && Enum.TryParse<PlaneKind>(name, ignoreCase: true, out var kind))
+            && PlaneKindNames.TryParse(name, out var kind))
         {
             _kind = kind;
         }
@@ -1186,7 +1186,4 @@
             StateHasChanged();
         });
     }
-
-    private static string KindName(PlaneKind kind) =>
-        kind == PlaneKind.Biplane ? "biplane" : "pterodactyl";
 }
