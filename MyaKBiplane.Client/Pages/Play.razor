@@ -62,7 +62,11 @@
             </button>
 
             <button type="button" class="touch-button touch-gas" data-touch-action="gas"
-                    aria-label="Газ">
+                    aria-label="Газ, тяга вперёд">
+                <svg class="icon-gas" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 19l6-6 6 6" />
+                    <path d="M6 11l6-6 6 6" />
+                </svg>
                 <span class="gamepad-key">A</span>
             </button>
 
@@ -147,6 +151,32 @@
             </div>
         </div>
     }
+    else if (_invitePending)
+    {
+        <div class="game-overlay">
+            <div class="overlay-panel">
+                <p class="overlay-eyebrow">Приглашение от соперника</p>
+                <h2>Выберите аппарат</h2>
+                <p class="overlay-text">Примите приглашение и выберите аппарат перед началом боя.</p>
+                <div class="invite-kind-grid">
+                    @foreach (var kind in new[] { PlaneKind.Biplane, PlaneKind.Pterodactyl })
+                    {
+                        <button type="button"
+                                class="button @(_kind == kind ? "button-primary" : "button-secondary")"
+                                @onclick="() => _kind = kind">
+                            @(kind == PlaneKind.Biplane ? "Биплан" : "Птеродактиль")
+                        </button>
+                    }
+                </div>
+                <div class="overlay-actions">
+                    <button type="button" class="button button-primary" @onclick="AcceptInviteAsync">
+                        Начать бой
+                    </button>
+                    <button type="button" class="button button-ghost" @onclick="ExitToMenuAsync">Отменить</button>
+                </div>
+            </div>
+        </div>
+    }
     else if (_room is null)
     {
         <div class="game-overlay">
@@ -181,6 +211,31 @@
                         Скопировать код
                     </button>
                 </div>
+
+                @if (_telegramAvailable)
+                {
+                    <div class="overlay-actions">
+                        @if (Mode == "host")
+                        {
+                            <button class="button button-primary" @onclick="ShareHostInviteAsync">
+                                Пригласить через Telegram
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="button button-primary" @onclick="ShareGuestAnswerAsync">
+                                Отправить ответ через Telegram
+                            </button>
+                        }
+                    </div>
+
+                    @if (Mode == "host" && _inviteSent)
+                    {
+                        <p class="overlay-notice">
+                            Приглашение отправлено. Ждём, пока соперник откроет его и выберет аппарат…
+                        </p>
+                    }
+                }
 
                 @if (Mode == "host")
                 {
@@ -220,6 +275,13 @@
                     на стартовом экране.
                 </p>
                 <div class="room-code">@_room.Code</div>
+
+                @if (!string.IsNullOrWhiteSpace(_room.OpponentName))
+                {
+                    <p class="overlay-notice">
+                        Контакт @_room.OpponentName принял приглашение и выбрал аппарат.
+                    </p>
+                }
 
                 @RulesPanel(_room, "Правила комнаты")
 
@@ -412,6 +474,14 @@
     private bool _opponentIsBot;
     private double _rttMs = -1;
     private CancellationTokenSource? _rttCts;
+    private bool _telegramAvailable;
+    private string _telegramName = string.Empty;
+    private bool _invitePending;
+    private string? _pendingInviteCode;
+    private bool _inviteSent;
+
+    [SupplyParameterFromQuery(Name = "invite")]
+    public bool? Invite { get; set; }
 
     [SupplyParameterFromQuery(Name = "mode")]
     public string? Mode { get; set; }
@@ -458,8 +528,8 @@
     protected override void OnInitialized()
     {
         _kind = PlaneKindNames.TryParse(Kind, out var parsed)
-            ? parsed
-            : PlaneKind.Biplane;
+            ? Invite == true ? GameWorld.Opposite(parsed) : parsed
+            : PlaneKind.Pterodactyl;
         _requestedKind = _kind;
 
         // Хозяин передаёт свои правила через ссылку и сверяет их с ответом гостя.
@@ -499,10 +569,23 @@
         _dotNetRef = DotNetObjectReference.Create(this);
         await JS.InvokeVoidAsync("myakBiplane.start", _dotNetRef, CanvasId);
         _showDevInfo = await ReadDevInfoSettingAsync();
+        await ReadTelegramProfileAsync();
         await SetTelegramModeAsync(true);
         await SetScrollLockedAsync(true);
+
         var joinCode = await ReadJoinCodeAsync();
-        await ConnectAndEnterAsync(joinCode);
+
+        if (Invite == true && Mode == "join" && !string.IsNullOrWhiteSpace(joinCode ?? Code))
+        {
+            // Гость по ссылке из Telegram сначала выбирает аппарат, а уже потом входит.
+            _pendingInviteCode = joinCode ?? Code;
+            _invitePending = true;
+        }
+        else
+        {
+            await ConnectAndEnterAsync(joinCode);
+        }
+
         await InvokeAsync(StateHasChanged);
     }
 
@@ -515,6 +598,12 @@
     [JSInvokable]
     public string Tick(double timestamp, InputState input)
     {
+        // Кадр идёт даже пока ждём ответа: проверяем отложенный разрыв соединения.
+        if (!_warmupActive && _client is P2pMatchClient p2pClient)
+        {
+            p2pClient.CheckPendingDisconnect();
+        }
+
         var warmup = _warmup;
 
         if (_warmupActive && warmup is not null)
@@ -608,7 +697,10 @@
             _room = Mode switch
             {
                 "host" => await _client.CreateRoomAsync(PlaneKindNames.ToName(_kind), _hostSettings),
-                "join" => await _client.JoinRoomAsync(joinCode ?? Code ?? string.Empty, PlaneKindNames.ToName(_kind)),
+                "join" => await _client.JoinRoomAsync(
+                    joinCode ?? Code ?? string.Empty,
+                    PlaneKindNames.ToName(_kind),
+                    _telegramName),
                 _ => await _client.CreateBotRoomAsync(PlaneKindNames.ToName(_kind))
             };
 
@@ -667,6 +759,19 @@
             {
                 break;
             }
+        }
+    }
+
+    private async Task ReadTelegramProfileAsync()
+    {
+        try
+        {
+            _telegramAvailable = await JS.InvokeAsync<bool>("myakTelegram.isAvailable");
+            _telegramName = await JS.InvokeAsync<string>("myakTelegram.displayName");
+        }
+        catch (JSException)
+        {
+            // Вне Mini App приглашение через Telegram недоступно.
         }
     }
 
@@ -788,6 +893,67 @@
         {
             // Буфер обмена может быть недоступен — код можно выделить вручную.
         }
+    }
+
+    private string InviteUrl =>
+        $"{Navigation.BaseUri}play?mode=join&invite=1"
+        + $"&kind={Uri.EscapeDataString(PlaneKindNames.ToName(_kind))}"
+        + $"&code={Uri.EscapeDataString(_manual?.OutgoingCode ?? string.Empty)}";
+
+    private async Task ShareHostInviteAsync()
+    {
+        if (_manual?.OutgoingCode is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "myakTelegram.share",
+                $"Приглашаю в MyaK Biplane. Откройте ссылку и выберите аппарат. Хост: {_telegramName}",
+                InviteUrl);
+            _inviteSent = true;
+        }
+        catch (JSException)
+        {
+            // Пользователь мог закрыть окно выбора чата.
+        }
+    }
+
+    private async Task ShareGuestAnswerAsync()
+    {
+        if (_manual?.OutgoingCode is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "myakTelegram.share",
+                $"Ответ для MyaK Biplane:\n{_manual.OutgoingCode}",
+                string.Empty);
+        }
+        catch (JSException)
+        {
+            // Пользователь мог закрыть окно выбора чата — код осталось в поле выше.
+        }
+    }
+
+    private async Task AcceptInviteAsync()
+    {
+        if (_pendingInviteCode is null)
+        {
+            return;
+        }
+
+        var code = _pendingInviteCode;
+        _invitePending = false;
+        _pendingInviteCode = null;
+
+        await SetScrollLockedAsync(true);
+        await ConnectAndEnterAsync(code);
     }
 
     private Task AcceptAnswerAsync() =>
@@ -1003,6 +1169,12 @@
     {
         _ = InvokeAsync(async () =>
         {
+            // Сообщения возобновились после кратковременного сбоя — снимаем ложный оверлей.
+            if (info.PeerConnected && !string.IsNullOrWhiteSpace(_closedReason))
+            {
+                _closedReason = null;
+            }
+
             _room = info;
             ApplyKindFromRoom(info);
             UpdateKindNotice(info);

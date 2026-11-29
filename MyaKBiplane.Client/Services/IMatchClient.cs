@@ -33,8 +33,9 @@ public interface IMatchClient : IAsyncDisposable
     /// <summary>Присоединяется к комнате по коду.</summary>
     /// <param name="code">Код комнаты.</param>
     /// <param name="kind">Класс аппарата гостя.</param>
+    /// <param name="displayName">Имя гостя, которое увидит хозяин.</param>
     /// <returns>Информация о комнате.</returns>
-    Task<RoomInfo> JoinRoomAsync(string code, string kind);
+    Task<RoomInfo> JoinRoomAsync(string code, string kind, string? displayName = null);
 
     /// <summary>
     /// Продвигает матч на один кадр и возвращает последний JSON-снимок.

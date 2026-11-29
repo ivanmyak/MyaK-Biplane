@@ -23,6 +23,7 @@ public sealed class P2pMatchClient : IManualMatchClient
     private const string CodePrefix = "MYAK1:";
     private const double SnapshotIntervalMs = 33d;
     private const double InputIntervalMs = 33d;
+    private const double DisconnectGraceMs = 8000d;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -47,6 +48,7 @@ public sealed class P2pMatchClient : IManualMatchClient
     private int? _rematchOfferSlot;
     private string? _notice;
     private string? _outgoingCode;
+    private string? _guestName;
 
     private bool _peerStarted;
     private bool _peerConnected;
@@ -60,6 +62,8 @@ public sealed class P2pMatchClient : IManualMatchClient
     private bool _pendingEject;
     private bool _pendingParachute;
     private double _rttMilliseconds = -1;
+    private double _lastPeerActivityAt;
+    private string? _pendingDisconnectReason;
 
     /// <summary>
     /// Создаёт P2P-клиент.
@@ -111,9 +115,10 @@ public sealed class P2pMatchClient : IManualMatchClient
     }
 
     /// <inheritdoc />
-    public async Task<RoomInfo> JoinRoomAsync(string code, string kind)
+    public async Task<RoomInfo> JoinRoomAsync(string code, string kind, string? displayName = null)
     {
         var invite = Decode(code);
+        _guestName = string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim();
 
         _isHost = false;
         _yourSlot = 1;
@@ -131,6 +136,7 @@ public sealed class P2pMatchClient : IManualMatchClient
             Version = _version,
             HostKind = SnapshotFactory.ToKindName(_hostKind),
             GuestKind = SnapshotFactory.ToKindName(_guestKind),
+            GuestName = _guestName,
             Settings = _settings,
             Rtc = rtc
         });
@@ -162,6 +168,9 @@ public sealed class P2pMatchClient : IManualMatchClient
             throw new InvalidOperationException("Соперник прислал код с другими правилами комнаты.");
         }
 
+        _guestName = answer.GuestName;
+        Publish();
+
         await _js.InvokeVoidAsync("myakWebrtc.acceptAnswerCode", answer.Rtc);
     }
 
@@ -172,6 +181,8 @@ public sealed class P2pMatchClient : IManualMatchClient
     /// <inheritdoc />
     public string Tick(InputState input, double timestamp)
     {
+        CheckPendingDisconnect();
+
         if (!_peerConnected || _roomInfo.Status != "playing")
         {
             return _latestSnapshot;
@@ -275,6 +286,8 @@ public sealed class P2pMatchClient : IManualMatchClient
         }
 
         _peerConnected = true;
+        _lastPeerActivityAt = NowMilliseconds();
+        _pendingDisconnectReason = null;
 
         if (_isHost)
         {
@@ -328,6 +341,16 @@ public sealed class P2pMatchClient : IManualMatchClient
             return;
         }
 
+        // Пока сообщения идут, соединение живое даже если ICE временно ушёл в failed.
+        _lastPeerActivityAt = NowMilliseconds();
+        _pendingDisconnectReason = null;
+
+        if (!_peerConnected)
+        {
+            _peerConnected = true;
+            Publish();
+        }
+
         switch (message.Type)
         {
             case "input" when _isHost && _session is not null && message.Input is not null:
@@ -361,15 +384,20 @@ public sealed class P2pMatchClient : IManualMatchClient
         }
     }
 
-    /// <summary>Вызывается при разрыве прямого соединения.</summary>
+    /// <summary>
+    /// Вызывается при проблемах с прямым соединением. Окончательный разрыв
+    /// подтверждается только отсутствием сообщений в течение <see cref="DisconnectGraceMs"/>.
+    /// </summary>
     /// <param name="reason">Причина разрыва.</param>
     [JSInvokable]
     public void OnWebRtcDisconnected(string reason)
     {
-        _peerConnected = false;
-        ConnectionClosed?.Invoke(string.IsNullOrWhiteSpace(reason)
-            ? "Прямое соединение с соперником потеряно."
-            : reason);
+        if (_lastPeerActivityAt <= 0d)
+        {
+            _lastPeerActivityAt = NowMilliseconds();
+        }
+
+        _pendingDisconnectReason = reason;
     }
 
     private async Task StartPeerAsync()
@@ -506,6 +534,7 @@ public sealed class P2pMatchClient : IManualMatchClient
             RematchOfferedByOpponent = _rematchOfferSlot is not null && _rematchOfferSlot != _yourSlot,
             Notice = _notice,
             Settings = _settings,
+            OpponentName = _guestName,
             PeerConnected = _peerConnected
         };
 
@@ -596,16 +625,45 @@ public sealed class P2pMatchClient : IManualMatchClient
         }
     }
 
+    internal void CheckPendingDisconnect()
+    {
+        if (_pendingDisconnectReason is null || _lastPeerActivityAt <= 0d)
+        {
+            return;
+        }
+
+        if (NowMilliseconds() - _lastPeerActivityAt < DisconnectGraceMs)
+        {
+            return;
+        }
+
+        var reason = _pendingDisconnectReason;
+        _pendingDisconnectReason = null;
+
+        if (!_peerConnected)
+        {
+            return;
+        }
+
+        _peerConnected = false;
+        ConnectionClosed?.Invoke(string.IsNullOrWhiteSpace(reason)
+            ? "Прямое соединение с соперником потеряно."
+            : reason);
+    }
+
     private void ResetPeer()
     {
         _peerStarted = false;
         _peerConnected = false;
+        _pendingDisconnectReason = null;
+        _lastPeerActivityAt = 0d;
         _session = null;
         _latestSnapshot = string.Empty;
         _lastTick = 0d;
         _lastSnapshotSent = 0d;
         _lastInputSent = 0d;
         _rttMilliseconds = -1;
+        _guestName = null;
 
         _ = InvokeWebRtcAsync("myakWebrtc.close");
     }
@@ -621,6 +679,7 @@ public sealed class P2pMatchClient : IManualMatchClient
         GuestKind = _isHost ? null : SnapshotFactory.ToKindName(_guestKind),
         Settings = _settings,
         OpponentConnected = _peerConnected,
+        OpponentName = _guestName,
         PeerConnected = _peerConnected
     };
 
@@ -690,6 +749,9 @@ public sealed class P2pMatchClient : IManualMatchClient
 
         [JsonPropertyName("g")]
         public string? GuestKind { get; set; }
+
+        [JsonPropertyName("n")]
+        public string? GuestName { get; set; }
 
         [JsonPropertyName("s")]
         public RoomSettings? Settings { get; set; }

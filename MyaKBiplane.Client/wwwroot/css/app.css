@@ -751,6 +751,14 @@ html.has-gamepad .help-note.help-desktop {
     margin-top: 1.4rem;
 }
 
+.invite-kind-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.65rem;
+    margin-top: 1rem;
+}
+
 .room-code {
     margin: 1.2rem auto 0;
     padding: 0.6rem 1rem;
@@ -1182,10 +1190,17 @@ html.telegram-webapp .menu-shell {
     stroke-width: 2;
 }
 
-/* Крест геймпада: Y — лётчик, X — огонь, A — газ, B — способность. */
+/* Две стрелки вверх — тяга вперёд. */
+.touch-button svg.icon-gas path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+}
+
+/* По часовой сверху: парашют/лётчик (Y), ускорение (B), газ (A), огонь (X). */
 .touch-context {
-    top: calc(var(--touch-size) * 1.1);
-    right: 0;
+    top: 0;
+    right: calc(var(--touch-size) * 1.1);
     background: rgba(74, 222, 128, 0.85);
     color: #052e16;
     box-shadow: 0 0 0.7rem rgba(74, 222, 128, 0.35);
@@ -1239,7 +1254,7 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-gas {
-    top: 0;
+    top: calc(var(--touch-size) * 2.2);
     right: calc(var(--touch-size) * 1.1);
     background: rgba(250, 204, 21, 0.86);
     color: #422006;
@@ -1293,8 +1308,8 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-ability {
-    top: calc(var(--touch-size) * 2.2);
-    right: calc(var(--touch-size) * 1.1);
+    top: calc(var(--touch-size) * 1.1);
+    right: 0;
     background: rgba(56, 189, 248, 0.72);
     color: #082f49;
 }

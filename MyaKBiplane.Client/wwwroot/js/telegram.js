@@ -52,7 +52,18 @@
         setGameActive: () => {},
         setScrollLocked: () => {},
         setBackButton: () => {},
-        haptic: () => {}
+        haptic: () => {},
+        share: (text, url) => {
+            const link = "https://t.me/share/url?url="
+                + encodeURIComponent(url || "")
+                + "&text=" + encodeURIComponent(text || "");
+
+            if (inTelegram && typeof tg.openTelegramLink === "function") {
+                tg.openTelegramLink(link);
+            } else {
+                window.open(link, "_blank", "noopener,noreferrer");
+            }
+        }
     };
 
     window.myakTelegram = api;

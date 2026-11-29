@@ -43,6 +43,11 @@ public sealed record RoomInfo
     public bool OpponentConnected { get; init; }
 
     /// <summary>
+    /// Возвращает или задаёт имя соперника из Telegram, если оно известно.
+    /// </summary>
+    public string? OpponentName { get; init; }
+
+    /// <summary>
     /// Возвращает или задаёт значение, указывающее, установлено ли прямое соединение
     /// между игроками. Становится истиной только после открытия DataChannel.
     /// </summary>

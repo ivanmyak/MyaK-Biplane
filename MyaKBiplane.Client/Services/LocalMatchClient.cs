@@ -63,7 +63,7 @@ public sealed class LocalMatchClient : IMatchClient
         throw new NotSupportedException("Локальный матч не создаёт сетевых комнат.");
 
     /// <inheritdoc />
-    public Task<RoomInfo> JoinRoomAsync(string code, string kind) =>
+    public Task<RoomInfo> JoinRoomAsync(string code, string kind, string? displayName = null) =>
         throw new NotSupportedException("Локальный матч не подключается к комнатам.");
 
     /// <inheritdoc />

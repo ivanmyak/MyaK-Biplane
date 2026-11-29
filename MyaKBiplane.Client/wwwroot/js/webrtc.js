@@ -53,11 +53,9 @@
             }
         };
 
-        dataChannel.onerror = () => {
-            if (!closed) {
-                notify("OnWebRtcDisconnected", "Ошибка прямого соединения");
-            }
-        };
+        // Ошибка DataChannel не всегда означает разрыв: канал может остаться открытым.
+        // Окончательное решение принимает C#-клиент по отсутствию сообщений.
+        dataChannel.onerror = () => { };
     }
 
     function waitForIce(pc, timeoutMs = 12000) {
@@ -122,7 +120,8 @@
                 return;
             }
 
-            if (connection.connectionState === "failed") {
+            if (connection.connectionState === "failed"
+                && (!channel || channel.readyState !== "open")) {
                 notify("OnWebRtcDisconnected", "Не удалось пробиться к сопернику через сеть");
             }
         };
