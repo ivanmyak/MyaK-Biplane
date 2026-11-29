@@ -424,10 +424,6 @@ html.has-touch .help-touch {
     display: block;
 }
 
-html.has-touch .help-note.help-desktop {
-    display: none;
-}
-
 .help-gamepad {
     display: none;
 }
@@ -437,8 +433,7 @@ html.has-gamepad .help-gamepad {
 }
 
 html.has-gamepad .help-desktop,
-html.has-gamepad .help-touch,
-html.has-gamepad .help-note.help-desktop {
+html.has-gamepad .help-touch {
     display: none;
 }
 
@@ -463,14 +458,6 @@ html.has-gamepad .help-note.help-desktop {
 .help-legend-compact .controls-card ul {
     font-size: 0.82rem;
     line-height: 1.65;
-}
-
-.help-note {
-    margin: 1rem 0 0;
-    color: var(--muted-faint);
-    font-size: 0.85rem;
-    line-height: 1.5;
-    text-align: left;
 }
 
 #blazor-error-ui {
@@ -1600,7 +1587,6 @@ html.needs-landscape .telegram-rotate-overlay {
     }
 
     .menu-error,
-    .help-note,
     .footnote {
         margin-top: 0.5rem;
         font-size: 0.66rem;
