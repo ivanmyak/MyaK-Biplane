@@ -442,6 +442,24 @@
 @code {
     private const string CanvasId = "gameCanvas";
 
+    private Dictionary<string, string> CanvasStrings => new(StringComparer.Ordinal)
+    {
+        ["МАЯК"] = L["МАЯК"],
+        ["ВЫ · БОТ"] = L["ВЫ · БОТ"],
+        ["ВЫ · СОПЕРНИК"] = L["ВЫ · СОПЕРНИК"],
+        ["БОТ"] = L["БОТ"],
+        ["ВЫ"] = L["ВЫ"],
+        ["СОПЕРНИК"] = L["СОПЕРНИК"],
+        ["БЕЗ ЛЁТЧИКА"] = L["БЕЗ ЛЁТЧИКА"],
+        ["Покинуть аппарат"] = L["Покинуть аппарат"],
+        ["Вернуться в аппарат"] = L["Вернуться в аппарат"],
+        ["Сложить парашют"] = L["Сложить парашют"],
+        ["Купол повреждён"] = L["Купол повреждён"],
+        ["Раскрыть парашют"] = L["Раскрыть парашют"],
+        ["Перезарядка, патронов"] = L["Перезарядка, патронов"],
+        ["Магазин пуст"] = L["Магазин пуст"]
+    };
+
     private static readonly JsonSerializerOptions SnapshotOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -571,7 +589,7 @@
 
         _started = true;
         _dotNetRef = DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync("myakBiplane.start", _dotNetRef, CanvasId);
+        await JS.InvokeVoidAsync("myakBiplane.start", _dotNetRef, CanvasId, CanvasStrings);
         _showDevInfo = await ReadDevInfoSettingAsync();
         await ReadTelegramProfileAsync();
         _playerName = string.IsNullOrWhiteSpace(_telegramName)

@@ -616,4 +616,43 @@
   <data name="Прямое соединение" xml:space="preserve">
     <value>Direct connection</value>
   </data>
+  <data name="МАЯК" xml:space="preserve">
+    <value>BEACON</value>
+  </data>
+  <data name="ВЫ · БОТ" xml:space="preserve">
+    <value>YOU · BOT</value>
+  </data>
+  <data name="ВЫ · СОПЕРНИК" xml:space="preserve">
+    <value>YOU · OPPONENT</value>
+  </data>
+  <data name="БОТ" xml:space="preserve">
+    <value>BOT</value>
+  </data>
+  <data name="ВЫ" xml:space="preserve">
+    <value>YOU</value>
+  </data>
+  <data name="СОПЕРНИК" xml:space="preserve">
+    <value>OPPONENT</value>
+  </data>
+  <data name="БЕЗ ЛЁТЧИКА" xml:space="preserve">
+    <value>NO PILOT</value>
+  </data>
+  <data name="Вернуться в аппарат" xml:space="preserve">
+    <value>Return to aircraft</value>
+  </data>
+  <data name="Сложить парашют" xml:space="preserve">
+    <value>Close parachute</value>
+  </data>
+  <data name="Купол повреждён" xml:space="preserve">
+    <value>Canopy damaged</value>
+  </data>
+  <data name="Раскрыть парашют" xml:space="preserve">
+    <value>Deploy parachute</value>
+  </data>
+  <data name="Перезарядка, патронов" xml:space="preserve">
+    <value>Reload, rounds</value>
+  </data>
+  <data name="Магазин пуст" xml:space="preserve">
+    <value>Magazine empty</value>
+  </data>
 </root>

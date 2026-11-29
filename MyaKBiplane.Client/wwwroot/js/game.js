@@ -3,6 +3,11 @@
 
     const games = new Map();
     const pilotRadius = 9.5;
+    let strings = {};
+
+    function t(key) {
+        return strings[key] ?? key;
+    }
 
     // На тач-устройствах показываем экранные стики и кнопки.
     if (window.matchMedia?.("(pointer: coarse)").matches) {
@@ -582,9 +587,9 @@
         ctx.textAlign = "center";
         ctx.lineWidth = 3;
         ctx.strokeStyle = "rgba(6, 26, 40, 0.65)";
-        ctx.strokeText("МАЯК", cx, top - 28);
+        ctx.strokeText(t("МАЯК"), cx, top - 28);
         ctx.fillStyle = "#f4fcff";
-        ctx.fillText("МАЯК", cx, top - 28);
+        ctx.fillText(t("МАЯК"), cx, top - 28);
 
         // Счёт матча — прямо на башне, а не отдельной плашкой в углу экрана.
         drawTowerScore(ctx, state, cx, top + height * 0.34);
@@ -598,7 +603,7 @@
         const yourScore = scores[yourSlot] || 0;
         const opponentScore = scores[1 - yourSlot] || 0;
         const opponentIsBot = (state.planes || []).some((plane) => plane.slot !== yourSlot && plane.isBot);
-        const caption = opponentIsBot ? "ВЫ · БОТ" : "ВЫ · СОПЕРНИК";
+        const caption = opponentIsBot ? t("ВЫ · БОТ") : t("ВЫ · СОПЕРНИК");
 
         ctx.save();
         ctx.textAlign = "left";
@@ -817,7 +822,7 @@
         const healthRatio = Math.max(0, Math.min(1, plane.health / plane.maxHealth));
         const barColor = healthRatio > 0.55 ? "#4ade80" : healthRatio > 0.25 ? "#facc15" : "#f87171";
         const isLocal = plane.slot === yourSlot;
-        const label = plane.isBot ? "БОТ" : isLocal ? "ВЫ" : "СОПЕРНИК";
+        const label = plane.isBot ? t("БОТ") : isLocal ? t("ВЫ") : t("СОПЕРНИК");
         const labelColor = isLocal ? "#bae6fd" : "#fecaca";
 
         ctx.fillStyle = "rgba(2, 6, 23, 0.65)";
@@ -879,8 +884,8 @@
             ctx.fillStyle = "rgba(238, 247, 252, 0.9)";
             ctx.lineWidth = 3;
             ctx.strokeStyle = palette.ink;
-            ctx.strokeText("БЕЗ ЛЁТЧИКА", plane.x, plane.y + 62);
-            ctx.fillText("БЕЗ ЛЁТЧИКА", plane.x, plane.y + 62);
+            ctx.strokeText(t("БЕЗ ЛЁТЧИКА"), plane.x, plane.y + 62);
+            ctx.fillText(t("БЕЗ ЛЁТЧИКА"), plane.x, plane.y + 62);
         }
 
         if (plane.protection > 0) {
@@ -1554,7 +1559,7 @@
         }
 
         let mode = "eject";
-        let label = "Покинуть аппарат";
+        let label = t("Покинуть аппарат");
 
         if (pilot && pilot.state !== "inplane") {
             const canReenter = (state.planes || []).some((plane) =>
@@ -1565,16 +1570,16 @@
 
             if (canReenter) {
                 mode = "reenter";
-                label = "Вернуться в аппарат";
+                label = t("Вернуться в аппарат");
             } else if (pilot.state === "parachuting") {
                 mode = "close";
-                label = "Сложить парашют";
+                label = t("Сложить парашют");
             } else if (pilot.parachuteBroken) {
                 mode = "disabled";
-                label = "Купол повреждён";
+                label = t("Купол повреждён");
             } else {
                 mode = "open";
-                label = "Раскрыть парашют";
+                label = t("Раскрыть парашют");
             }
         }
 
@@ -1597,7 +1602,7 @@
             ui.reload.classList.toggle("touch-reload-empty", !loaded);
             ui.reload.setAttribute(
                 "aria-label",
-                loaded ? `Перезарядка, патронов ${ownPlane.ammo}` : "Магазин пуст");
+                loaded ? `${t("Перезарядка, патронов")} ${ownPlane.ammo}` : t("Магазин пуст"));
         }
 
         if (ui.arrow && kind === "pterodactyl" && ownPlane) {
@@ -1743,8 +1748,9 @@
         canvas.removeEventListener("contextmenu", handler.onContextMenu);
     }
 
-    function start(dotNetRef, canvasId) {
+    function start(dotNetRef, canvasId, uiStrings) {
         stop(canvasId);
+        strings = uiStrings || {};
 
         const canvas = document.getElementById(canvasId);
         if (!canvas) {
