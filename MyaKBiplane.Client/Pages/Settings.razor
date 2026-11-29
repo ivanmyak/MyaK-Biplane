@@ -3,29 +3,30 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 @inject IConfiguration Configuration
+@inject IStringLocalizer<AppStrings> L
 
-<PageTitle>Настройки · @GameInfo.Title</PageTitle>
+<PageTitle>@L["Настройки"] · @GameInfo.Title</PageTitle>
 
 <main class="menu-shell">
     <section class="menu-card">
         <div class="menu-head">
-            <p class="eyebrow">Игра</p>
+            <p class="eyebrow">@L["Игра"]</p>
         </div>
-        <h1>Настройки</h1>
+        <h1>@L["Настройки"]</h1>
         <p class="subtitle">
-            Пока только отображение служебной информации во время боя.
+            @L["Пока только отображение служебной информации во время боя."]
         </p>
 
         <label class="check-row settings-row">
             <input type="checkbox" checked="@_showDevInfo" @onchange="OnDevInfoChanged" />
-            <span>Показывать dev-информацию</span>
+            <span>@L["Показывать dev-информацию"]</span>
         </label>
         <p class="step-hint">
-            В бою появится блок с режимом матча, кодом, правилами и пингом.
+            @L["В бою появится блок с режимом матча, кодом, правилами и пингом."]
         </p>
 
         <div class="menu-actions">
-            <button class="button button-primary" @onclick="BackToMenu">Назад</button>
+            <button class="button button-primary" @onclick="BackToMenu">@L["Назад"]</button>
         </div>
 
         <p class="version-badge">MyaK Biplane · v@(Version)</p>

@@ -1,36 +1,36 @@
 @page "/profile"
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AppStrings> L
 
-<PageTitle>Профиль · @GameInfo.Title</PageTitle>
+<PageTitle>@L["Профиль"] · @GameInfo.Title</PageTitle>
 
 <main class="menu-shell">
     <section class="menu-card">
         <div class="menu-head">
-            <p class="eyebrow">Профиль</p>
+            <p class="eyebrow">@L["Профиль"]</p>
             <div class="menu-head-actions">
                 <button type="button" class="button button-ghost button-small" @onclick="BackToMenu">
-                    Назад
+                    @L["Назад"]
                 </button>
             </div>
         </div>
 
-        <h1>Профиль</h1>
+        <h1>@L["Профиль"]</h1>
         <p class="step-hint">
-            Здесь появятся настройки аккаунта, связанные сервисы, скины и промокоды.
-            Пока раздел неактивен: вход в игру не реализован.
+            @L["Здесь появятся настройки аккаунта, связанные сервисы, скины и промокоды. Пока раздел неактивен: вход в игру не реализован."]
         </p>
 
         <div class="menu-actions">
-            <button class="button button-secondary" disabled>Войти в аккаунт</button>
-            <button class="button button-ghost" disabled>Изменить никнейм</button>
-            <button class="button button-ghost" disabled>Привязать Google</button>
-            <button class="button button-ghost" disabled>Привязать Facebook</button>
-            <button class="button button-ghost" disabled>Привязать Discord</button>
-            <button class="button button-ghost" disabled>Привязать Telegram</button>
-            <button class="button button-ghost" disabled>Привязать VK</button>
-            <button class="button button-ghost" disabled>Кастомизация аппаратов</button>
-            <button class="button button-ghost" disabled>Ввести промокод</button>
-            <button class="button button-ghost" disabled>Магазин скинов</button>
+            <button class="button button-secondary" disabled>@L["Войти в аккаунт"]</button>
+            <button class="button button-ghost" disabled>@L["Изменить никнейм"]</button>
+            <button class="button button-ghost" disabled>@L["Привязать"] Google</button>
+            <button class="button button-ghost" disabled>@L["Привязать"] Facebook</button>
+            <button class="button button-ghost" disabled>@L["Привязать"] Discord</button>
+            <button class="button button-ghost" disabled>@L["Привязать"] Telegram</button>
+            <button class="button button-ghost" disabled>@L["Привязать"] VK</button>
+            <button class="button button-ghost" disabled>@L["Кастомизация аппаратов"]</button>
+            <button class="button button-ghost" disabled>@L["Ввести промокод"]</button>
+            <button class="button button-ghost" disabled>@L["Магазин скинов"]</button>
         </div>
     </section>
 </main>

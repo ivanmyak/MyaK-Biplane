@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -58,7 +58,322 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Биплан: слева руль-стик (влево/вправо), справа по часовой сверху — Y — парашют, B — ускорение, A — газ, X — огонь" xml:space="preserve">
+    <value>Biplane: steering stick on the left; on the right, clockwise from the top - Y parachute, B boost, A throttle, X fire</value>
+  </data>
+  <data name="раскрыть или сложить парашют" xml:space="preserve">
+    <value>open or close the parachute</value>
+  </data>
+  <data name="Войти в комнату" xml:space="preserve">
+    <value>Enter room</value>
+  </data>
+  <data name="Показывать dev-информацию" xml:space="preserve">
+    <value>Show diagnostic info</value>
+  </data>
+  <data name="Игра" xml:space="preserve">
+    <value>Game</value>
+  </data>
+  <data name="Слишком быстрое падение разбивает лётчика" xml:space="preserve">
+    <value>Falling too fast kills the pilot</value>
+  </data>
+  <data name="и удержание — заряд и направление броска правым стиком" xml:space="preserve">
+    <value>and hold - charge and aim the throw with the right stick</value>
+  </data>
+  <data name="Манёвренный ящер. Заряжаемое копьё и рывок." xml:space="preserve">
+    <value>Agile flyer. Chargeable spear and a dash.</value>
+  </data>
+  <data name="В меню: левый стик или крестовина — выбор, A — подтвердить, B — назад" xml:space="preserve">
+    <value>In menus: left stick or D-pad to select, A to confirm, B to go back</value>
+  </data>
+  <data name="Рядом со своим бесхозным аппаратом та же кнопка возвращает в него" xml:space="preserve">
+    <value>Near your abandoned aircraft the same button puts you back in</value>
+  </data>
+  <data name="Игрок" xml:space="preserve">
+    <value>Player</value>
+  </data>
+  <data name="БИ" xml:space="preserve">
+    <value>BI</value>
+  </data>
+  <data name="движение" xml:space="preserve">
+    <value>movement</value>
+  </data>
+  <data name="Лётчик" xml:space="preserve">
+    <value>Pilot</value>
+  </data>
+  <data name="Присоединение к комнате" xml:space="preserve">
+    <value>Joining a room</value>
+  </data>
+  <data name="Кнопка-парашют: выпрыгнуть, раскрыть или сложить купол" xml:space="preserve">
+    <value>Parachute button: eject, open or close the canopy</value>
+  </data>
+  <data name="Комната: выберите свой аппарат" xml:space="preserve">
+    <value>Room: choose your aircraft</value>
+  </data>
+  <data name="пауза для обоих игроков" xml:space="preserve">
+    <value>pause for both players</value>
+  </data>
+  <data name="Выберите аппарат" xml:space="preserve">
+    <value>Choose an aircraft</value>
+  </data>
+  <data name="Профиль" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Помощь" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="О нас" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="Разрешить катапультирование" xml:space="preserve">
+    <value>Allow ejection</value>
+  </data>
+  <data name="В бою появится блок с режимом матча, кодом, правилами и пингом." xml:space="preserve">
+    <value>During battle a panel shows the mode, room code, rules and ping.</value>
+  </data>
+  <data name="Магазин скинов" xml:space="preserve">
+    <value>Skin shop</value>
+  </data>
+  <data name="Кнопка лётчика сверху: выпрыгнуть / купол / убрать купол" xml:space="preserve">
+    <value>Pilot button at the top: eject / deploy canopy / close canopy</value>
+  </data>
+  <data name="огонь" xml:space="preserve">
+    <value>fire</value>
+  </data>
+  <data name="Ваш никнейм" xml:space="preserve">
+    <value>Your nickname</value>
+  </data>
+  <data name="Попадание в куполDestroyed" xml:space="preserve">
+    <value>Canopy hit</value>
+  </data>
+  <data name="ПТ" xml:space="preserve">
+    <value>PT</value>
+  </data>
+  <data name="Небольшая 2D-игра про воздушный бой биплана и птеродактиля. Симуляция детерминированная, матч с ботом считается прямо в браузере, а сетевой матч идёт напрямую между игроками через WebRTC DataChannel." xml:space="preserve">
+    <value>A small 2D dogfight game featuring a biplane and a pterodactyl. The simulation is deterministic, bot matches run entirely in the browser, and online matches go directly between players over a WebRTC data channel.</value>
+  </data>
+  <data name="Управление на экране" xml:space="preserve">
+    <value>Touch controls</value>
+  </data>
+  <data name="Хост создаёт код приглашения, гость возвращает код ответа. Сервер не нужен: достаточно этого сайта на GitHub Pages. Коды нужно обменять через чат." xml:space="preserve">
+    <value>The host creates an invite code and the guest returns an answer code. No server is needed: this GitHub Pages site is enough. Exchange the codes in a chat.</value>
+  </data>
+  <data name="Светлая тема" xml:space="preserve">
+    <value>Light theme</value>
+  </data>
+  <data name="ускорение, снова доступно после кулдауна" xml:space="preserve">
+    <value>boost, available again after cooldown</value>
+  </data>
+  <data name="Здесь появятся настройки аккаунта, связанные сервисы, скины и промокоды. Пока раздел неактивен: вход в игру не реализован." xml:space="preserve">
+    <value>Account settings, linked services, skins and promo codes will appear here. For now this section is inactive: sign-in is not implemented yet.</value>
+  </data>
+  <data name="зарядить и бросить копьё" xml:space="preserve">
+    <value>charge and throw the spear</value>
+  </data>
+  <data name="прицел" xml:space="preserve">
+    <value>aim</value>
+  </data>
+  <data name="Язык интерфейса" xml:space="preserve">
+    <value>Interface language</value>
+  </data>
+  <data name="Игра по сети" xml:space="preserve">
+    <value>Online play</value>
+  </data>
+  <data name="Биплан" xml:space="preserve">
+    <value>Biplane</value>
+  </data>
+  <data name="О проекте" xml:space="preserve">
+    <value>About the project</value>
+  </data>
+  <data name="Планирование и парашют гасят падение до безопасной скорости" xml:space="preserve">
+    <value>Gliding and the parachute slow your fall to a safe speed</value>
+  </data>
+  <data name="Код приглашения от хозяина" xml:space="preserve">
+    <value>Invite code from the host</value>
+  </data>
+  <data name="Правила боя" xml:space="preserve">
+    <value>Battle rules</value>
+  </data>
+  <data name="Разрешить одинаковые аппараты" xml:space="preserve">
+    <value>Allow matching aircraft</value>
+  </data>
+  <data name="Геймпад (Xbox / PS)" xml:space="preserve">
+    <value>Gamepad (Xbox / PS)</value>
+  </data>
+  <data name="Пока только отображение служебной информации во время боя." xml:space="preserve">
+    <value>For now it only toggles diagnostic information during battle.</value>
+  </data>
+  <data name="Сбитый или разбившийся лётчик приносит очко сопернику" xml:space="preserve">
+    <value>A shot down or crashed pilot gives the opponent a point</value>
+  </data>
+  <data name="Ввести промокод" xml:space="preserve">
+    <value>Enter promo code</value>
+  </data>
+  <data name="Присоединиться по коду" xml:space="preserve">
+    <value>Join by code</value>
+  </data>
+  <data name="Сетевая игра без сервера" xml:space="preserve">
+    <value>Online play without a server</value>
+  </data>
+  <data name="поворот" xml:space="preserve">
+    <value>steering</value>
+  </data>
+  <data name="Например, AcePilot" xml:space="preserve">
+    <value>For example, AcePilot</value>
+  </data>
+  <data name="управление и планирование" xml:space="preserve">
+    <value>movement and gliding</value>
+  </data>
+  <data name="Никнейм не должен превышать 24 символа." xml:space="preserve">
+    <value>The nickname must not exceed 24 characters.</value>
+  </data>
+  <data name="Введите никнейм, чтобы начать матч. Он сохранится на этом устройстве." xml:space="preserve">
+    <value>Enter a nickname to start a match. It will be saved on this device.</value>
+  </data>
+  <data name="Изменить" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="После создания комнаты игра покажет код приглашения — передайте его сопернику." xml:space="preserve">
+    <value>After the room is created the game shows an invite code - send it to your opponent.</value>
+  </data>
+  <data name="Кастомизация аппаратов" xml:space="preserve">
+    <value>Aircraft customization</value>
+  </data>
+  <data name="перезарядка магазина (5 патронов)" xml:space="preserve">
+    <value>reload magazine (5 rounds)</value>
+  </data>
+  <data name="Свои настройки" xml:space="preserve">
+    <value>Custom rules</value>
+  </data>
+  <data name="Выберите аппарат, сбейте противника до нужного счёта. Лётчик может катапультироваться, раскрыть парашют и вернуться к башне-маяку за новым аппаратом." xml:space="preserve">
+    <value>Pick an aircraft and shoot down the opponent until the target score. The pilot can eject, deploy a parachute and return to the beacon tower for a new aircraft.</value>
+  </data>
+  <data name="Назад" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="дополнительный газ" xml:space="preserve">
+    <value>extra throttle</value>
+  </data>
+  <data name="Войти в аккаунт" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Вставьте код приглашения целиком." xml:space="preserve">
+    <value>Paste the whole invite code.</value>
+  </data>
+  <data name="Создать комнату" xml:space="preserve">
+    <value>Create room</value>
+  </data>
+  <data name="рывок" xml:space="preserve">
+    <value>dash</value>
+  </data>
+  <data name="пауза и меню матча" xml:space="preserve">
+    <value>pause and match menu</value>
+  </data>
+  <data name="Перезарядка и восстановление способности — жёлтые полосы у аппарата" xml:space="preserve">
+    <value>Reload and ability recovery are shown as yellow bars on the aircraft</value>
+  </data>
+  <data name="Противник — бот на аппарате противоположного класса." xml:space="preserve">
+    <value>Your opponent is a bot flying the opposite class.</value>
+  </data>
+  <data name="тяга вперёд / назад" xml:space="preserve">
+    <value>throttle forward / back</value>
+  </data>
+  <data name="R — маленькая кнопка перезарядки слева от неё; «Пауза» слева вверху" xml:space="preserve">
+    <value>R is the small reload button to its left; Pause is in the upper left corner</value>
+  </data>
+  <data name="огонь биплана; у птеро" xml:space="preserve">
+    <value>biplane fire; for the ptero</value>
+  </data>
+  <data name="Начать бой с ботом" xml:space="preserve">
+    <value>Start bot match</value>
+  </data>
+  <data name="Птеродактиль" xml:space="preserve">
+    <value>Pterodactyl</value>
+  </data>
+  <data name="Матч до 10 уничтожений" xml:space="preserve">
+    <value>First to 10 kills</value>
+  </data>
+  <data name="Сохранить" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="перезарядка" xml:space="preserve">
+    <value>reload</value>
+  </data>
+  <data name="Матч до 10 уничтожений. В центре карты — башня-маяк: аппараты появляются по разные её стороны, а лётчик может катапультироваться и добраться до башни за новым аппаратом." xml:space="preserve">
+    <value>First to 10 kills. The beacon tower stands in the centre: aircraft spawn on opposite sides, and a pilot can eject and reach the tower to get a new aircraft.</value>
+  </data>
+  <data name="катапультироваться / забраться обратно" xml:space="preserve">
+    <value>eject / climb back in</value>
+  </data>
+  <data name="Попадание в купол уничтожает парашют до возрождения" xml:space="preserve">
+    <value>A hit on the canopy destroys the parachute until respawn</value>
+  </data>
+  <data name="выпрыгнуть / раскрыть или убрать купол" xml:space="preserve">
+    <value>eject / open or close the canopy</value>
+  </data>
+  <data name="Привязать" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="Соперник увидит все изменения правил перед началом боя." xml:space="preserve">
+    <value>Your opponent will see all rule changes before the battle starts.</value>
+  </data>
+  <data name="Доберитесь до башни-маяка за новым аппаратом" xml:space="preserve">
+    <value>Reach the beacon tower for a new aircraft</value>
+  </data>
   <data name="Игра с ботом" xml:space="preserve">
     <value>Play vs bot</value>
+  </data>
+  <data name="Прототип 2D-воздушного боя" xml:space="preserve">
+    <value>2D dogfight prototype</value>
+  </data>
+  <data name="Никнейм должен быть не короче двух символов." xml:space="preserve">
+    <value>The nickname must be at least two characters long.</value>
+  </data>
+  <data name="ускорение/рывок" xml:space="preserve">
+    <value>boost / dash</value>
+  </data>
+  <data name="или" xml:space="preserve">
+    <value>or</value>
+  </data>
+  <data name="Лётчик на экране" xml:space="preserve">
+    <value>Pilot on screen</value>
+  </data>
+  <data name="Разбитый о землю аппарат с лётчиком приносит очко сопернику" xml:space="preserve">
+    <value>An aircraft crashed into the ground with its pilot gives the opponent a point</value>
+  </data>
+  <data name="Птеро: слева 2D-стик движения, справа X — полупрозрачная зона броска со стрелкой" xml:space="preserve">
+    <value>Ptero: 2D movement stick on the left; X on the right is the translucent throw zone with an arrow</value>
+  </data>
+  <data name="пауза" xml:space="preserve">
+    <value>pause</value>
+  </data>
+  <data name="Как играть" xml:space="preserve">
+    <value>How to play</value>
+  </data>
+  <data name="Бежите к башне-маяку, чтобы получить новый аппарат" xml:space="preserve">
+    <value>Run to the beacon tower to get a new aircraft</value>
+  </data>
+  <data name="Скоростной самолёт. Магазин на 5 «горошин», перезарядка вручную." xml:space="preserve">
+    <value>Fast aircraft. Five-round magazine, manual reload.</value>
+  </data>
+  <data name="Уничтожений до победы" xml:space="preserve">
+    <value>Kills to win</value>
+  </data>
+  <data name="Левый стик вверх — газ биплана, влево/вправо — поворот корпуса" xml:space="preserve">
+    <value>Left stick up - biplane throttle, left/right - turn</value>
+  </data>
+  <data name="Настройки" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Управление, правила боя и спасение лётчика. Эта же легенда открывается на паузе по" xml:space="preserve">
+    <value>Controls, battle rules and pilot rescue. The same legend opens on pause with</value>
+  </data>
+  <data name="Аппарат появляется у своей стороны и неуязвим, пока выезжает на позицию" xml:space="preserve">
+    <value>An aircraft spawns on its side and is invulnerable while moving into position</value>
+  </data>
+  <data name="Тёмная тема" xml:space="preserve">
+    <value>Dark theme</value>
+  </data>
+  <data name="Изменить никнейм" xml:space="preserve">
+    <value>Change nickname</value>
   </data>
 </root>
