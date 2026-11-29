@@ -655,4 +655,34 @@
   <data name="Магазин пуст" xml:space="preserve">
     <value>Magazine empty</value>
   </data>
+  <data name="Код ответа вводит хозяин комнаты." xml:space="preserve">
+    <value>The host enters the answer code.</value>
+  </data>
+  <data name="Соперник прислал код с другими правилами комнаты." xml:space="preserve">
+    <value>The opponent sent a code with different room rules.</value>
+  </data>
+  <data name="P2P-матч не создаёт матчи с ботом." xml:space="preserve">
+    <value>A P2P match cannot create bot matches.</value>
+  </data>
+  <data name="Это не код MyaK Biplane. Скопируйте код целиком от соперника." xml:space="preserve">
+    <value>This is not a MyaK Biplane code. Copy the whole code from your opponent.</value>
+  </data>
+  <data name="Код повреждён или обрезан. Попросите соперника отправить его заново." xml:space="preserve">
+    <value>The code is corrupted or truncated. Ask your opponent to send it again.</value>
+  </data>
+  <data name="В коде нет данных соединения." xml:space="preserve">
+    <value>The code contains no connection data.</value>
+  </data>
+  <data name="Версии не совпадают: у вас" xml:space="preserve">
+    <value>Version mismatch: you have</value>
+  </data>
+  <data name="у соперника" xml:space="preserve">
+    <value>the opponent has</value>
+  </data>
+  <data name="Обновите игру и попробуйте снова." xml:space="preserve">
+    <value>Update the game and try again.</value>
+  </data>
+  <data name="Неизвестный класс летательного аппарата." xml:space="preserve">
+    <value>Unknown aircraft class.</value>
+  </data>
 </root>

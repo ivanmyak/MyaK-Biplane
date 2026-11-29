@@ -570,7 +570,7 @@
         _client = Mode switch
         {
             null or "bot" => new LocalMatchClient(_kind),
-            _ => new P2pMatchClient(Configuration, JS)
+            _ => new P2pMatchClient(Configuration, JS, L)
         };
 
         _manual = _client as IManualMatchClient;
