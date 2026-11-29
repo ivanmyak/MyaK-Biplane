@@ -71,11 +71,44 @@
 
         @if (_view == "main")
         {
+            @if (string.IsNullOrWhiteSpace(EffectiveNickname))
+            {
+                <div class="nickname-panel">
+                    <label class="field-label" for="nickname">Ваш никнейм</label>
+                    <p class="step-hint">Введите никнейм, чтобы начать матч. Он сохранится на этом устройстве.</p>
+                    <div class="nickname-row">
+                        <input id="nickname"
+                               class="text-input"
+                               maxlength="24"
+                               autocomplete="nickname"
+                               placeholder="Например, AcePilot"
+                               @bind="_nicknameInput" />
+                        <button class="button button-primary" @onclick="SaveNicknameAsync">Сохранить</button>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(_nicknameError))
+                    {
+                        <p class="menu-error">@_nicknameError</p>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="nickname-line">
+                    Игрок: <strong>@EffectiveNickname</strong>
+                    @if (string.IsNullOrWhiteSpace(_telegramName))
+                    {
+                        <button type="button" class="button button-ghost button-small" @onclick="EditNickname">
+                            Изменить
+                        </button>
+                    }
+                </p>
+            }
+
             <div class="menu-actions" @onkeydown="OnMenuKeyDown">
-                <button id="menu-bot" class="button button-primary" @onclick="ShowBot">
+                <button id="menu-bot" class="button button-primary" disabled="@CannotStartMatch" @onclick="ShowBot">
                     Игра с ботом
                 </button>
-                <button id="menu-online" class="button button-secondary" @onclick="ShowOnline">
+                <button id="menu-online" class="button button-secondary" disabled="@CannotStartMatch" @onclick="ShowOnline">
                     Игра по сети
                 </button>
                 <button id="menu-help" class="button button-ghost" @onclick="ShowHelp">
@@ -234,12 +267,23 @@
     private string? _error;
     private string _theme = "dark";
     private string _telegramName = string.Empty;
+    private string _nickname = string.Empty;
+    private string _nicknameInput = string.Empty;
+    private string? _nicknameError;
     private bool _customSettings;
     private int _scoreToWin = RoomSettings.DefaultScoreToWin;
     private bool _allowSameKind = true;
     private bool _allowEjection = true;
 
     private string Version => Configuration["App:Version"] ?? "0.0.0";
+
+    private string EffectiveNickname => string.IsNullOrWhiteSpace(_telegramName)
+        ? _nickname
+        : _telegramName;
+
+    private bool CannotStartMatch => string.IsNullOrWhiteSpace(EffectiveNickname);
+
+    private string NickQuery => Uri.EscapeDataString(EffectiveNickname);
 
     private string ThemeLabel => _theme == "light" ? "Тёмная тема" : "Светлая тема";
 
@@ -278,6 +322,16 @@
 
         try
         {
+            _nickname = await JS.InvokeAsync<string>("localStorage.getItem", "myakNickname")
+                ?? string.Empty;
+        }
+        catch (JSException)
+        {
+            // Вне браузера с localStorage nickname останется пустым.
+        }
+
+        try
+        {
             _telegramName = await JS.InvokeAsync<string>("myakTelegram.displayName");
             await JS.InvokeVoidAsync("myakTelegram.setGameActive", false);
             await JS.InvokeVoidAsync("myakTelegram.setScrollLocked", false);
@@ -295,6 +349,45 @@
 
         // Первичный фокус — на «Игре с ботом», чтобы меню работало с клавиатуры/ДПУ.
         await JS.InvokeVoidAsync("myakUi.focus", MainMenuButtonIds[0]);
+    }
+
+    private async Task SaveNicknameAsync()
+    {
+        var nickname = (_nicknameInput ?? string.Empty).Trim();
+
+        if (nickname.Length < 2)
+        {
+            _nicknameError = "Никнейм должен быть не короче двух символов.";
+            return;
+        }
+
+        if (nickname.Length > 24)
+        {
+            _nicknameError = "Никнейм не должен превышать 24 символа.";
+            return;
+        }
+
+        _nickname = nickname;
+        _nicknameInput = string.Empty;
+        _nicknameError = null;
+
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", "myakNickname", nickname);
+        }
+        catch (JSException)
+        {
+            // Никнейм сохранится до перезагрузки страницы.
+        }
+
+        await JS.InvokeVoidAsync("myakUi.focus", MainMenuButtonIds[0]);
+    }
+
+    private void EditNickname()
+    {
+        _nickname = string.Empty;
+        _nicknameInput = string.Empty;
+        _nicknameError = null;
     }
 
     private void ToggleLanguageMenu()
@@ -408,11 +501,22 @@
 
     private void StartBot()
     {
-        Navigation.NavigateTo($"{Navigation.BaseUri}play?mode=bot&kind={KindName(_kind)}");
+        if (CannotStartMatch)
+        {
+            return;
+        }
+
+        Navigation.NavigateTo(
+            $"{Navigation.BaseUri}play?mode=bot&kind={KindName(_kind)}&nick={NickQuery}");
     }
 
     private void StartHost()
     {
+        if (CannotStartMatch)
+        {
+            return;
+        }
+
         var settings = _customSettings
             ? new RoomSettings
             {
@@ -427,6 +531,7 @@
 
         Navigation.NavigateTo(
             $"{Navigation.BaseUri}play?mode=host&kind={KindName(_kind)}" +
+            $"&nick={NickQuery}" +
             $"&limit={settings.ScoreToWin}" +
             $"&sameKind={(settings.AllowSameKind ? "true" : "false")}" +
             $"&eject={(settings.AllowEjection ? "true" : "false")}");
@@ -434,6 +539,11 @@
 
     private async Task StartJoin()
     {
+        if (CannotStartMatch)
+        {
+            return;
+        }
+
         var code = _joinCode.Trim();
 
         if (!code.StartsWith("MYAK1:", StringComparison.Ordinal))
@@ -444,7 +554,8 @@
 
         // Код длинный — передаём его через sessionStorage, а не через URL.
         await JS.InvokeVoidAsync("sessionStorage.setItem", "myakJoinCode", code);
-        Navigation.NavigateTo($"{Navigation.BaseUri}play?mode=join&kind={KindName(_kind)}");
+        Navigation.NavigateTo(
+            $"{Navigation.BaseUri}play?mode=join&kind={KindName(_kind)}&nick={NickQuery}");
     }
 
     private RenderFragment AircraftPicker() =>

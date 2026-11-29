@@ -476,6 +476,7 @@
     private CancellationTokenSource? _rttCts;
     private bool _telegramAvailable;
     private string _telegramName = string.Empty;
+    private string _playerName = string.Empty;
     private bool _invitePending;
     private string? _pendingInviteCode;
     private bool _inviteSent;
@@ -491,6 +492,9 @@
 
     [SupplyParameterFromQuery(Name = "code")]
     public string? Code { get; set; }
+
+    [SupplyParameterFromQuery(Name = "nick")]
+    public string? Nickname { get; set; }
 
     [SupplyParameterFromQuery(Name = "limit")]
     public int? Limit { get; set; }
@@ -570,6 +574,9 @@
         await JS.InvokeVoidAsync("myakBiplane.start", _dotNetRef, CanvasId);
         _showDevInfo = await ReadDevInfoSettingAsync();
         await ReadTelegramProfileAsync();
+        _playerName = string.IsNullOrWhiteSpace(_telegramName)
+            ? Nickname ?? string.Empty
+            : _telegramName;
         await SetTelegramModeAsync(true);
         await SetScrollLockedAsync(true);
 
@@ -700,7 +707,7 @@
                 "join" => await _client.JoinRoomAsync(
                     joinCode ?? Code ?? string.Empty,
                     PlaneKindNames.ToName(_kind),
-                    _telegramName),
+                    _playerName),
                 _ => await _client.CreateBotRoomAsync(PlaneKindNames.ToName(_kind))
             };
 
@@ -911,7 +918,7 @@
         {
             await JS.InvokeVoidAsync(
                 "myakTelegram.share",
-                $"Приглашаю в MyaK Biplane. Откройте ссылку и выберите аппарат. Хост: {_telegramName}",
+                $"Приглашаю в MyaK Biplane. Откройте ссылку и выберите аппарат. Хост: {_playerName}",
                 InviteUrl);
             _inviteSent = true;
         }

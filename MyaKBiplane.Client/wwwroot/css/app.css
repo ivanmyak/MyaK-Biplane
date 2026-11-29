@@ -839,6 +839,35 @@ html.has-gamepad .help-touch {
     margin-top: 1.4rem;
 }
 
+.nickname-panel {
+    margin: 1.1rem 0 0;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--cyan-soft-border);
+    border-radius: 0.85rem;
+    background: var(--cyan-soft);
+}
+
+.nickname-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.6rem;
+}
+
+.nickname-row .text-input {
+    flex: 1 1 12rem;
+}
+
+.nickname-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 0 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
 .invite-kind-grid {
     display: flex;
     flex-wrap: wrap;
