@@ -1,0 +1,39 @@
+@page "/about"
+@inject NavigationManager Navigation
+@inject IConfiguration Configuration
+
+<PageTitle>О нас · @GameInfo.Title</PageTitle>
+
+<main class="menu-shell">
+    <section class="menu-card">
+        <div class="menu-head">
+            <p class="eyebrow">О проекте</p>
+            <div class="menu-head-actions">
+                <button type="button" class="button button-ghost button-small" @onclick="BackToMenu">
+                    Назад
+                </button>
+            </div>
+        </div>
+
+        <h1>@GameInfo.Title</h1>
+        <p class="subtitle">
+            Небольшая 2D-игра про воздушный бой биплана и птеродактиля. Симуляция
+            детерминированная, матч с ботом считается прямо в браузере, а сетевой
+            матч идёт напрямую между игроками через WebRTC DataChannel.
+        </p>
+
+        <h2 class="step-title">Как играть</h2>
+        <p class="step-hint">
+            Выберите аппарат, сбейте противника до нужного счёта. Лётчик может катапультироваться,
+            раскрыть парашют и вернуться к башне-маяку за новым аппаратом.
+        </p>
+
+        <HelpLegend />
+
+        <p class="version-badge">@GameInfo.Title · v@(Configuration["App:Version"] ?? "0.0.0")</p>
+    </section>
+</main>
+
+@code {
+    private void BackToMenu() => Navigation.NavigateTo(Navigation.BaseUri);
+}

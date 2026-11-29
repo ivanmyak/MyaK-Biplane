@@ -33,17 +33,20 @@
 
         @if (_view == "main")
         {
-            <div class="menu-actions">
-                <button class="button button-primary" @onclick="ShowBot">
+            <div class="menu-actions" @onkeydown="OnMenuKeyDown">
+                <button id="menu-bot" class="button button-primary" @onclick="ShowBot">
                     Игра с ботом
                 </button>
-                <button class="button button-secondary" @onclick="ShowOnline">
+                <button id="menu-online" class="button button-secondary" @onclick="ShowOnline">
                     Игра по сети
                 </button>
-                <button class="button button-ghost" @onclick="ShowHelp">
+                <button id="menu-help" class="button button-ghost" @onclick="ShowHelp">
                     Помощь
                 </button>
-                <button class="button button-ghost" @onclick="ShowSettings">
+                <button id="menu-about" class="button button-ghost" @onclick="ShowAbout">
+                    О нас
+                </button>
+                <button id="menu-settings" class="button button-ghost" @onclick="ShowSettings">
                     Настройки
                 </button>
             </div>
@@ -170,6 +173,12 @@
 </main>
 
 @code {
+    private static readonly string[] MainMenuButtonIds =
+    [
+        "menu-bot", "menu-online", "menu-help", "menu-about", "menu-settings"
+    ];
+
+    private int _menuFocusIndex;
     private string _view = "main";
     private PlaneKind _kind = PlaneKind.Biplane;
     private string _joinCode = string.Empty;
@@ -231,6 +240,9 @@
         {
             StateHasChanged();
         }
+
+        // Первичный фокус — на «Игре с ботом», чтобы меню работало с клавиатуры/ДПУ.
+        await JS.InvokeVoidAsync("myakUi.focus", MainMenuButtonIds[0]);
     }
 
     private async Task ToggleThemeAsync()
@@ -282,9 +294,43 @@
         _error = null;
     }
 
+    private void ShowAbout()
+    {
+        Navigation.NavigateTo($"{Navigation.BaseUri}about");
+    }
+
     private void ShowSettings()
     {
         Navigation.NavigateTo($"{Navigation.BaseUri}settings");
+    }
+
+    /// <summary>
+    /// Перемещает фокус по кнопкам главного меню стрелками: в портрете вверх/вниз,
+    /// в ландшафте влево/вправо.
+    /// </summary>
+    private async Task OnMenuKeyDown(KeyboardEventArgs args)
+    {
+        if (_view != "main")
+        {
+            return;
+        }
+
+        var portrait = await JS.InvokeAsync<bool>("myakUi.isPortrait");
+        var step = (args.Key, portrait) switch
+        {
+            ("ArrowUp", true) or ("ArrowLeft", false) => -1,
+            ("ArrowDown", true) or ("ArrowRight", false) => 1,
+            _ => 0
+        };
+
+        if (step == 0)
+        {
+            return;
+        }
+
+        var count = MainMenuButtonIds.Length;
+        _menuFocusIndex = (_menuFocusIndex + step + count) % count;
+        await JS.InvokeVoidAsync("myakUi.focus", MainMenuButtonIds[_menuFocusIndex]);
     }
 
     private void StartBot()

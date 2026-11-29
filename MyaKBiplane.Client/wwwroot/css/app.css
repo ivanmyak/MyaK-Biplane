@@ -283,6 +283,11 @@ h1:focus {
     transform: translateY(0);
 }
 
+.button:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 3px;
+}
+
 .button-primary {
     background: var(--cyan);
     color: var(--primary-ink);
