@@ -648,7 +648,7 @@
             ApplyKindFromRoom(_room);
 
             // Диагностика задержки нужна только в сетевом матче.
-            if (_client.HubUri is not null && _rttCts is null)
+            if (_client is IManualMatchClient && _rttCts is null)
             {
                 _rttCts = new CancellationTokenSource();
                 _ = MeasureRttLoopAsync(_rttCts.Token);
