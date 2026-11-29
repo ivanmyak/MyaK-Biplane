@@ -485,7 +485,6 @@
 
         _client.RoomUpdated += OnRoomUpdated;
         _client.SnapshotReceived += OnSnapshotReceived;
-        _client.RoomClosed += OnRoomClosed;
         _client.ConnectionClosed += OnConnectionClosed;
     }
 
@@ -563,7 +562,6 @@
         {
             _client.RoomUpdated -= OnRoomUpdated;
             _client.SnapshotReceived -= OnSnapshotReceived;
-            _client.RoomClosed -= OnRoomClosed;
             _client.ConnectionClosed -= OnConnectionClosed;
 
             try
@@ -1092,19 +1090,6 @@
         _opponentScore = opponentScore;
         _opponentIsBot = opponentIsBot;
         _ = InvokeAsync(StateHasChanged);
-    }
-
-    private void OnRoomClosed(string reason)
-    {
-        _ = InvokeAsync(async () =>
-        {
-            _closedReason = string.IsNullOrWhiteSpace(reason)
-                ? "Соперник покинул игру."
-                : reason;
-            _room = null;
-            await SetScrollLockedAsync(false);
-            StateHasChanged();
-        });
     }
 
     private void OnConnectionClosed(string reason)

@@ -8,8 +8,8 @@ namespace MyaKBiplane.Client.Services;
 /// Матч с ботом, который целиком считается в браузере: сервер и сеть не нужны.
 /// </summary>
 /// <remarks>
-/// Симуляция продвигается прямо из кадра рендерера, поэтому матч работает офлайн,
-/// в самолёте и на мобильной сети, где игровой сервер недоступен.
+/// Симуляция продвигается прямо из кадра рендерера, поэтому матч работает офлайн:
+/// в самолёте или при плохой сети.
 /// </remarks>
 public sealed class LocalMatchClient : IMatchClient
 {
@@ -41,10 +41,7 @@ public sealed class LocalMatchClient : IMatchClient
     public event Action<string>? SnapshotReceived;
 
     /// <inheritdoc />
-#pragma warning disable CS0067 // локальный матч не закрывается и не теряет соединение
-    public event Action<string>? RoomClosed;
-
-    /// <inheritdoc />
+#pragma warning disable CS0067 // локальный матч не теряет соединение
     public event Action<string>? ConnectionClosed;
 #pragma warning restore CS0067
 

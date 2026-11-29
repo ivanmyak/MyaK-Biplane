@@ -79,11 +79,6 @@ public sealed class P2pMatchClient : IManualMatchClient
     public event Action<string>? SnapshotReceived;
 
     /// <inheritdoc />
-#pragma warning disable CS0067 // без сервера некому закрывать комнату
-    public event Action<string>? RoomClosed;
-#pragma warning restore CS0067
-
-    /// <inheritdoc />
     public event Action<string>? ConnectionClosed;
 
     /// <inheritdoc />

@@ -16,9 +16,6 @@ public interface IMatchClient : IAsyncDisposable
     /// <summary>Событие получения JSON-снимка состояния.</summary>
     event Action<string>? SnapshotReceived;
 
-    /// <summary>Событие закрытия комнаты соперником.</summary>
-    event Action<string>? RoomClosed;
-
     /// <summary>Событие разрыва соединения.</summary>
     event Action<string>? ConnectionClosed;
 
