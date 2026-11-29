@@ -15,6 +15,16 @@
                     <span class="telegram-chip" title="Telegram Mini App">TG · @_telegramName</span>
                 }
                 <button type="button"
+                        class="menu-icon-button"
+                        title="Профиль"
+                        aria-label="Профиль"
+                        @onclick="ShowProfile">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="8" r="3.2" />
+                        <path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7" />
+                    </svg>
+                </button>
+                <button type="button"
                         class="theme-toggle"
                         title="@ThemeLabel"
                         aria-label="@ThemeLabel"
@@ -296,6 +306,11 @@
     private void ShowAbout()
     {
         Navigation.NavigateTo($"{Navigation.BaseUri}about");
+    }
+
+    private void ShowProfile()
+    {
+        Navigation.NavigateTo($"{Navigation.BaseUri}profile");
     }
 
     private void ShowSettings()

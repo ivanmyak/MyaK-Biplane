@@ -199,6 +199,43 @@ kbd {
     white-space: nowrap;
 }
 
+.menu-icon-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0.4rem;
+    border: 1px solid var(--surface-border-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+
+.menu-icon-button:hover {
+    transform: translateY(-1px);
+    border-color: var(--cyan-soft-border);
+    background: var(--surface-hover);
+}
+
+.menu-icon-button svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.menu-icon-button:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 3px;
+}
+
 .theme-toggle {
     display: inline-flex;
     flex-shrink: 0;

@@ -1,0 +1,40 @@
+@page "/profile"
+@inject NavigationManager Navigation
+
+<PageTitle>Профиль · @GameInfo.Title</PageTitle>
+
+<main class="menu-shell">
+    <section class="menu-card">
+        <div class="menu-head">
+            <p class="eyebrow">Профиль</p>
+            <div class="menu-head-actions">
+                <button type="button" class="button button-ghost button-small" @onclick="BackToMenu">
+                    Назад
+                </button>
+            </div>
+        </div>
+
+        <h1>Профиль</h1>
+        <p class="step-hint">
+            Здесь появятся настройки аккаунта, связанные сервисы, скины и промокоды.
+            Пока раздел неактивен: вход в игру не реализован.
+        </p>
+
+        <div class="menu-actions">
+            <button class="button button-secondary" disabled>Войти в аккаунт</button>
+            <button class="button button-ghost" disabled>Изменить никнейм</button>
+            <button class="button button-ghost" disabled>Привязать Google</button>
+            <button class="button button-ghost" disabled>Привязать Facebook</button>
+            <button class="button button-ghost" disabled>Привязать Discord</button>
+            <button class="button button-ghost" disabled>Привязать Telegram</button>
+            <button class="button button-ghost" disabled>Привязать VK</button>
+            <button class="button button-ghost" disabled>Кастомизация аппаратов</button>
+            <button class="button button-ghost" disabled>Ввести промокод</button>
+            <button class="button button-ghost" disabled>Магазин скинов</button>
+        </div>
+    </section>
+</main>
+
+@code {
+    private void BackToMenu() => Navigation.NavigateTo(Navigation.BaseUri);
+}
