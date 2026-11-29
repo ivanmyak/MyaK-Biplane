@@ -28,7 +28,7 @@
    переиспользуется в MAUI Blazor Hybrid; при нехватке FPS рендер меняется на SkiaSharp.
 5. **`MyaKBiplane.Shared` — метаданные и контракты.** Версия протокола, общие DTO.
 6. **`MyaKBiplane.Server` — авторитетный хост.** Комнаты, серверный шаг 60 Гц, рассылка
-   снимков ~30 Гц, пауза и реванш. Serilog по схеме SchoolShedule, health-check, SignalR-хаб.
+   снимков ~30 Гц, пауза и реванш. Serilog, health-check, SignalR-хаб.
 7. **Docker Desktop.** `docker-compose.yml` — release, `docker-compose.debug.yml` — локальный
    запуск. Debug не создаёт новый PostgreSQL, а подключается к существующему контейнеру
    во внешней сети `shared-net`.

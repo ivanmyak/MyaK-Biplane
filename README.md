@@ -302,8 +302,7 @@ Debug-compose **не создаёт** новый PostgreSQL. Он подключ
 
 ## Логирование
 
-Serilog настраивается через `LoggingProviders` и `LogFiles` в `appsettings*.json` по схеме
-проекта SchoolShedule:
+Serilog настраивается через `LoggingProviders` и `LogFiles` в `appsettings*.json`:
 
 - `Console` — шаблон `[HH:mm:ss LVL] Message`;
 - `File` — текстовый лог;
