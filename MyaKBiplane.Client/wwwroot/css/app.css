@@ -203,8 +203,11 @@ kbd {
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.4rem 0.75rem;
+    justify-content: center;
+    gap: 0;
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0.4rem;
     border: 1px solid var(--surface-border-strong);
     border-radius: 999px;
     background: var(--surface);
@@ -1494,7 +1497,9 @@ html.needs-landscape .telegram-rotate-overlay {
     }
 
     .theme-toggle {
-        padding: 0.25rem 0.5rem;
+        width: 1.9rem;
+        height: 1.9rem;
+        padding: 0.25rem;
         font-size: 0.65rem;
     }
 
