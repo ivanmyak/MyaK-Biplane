@@ -158,7 +158,7 @@
         <div class="game-overlay">
             <div class="overlay-panel compact">
                 <p class="overlay-eyebrow">Подключение</p>
-                <h2>Соединяемся с сервером…</h2>
+                <h2>Готовим матч…</h2>
                 <div class="loading-dots"><span></span><span></span><span></span></div>
             </div>
         </div>
@@ -488,7 +488,7 @@
             : PlaneKind.Biplane;
         _requestedKind = _kind;
 
-        // Хозяин передаёт свои правила через ссылку, а сервер повторно их проверяет.
+        // Хозяин передаёт свои правила через ссылку и сверяет их с ответом гостя.
         _hostSettings = new RoomSettings
         {
             ScoreToWin = System.Math.Clamp(
@@ -642,7 +642,7 @@
                 _ => await _client.CreateBotRoomAsync(KindName(_kind))
             };
 
-            // Класс аппарата берём из ответа сервера: даже если параметр ссылки потерялся,
+            // Класс аппарата берём из состояния комнаты: даже если параметр ссылки потерялся,
             // управление и кнопки будут соответствовать реальному аппарату в матче.
             UpdateKindNotice(_room);
             ApplyKindFromRoom(_room);
@@ -1088,8 +1088,8 @@
     }
 
     /// <summary>
-    /// Приводит класс аппарата к тому, который выдал сервер: источник правды — матч,
-    /// а не параметр ссылки.
+    /// Приводит класс аппарата к тому, который закреплён за игроком в комнате:
+    /// источник правды — матч, а не параметр ссылки.
     /// </summary>
     private void ApplyKindFromRoom(RoomInfo? info)
     {
@@ -1179,7 +1179,7 @@
         _ = InvokeAsync(async () =>
         {
             _closedReason = string.IsNullOrWhiteSpace(reason)
-                ? "Соединение с сервером закрыто."
+                ? "Соединение с соперником закрыто."
                 : reason;
             _room = null;
             await SetScrollLockedAsync(false);
