@@ -22,11 +22,6 @@ public interface IMatchClient : IAsyncDisposable
     /// <summary>Событие разрыва соединения.</summary>
     event Action<string>? ConnectionClosed;
 
-    /// <summary>
-    /// Адрес хаба для диагностики задержки. Всегда <c>null</c>: сервер сигналинга не используется.
-    /// </summary>
-    Uri? HubUri { get; }
-
     /// <summary>Устанавливает соединение. Для локального и P2P-матча ничего не делает.</summary>
     Task ConnectAsync();
 

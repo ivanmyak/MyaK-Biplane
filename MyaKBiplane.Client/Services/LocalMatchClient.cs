@@ -49,9 +49,6 @@ public sealed class LocalMatchClient : IMatchClient
 #pragma warning restore CS0067
 
     /// <inheritdoc />
-    public Uri? HubUri => null;
-
-    /// <inheritdoc />
     public Task ConnectAsync() => Task.CompletedTask;
 
     /// <inheritdoc />

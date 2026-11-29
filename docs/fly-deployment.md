@@ -178,17 +178,7 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy-fly.ps1
 
 - `https://myak-biplane-server.fly.dev/health` → `{"status":"ok"}`
 - `https://myak-biplane-server.fly.dev/` → JSON с `name`, `version`, `protocolVersion`, `status`
-- `https://myak-biplane-server.fly.dev/ws/ping` → WebSocket-echo для диагностики RTT
 - SignalR: `wss://myak-biplane-server.fly.dev/hubs/game` (в Network должно быть `101 Switching Protocols`)
-
-Проверить WebSocket из PowerShell:
-
-```powershell
-$ws = [System.Net.WebSockets.ClientWebSocket]::new()
-$uri = [Uri]"wss://myak-biplane-server.fly.dev/ws/ping"
-$ws.ConnectAsync($uri, [Threading.CancellationToken]::None).GetAwaiter().GetResult()
-$ws.State   # Open — значит WSS работает
-```
 
 ## 6. Полезные команды
 

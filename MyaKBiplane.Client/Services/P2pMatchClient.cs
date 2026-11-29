@@ -87,9 +87,6 @@ public sealed class P2pMatchClient : IManualMatchClient
     public event Action<string>? ConnectionClosed;
 
     /// <inheritdoc />
-    public Uri? HubUri => null;
-
-    /// <inheritdoc />
     public string? OutgoingCode => _outgoingCode;
 
     /// <inheritdoc />
