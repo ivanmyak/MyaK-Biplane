@@ -19,9 +19,6 @@ public interface IMatchClient : IAsyncDisposable
     /// <summary>Событие разрыва соединения.</summary>
     event Action<string>? ConnectionClosed;
 
-    /// <summary>Устанавливает соединение. Для локального и P2P-матча ничего не делает.</summary>
-    Task ConnectAsync();
-
     /// <summary>Создаёт матч с ботом.</summary>
     /// <param name="kind">Класс аппарата игрока.</param>
     /// <returns>Информация о комнате.</returns>

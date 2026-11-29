@@ -85,9 +85,6 @@ public sealed class P2pMatchClient : IManualMatchClient
     public string? OutgoingCode => _outgoingCode;
 
     /// <inheritdoc />
-    public Task ConnectAsync() => Task.CompletedTask;
-
-    /// <inheritdoc />
     public async Task<RoomInfo> CreateRoomAsync(string kind, RoomSettings settings)
     {
         _isHost = true;

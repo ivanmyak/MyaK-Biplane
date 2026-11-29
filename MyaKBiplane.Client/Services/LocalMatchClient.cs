@@ -46,9 +46,6 @@ public sealed class LocalMatchClient : IMatchClient
 #pragma warning restore CS0067
 
     /// <inheritdoc />
-    public Task ConnectAsync() => Task.CompletedTask;
-
-    /// <inheritdoc />
     public Task<RoomInfo> CreateBotRoomAsync(string kind)
     {
         _session = new GameSession(ParseKind(kind), seed: Environment.TickCount, _settings);

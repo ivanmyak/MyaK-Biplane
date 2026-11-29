@@ -605,8 +605,6 @@
 
         try
         {
-            await _client.ConnectAsync();
-
             _room = Mode switch
             {
                 "host" => await _client.CreateRoomAsync(PlaneKindNames.ToName(_kind), _hostSettings),
@@ -912,7 +910,6 @@
         try
         {
             var warmup = new LocalMatchClient(_kind, _room.Settings);
-            await warmup.ConnectAsync();
             await warmup.CreateBotRoomAsync(PlaneKindNames.ToName(_kind));
 
             warmup.SnapshotReceived += OnWarmupSnapshot;
