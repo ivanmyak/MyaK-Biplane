@@ -299,7 +299,7 @@
     <value>reload</value>
   </data>
   <data name="Матч до 10 уничтожений. В центре карты — башня-маяк: аппараты появляются по разные её стороны, а лётчик может катапультироваться и добраться до башни за новым аппаратом." xml:space="preserve">
-    <value>First to 10 kills. The beacon tower stands in the centre: aircraft spawn on opposite sides, and a pilot can eject and reach the tower to get a new aircraft.</value>
+    <value>First to 10 kills. The beacon tower stands in the center: aircraft spawn on opposite sides, and a pilot can eject and reach the tower to get a new aircraft.</value>
   </data>
   <data name="катапультироваться / забраться обратно" xml:space="preserve">
     <value>eject / climb back in</value>
