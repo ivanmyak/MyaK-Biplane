@@ -14,6 +14,35 @@
                 {
                     <span class="telegram-chip" title="Telegram Mini App">TG · @_telegramName</span>
                 }
+                <div class="language-picker">
+                    <button type="button"
+                            class="menu-icon-button language-button"
+                            title="Язык интерфейса"
+                            aria-label="Язык интерфейса"
+                            aria-expanded="@_languageMenuOpen"
+                            @onclick="ToggleLanguageMenu">
+                        <span>@_languageCode.ToUpperInvariant()</span>
+                        <span aria-hidden="true">@CurrentLanguageFlag</span>
+                    </button>
+
+                    @if (_languageMenuOpen)
+                    {
+                        <div class="language-menu" role="menu">
+                            @foreach (var language in Languages)
+                            {
+                                <button type="button"
+                                        class="language-option @(language.Code == _languageCode ? "is-active" : string.Empty)"
+                                        disabled="@(!language.Enabled)"
+                                        role="menuitem"
+                                        @onclick="() => SelectLanguage(language)">
+                                    <span aria-hidden="true">@language.Flag</span>
+                                    <span>@language.Name</span>
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+
                 <button type="button"
                         class="menu-icon-button"
                         title="Профиль"
@@ -187,6 +216,17 @@
         "menu-bot", "menu-online", "menu-help", "menu-about", "menu-settings"
     ];
 
+    private sealed record LanguageOption(string Code, string Flag, string Name, bool Enabled);
+
+    private static readonly LanguageOption[] Languages =
+    [
+        new("ru", "🇷🇺", "русский", true),
+        new("en", "🇬🇧", "english", false),
+        new("de", "🇩🇪", "deutsch", false)
+    ];
+
+    private string _languageCode = "ru";
+    private bool _languageMenuOpen;
     private int _menuFocusIndex;
     private string _view = "main";
     private PlaneKind _kind = PlaneKind.Biplane;
@@ -204,6 +244,9 @@
     private string ThemeLabel => _theme == "light" ? "Тёмная тема" : "Светлая тема";
 
     private string ThemeIcon => _theme == "light" ? "☾" : "☀";
+
+    private string CurrentLanguageFlag =>
+        Languages.FirstOrDefault(language => language.Code == _languageCode)?.Flag ?? "🇷🇺";
 
     private bool CanJoin => _joinCode.Trim().StartsWith("MYAK1:", StringComparison.Ordinal);
 
@@ -252,6 +295,22 @@
 
         // Первичный фокус — на «Игре с ботом», чтобы меню работало с клавиатуры/ДПУ.
         await JS.InvokeVoidAsync("myakUi.focus", MainMenuButtonIds[0]);
+    }
+
+    private void ToggleLanguageMenu()
+    {
+        _languageMenuOpen = !_languageMenuOpen;
+    }
+
+    private void SelectLanguage(LanguageOption language)
+    {
+        if (!language.Enabled)
+        {
+            return;
+        }
+
+        _languageCode = language.Code;
+        _languageMenuOpen = false;
     }
 
     private async Task ToggleThemeAsync()
