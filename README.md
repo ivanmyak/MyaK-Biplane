@@ -41,7 +41,7 @@
 | `MyaKBiplane.Core` | Детерминированная симуляция матча, баланс, бот. Без зависимостей от UI и сети. |
 | `MyaKBiplane.Shared` | Сетевые контракты: `GameSnapshot`, `RoomInfo`, `InputState`, версия протокола. |
 | `MyaKBiplane.Game` | `SnapshotFactory`, локальная `GameSession` и `HostGameSession` для P2P-хоста. |
-| `MyaKBiplane.Server` | ASP.NET Core + SignalR: реестр комнат и релей SDP/ICE, Serilog. |
+| `MyaKBiplane.Server` | ASP.NET Core + SignalR: реестр комнат и релей SDP/ICE, Serilog. Клиент сервер не использует. |
 | `MyaKBiplane.Client` | Blazor WASM + Canvas. Вся отрисовка в `wwwroot/js/game.js`. |
 | `MyaKBiplane.Tests` | xUnit-тесты математики, физики, боя, новых механик и детерминизма. |
 
@@ -56,10 +56,10 @@
 
 ## Локальный запуск без Docker
 
-Сервер нужен только для сетевой игры (выдача кодов и сигналинг). Матч с ботом работает
-без сервера; для P2P-матча сервер нужен лишь в момент создания комнаты.
+Сервер для игры не нужен: и матч с ботом, и P2P-матч работают без него. Хозяин создаёт
+код приглашения, гость возвращает код ответа — обмен идёт вручную.
 
-Терминал 1 — сервер:
+Терминал 1 — сервер (необязательно):
 
 ```powershell
 dotnet run --project MyaKBiplane.Server
