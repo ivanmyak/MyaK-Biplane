@@ -23,11 +23,7 @@
         <div class="menu-actions">
             <button class="button button-secondary" disabled>@L["Войти в аккаунт"]</button>
             <button class="button button-ghost" disabled>@L["Изменить никнейм"]</button>
-            <button class="button button-ghost" disabled>@L["Привязать"] Google</button>
-            <button class="button button-ghost" disabled>@L["Привязать"] Facebook</button>
-            <button class="button button-ghost" disabled>@L["Привязать"] Discord</button>
-            <button class="button button-ghost" disabled>@L["Привязать"] Telegram</button>
-            <button class="button button-ghost" disabled>@L["Привязать"] VK</button>
+            <button class="button button-ghost" @onclick="ShowServices">@L["Иные сервисы"]</button>
             <button class="button button-ghost" disabled>@L["Кастомизация аппаратов"]</button>
             <button class="button button-ghost" disabled>@L["Ввести промокод"]</button>
             <button class="button button-ghost" disabled>@L["Магазин скинов"]</button>
@@ -37,4 +33,6 @@
 
 @code {
     private void BackToMenu() => Navigation.NavigateTo(Navigation.BaseUri);
+
+    private void ShowServices() => Navigation.NavigateTo($"{Navigation.BaseUri}services");
 }

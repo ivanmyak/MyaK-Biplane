@@ -685,4 +685,10 @@
   <data name="Неизвестный класс летательного аппарата." xml:space="preserve">
     <value>Unknown aircraft class.</value>
   </data>
+  <data name="Иные сервисы" xml:space="preserve">
+    <value>Other services</value>
+  </data>
+  <data name="Здесь можно будет привязать аккаунты других сервисов. Пока вход не реализован." xml:space="preserve">
+    <value>You will be able to link accounts from other services here. Sign-in is not implemented yet.</value>
+  </data>
 </root>

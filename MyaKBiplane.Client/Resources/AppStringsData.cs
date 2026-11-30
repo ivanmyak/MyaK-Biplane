@@ -217,5 +217,7 @@ internal static class AppStringsData
             ["у соперника"] = "the opponent has",
             ["Обновите игру и попробуйте снова."] = "Update the game and try again.",
             ["Неизвестный класс летательного аппарата."] = "Unknown aircraft class.",
+            ["Иные сервисы"] = "Other services",
+            ["Здесь можно будет привязать аккаунты других сервисов. Пока вход не реализован."] = "You will be able to link accounts from other services here. Sign-in is not implemented yet.",
         };
 }

@@ -26,6 +26,7 @@
         </p>
 
         <div class="menu-actions">
+            <button class="button button-ghost" @onclick="ShowServices">@L["Иные сервисы"]</button>
             <button class="button button-primary" @onclick="BackToMenu">@L["Назад"]</button>
         </div>
 
@@ -78,6 +79,8 @@
     }
 
     private void BackToMenu() => Navigation.NavigateTo(Navigation.BaseUri);
+
+    private void ShowServices() => Navigation.NavigateTo($"{Navigation.BaseUri}services");
 
     /// <inheritdoc />
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;

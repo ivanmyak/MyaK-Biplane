@@ -1,0 +1,35 @@
+@page "/services"
+@inject NavigationManager Navigation
+@inject AppLocalizer L
+
+<PageTitle>@L["Иные сервисы"] · @GameInfo.Title</PageTitle>
+
+<main class="menu-shell">
+    <section class="menu-card">
+        <div class="menu-head">
+            <p class="eyebrow">@L["Профиль"]</p>
+            <div class="menu-head-actions">
+                <button type="button" class="button button-ghost button-small" @onclick="Back">
+                    @L["Назад"]
+                </button>
+            </div>
+        </div>
+
+        <h1>@L["Иные сервисы"]</h1>
+        <p class="step-hint">
+            @L["Здесь можно будет привязать аккаунты других сервисов. Пока вход не реализован."]
+        </p>
+
+        <div class="menu-actions">
+            <button class="button button-ghost" disabled>@L["Привязать"] Google</button>
+            <button class="button button-ghost" disabled>@L["Привязать"] Facebook</button>
+            <button class="button button-ghost" disabled>@L["Привязать"] Discord</button>
+            <button class="button button-ghost" disabled>@L["Привязать"] Telegram</button>
+            <button class="button button-ghost" disabled>@L["Привязать"] VK</button>
+        </div>
+    </section>
+</main>
+
+@code {
+    private void Back() => Navigation.NavigateTo($"{Navigation.BaseUri}profile");
+}
