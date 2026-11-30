@@ -3,7 +3,7 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 @inject IConfiguration Configuration
-@inject IStringLocalizer<AppStrings> L
+@inject AppLocalizer L
 
 <PageTitle>@GameInfo.Title</PageTitle>
 
@@ -442,13 +442,16 @@
 @code {
     private const string CanvasId = "gameCanvas";
 
+    private string CanvasPlayerName =>
+        string.IsNullOrWhiteSpace(_playerName) ? L["ВЫ"] : _playerName;
+
     private Dictionary<string, string> CanvasStrings => new(StringComparer.Ordinal)
     {
         ["МАЯК"] = L["МАЯК"],
-        ["ВЫ · БОТ"] = L["ВЫ · БОТ"],
-        ["ВЫ · СОПЕРНИК"] = L["ВЫ · СОПЕРНИК"],
+        ["ВЫ · БОТ"] = $"{CanvasPlayerName} · {L["БОТ"]}",
+        ["ВЫ · СОПЕРНИК"] = $"{CanvasPlayerName} · {L["СОПЕРНИК"]}",
         ["БОТ"] = L["БОТ"],
-        ["ВЫ"] = L["ВЫ"],
+        ["ВЫ"] = CanvasPlayerName,
         ["СОПЕРНИК"] = L["СОПЕРНИК"],
         ["БЕЗ ЛЁТЧИКА"] = L["БЕЗ ЛЁТЧИКА"],
         ["Покинуть аппарат"] = L["Покинуть аппарат"],
@@ -532,7 +535,7 @@
     private string OutcomeTitle => _winnerSlot < 0
         ? L["НИЧЬЯ"]
         : _room is not null && _winnerSlot == _room.YourSlot
-            ? L["Победа"].Value.ToUpperInvariant()
+            ? L["Победа"].ToUpperInvariant()
             : L["ПОРАЖЕНИЕ"];
 
     private string OutcomeClass => _winnerSlot < 0
@@ -589,12 +592,12 @@
 
         _started = true;
         _dotNetRef = DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync("myakBiplane.start", _dotNetRef, CanvasId, CanvasStrings);
         _showDevInfo = await ReadDevInfoSettingAsync();
         await ReadTelegramProfileAsync();
         _playerName = string.IsNullOrWhiteSpace(_telegramName)
             ? Nickname ?? string.Empty
             : _telegramName;
+        await JS.InvokeVoidAsync("myakBiplane.start", _dotNetRef, CanvasId, CanvasStrings);
         await SetTelegramModeAsync(true);
         await SetScrollLockedAsync(true);
 

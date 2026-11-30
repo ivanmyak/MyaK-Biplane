@@ -3,9 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
-using MyaKBiplane.Client.Resources;
 using MyaKBiplane.Core.Simulation;
 using MyaKBiplane.Game;
 using MyaKBiplane.Shared.Contracts;
@@ -36,7 +34,7 @@ public sealed class P2pMatchClient : IManualMatchClient
 
     private readonly IJSRuntime _js;
     private readonly string _version;
-    private readonly IStringLocalizer<AppStrings> _localizer;
+    private readonly AppLocalizer _localizer;
 
     private DotNetObjectReference<P2pMatchClient>? _self;
 
@@ -77,7 +75,7 @@ public sealed class P2pMatchClient : IManualMatchClient
     public P2pMatchClient(
         IConfiguration configuration,
         IJSRuntime js,
-        IStringLocalizer<AppStrings> localizer)
+        AppLocalizer localizer)
     {
         _js = js;
         _version = configuration["App:Version"] ?? "0.0.0";
@@ -161,7 +159,7 @@ public sealed class P2pMatchClient : IManualMatchClient
     {
         if (!_isHost)
         {
-            throw new InvalidOperationException(_localizer["Код ответа вводит хозяин комнаты."].Value);
+            throw new InvalidOperationException(_localizer["Код ответа вводит хозяин комнаты."]);
         }
 
         var answer = Decode(code);
@@ -173,7 +171,7 @@ public sealed class P2pMatchClient : IManualMatchClient
 
         if (answer.Settings is not null && !SameSettings(answer.Settings, _settings))
         {
-            throw new InvalidOperationException(_localizer["Соперник прислал код с другими правилами комнаты."].Value);
+            throw new InvalidOperationException(_localizer["Соперник прислал код с другими правилами комнаты."]);
         }
 
         _guestName = answer.GuestName;
@@ -184,7 +182,7 @@ public sealed class P2pMatchClient : IManualMatchClient
 
     /// <inheritdoc />
     public Task<RoomInfo> CreateBotRoomAsync(string kind) =>
-        throw new NotSupportedException(_localizer["P2P-матч не создаёт матчи с ботом."].Value);
+        throw new NotSupportedException(_localizer["P2P-матч не создаёт матчи с ботом."]);
 
     /// <inheritdoc />
     public string Tick(InputState input, double timestamp)
@@ -702,7 +700,7 @@ public sealed class P2pMatchClient : IManualMatchClient
         if (!trimmed.StartsWith(CodePrefix, StringComparison.Ordinal))
         {
             throw new InvalidOperationException(
-                _localizer["Это не код MyaK Biplane. Скопируйте код целиком от соперника."].Value);
+                _localizer["Это не код MyaK Biplane. Скопируйте код целиком от соперника."]);
         }
 
         InviteCode? invite;
@@ -715,12 +713,12 @@ public sealed class P2pMatchClient : IManualMatchClient
         }
         catch (Exception exception) when (exception is FormatException or JsonException)
         {
-            throw new InvalidOperationException(_localizer["Код повреждён или обрезан. Попросите соперника отправить его заново."].Value);
+            throw new InvalidOperationException(_localizer["Код повреждён или обрезан. Попросите соперника отправить его заново."]);
         }
 
         if (invite is null || string.IsNullOrWhiteSpace(invite.Rtc))
         {
-            throw new InvalidOperationException(_localizer["В коде нет данных соединения."].Value);
+            throw new InvalidOperationException(_localizer["В коде нет данных соединения."]);
         }
 
         if (!string.Equals(invite.Version, _version, StringComparison.Ordinal))
@@ -728,7 +726,7 @@ public sealed class P2pMatchClient : IManualMatchClient
             throw new InvalidOperationException(
                 $"{_localizer["Версии не совпадают: у вас"]} {_version}, " +
                 $"{_localizer["у соперника"]} {invite.Version}. " +
-                _localizer["Обновите игру и попробуйте снова."].Value);
+                _localizer["Обновите игру и попробуйте снова."]);
         }
 
         return invite;
@@ -745,7 +743,7 @@ public sealed class P2pMatchClient : IManualMatchClient
     private PlaneKind ParseKind(string kindName) =>
         PlaneKindNames.TryParse(kindName, out var kind)
             ? kind
-            : throw new InvalidOperationException(_localizer["Неизвестный класс летательного аппарата."].Value);
+            : throw new InvalidOperationException(_localizer["Неизвестный класс летательного аппарата."]);
 
     /// <summary>Сжатый пакет, которым игроки обмениваются вручную.</summary>
     private sealed class InviteCode

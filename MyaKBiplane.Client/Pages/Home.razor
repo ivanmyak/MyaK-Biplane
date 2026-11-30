@@ -2,7 +2,7 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject IConfiguration Configuration
-@inject IStringLocalizer<AppStrings> L
+@inject AppLocalizer L
 @inject LanguageService Language
 
 <PageTitle>@GameInfo.Title</PageTitle>
@@ -341,7 +341,8 @@
             // Вне Telegram приветствие не нужно.
         }
 
-        if (!string.IsNullOrWhiteSpace(_telegramName))
+        if (!string.IsNullOrWhiteSpace(_telegramName)
+            || !string.IsNullOrWhiteSpace(_nickname))
         {
             StateHasChanged();
         }
