@@ -126,7 +126,39 @@
         {
             <h2 class="step-title">@L["Выберите аппарат"]</h2>
             @AircraftPicker()
-            <p class="step-hint">@L["Противник — бот на аппарате противоположного класса."]</p>
+
+            <h2 class="step-title">@L["Аппарат бота"]</h2>
+            <div class="menu-actions">
+                <button class="button @(_botKind == PlaneKind.Biplane ? "button-primary" : "button-secondary")"
+                        @onclick="() => _botKind = PlaneKind.Biplane">
+                    @L["Биплан"]
+                </button>
+                <button class="button @(_botKind == PlaneKind.Pterodactyl ? "button-primary" : "button-secondary")"
+                        @onclick="() => _botKind = PlaneKind.Pterodactyl">
+                    @L["Птеродактиль"]
+                </button>
+            </div>
+
+            <h2 class="step-title">@L["Сложность бота"]</h2>
+            <div class="menu-actions">
+                <button class="button @(_difficulty == BotDifficulty.Easy ? "button-primary" : "button-secondary")"
+                        @onclick="() => _difficulty = BotDifficulty.Easy">
+                    @L["Лёгкая"]
+                </button>
+                <button class="button @(_difficulty == BotDifficulty.Normal ? "button-primary" : "button-secondary")"
+                        @onclick="() => _difficulty = BotDifficulty.Normal">
+                    @L["Обычная"]
+                </button>
+                <button class="button @(_difficulty == BotDifficulty.Hard ? "button-primary" : "button-secondary")"
+                        @onclick="() => _difficulty = BotDifficulty.Hard">
+                    @L["Сложная"]
+                </button>
+            </div>
+
+            <div class="menu-actions">
+                <button class="button button-ghost" disabled>@L["Кастомизация бота"] · @L["Скоро"]</button>
+            </div>
+
             <div class="menu-actions">
                 <button class="button button-primary" @onclick="StartBot">
                     @L["Начать бой с ботом"]
@@ -260,6 +292,8 @@
     private int _menuFocusIndex;
     private string _view = "main";
     private PlaneKind _kind = PlaneKind.Biplane;
+    private PlaneKind _botKind = PlaneKind.Pterodactyl;
+    private BotDifficulty _difficulty = BotDifficulty.Normal;
     private string _joinCode = string.Empty;
     private string? _error;
     private string _theme = "dark";
@@ -421,6 +455,7 @@
     private void ShowBot()
     {
         _view = "bot";
+        _botKind = GameWorld.Opposite(_kind);
         _error = null;
     }
 
@@ -507,7 +542,8 @@
         }
 
         Navigation.NavigateTo(
-            $"{Navigation.BaseUri}play?mode=bot&kind={KindName(_kind)}&nick={NickQuery}");
+            $"{Navigation.BaseUri}play?mode=bot&kind={KindName(_kind)}" +
+            $"&botKind={KindName(_botKind)}&difficulty={_difficulty}&nick={NickQuery}");
     }
 
     private void StartHost()

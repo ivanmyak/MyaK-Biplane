@@ -219,5 +219,12 @@ internal static class AppStringsData
             ["Неизвестный класс летательного аппарата."] = "Unknown aircraft class.",
             ["Иные сервисы"] = "Other services",
             ["Здесь можно будет привязать аккаунты других сервисов. Пока вход не реализован."] = "You will be able to link accounts from other services here. Sign-in is not implemented yet.",
+            ["Аппарат бота"] = "Bot aircraft",
+            ["Сложность бота"] = "Bot difficulty",
+            ["Лёгкая"] = "Easy",
+            ["Обычная"] = "Normal",
+            ["Сложная"] = "Hard",
+            ["Кастомизация бота"] = "Bot customization",
+            ["Скоро"] = "Soon",
         };
 }

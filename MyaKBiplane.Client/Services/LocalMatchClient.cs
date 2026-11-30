@@ -16,6 +16,8 @@ public sealed class LocalMatchClient : IMatchClient
     private const double SnapshotIntervalMs = 33d;
 
     private readonly PlaneKind _playerKind;
+    private readonly PlaneKind? _opponentKind;
+    private readonly BotDifficulty _difficulty;
     private readonly RoomSettings _settings;
     private GameSession? _session;
     private RoomInfo _room = new();
@@ -28,9 +30,17 @@ public sealed class LocalMatchClient : IMatchClient
     /// </summary>
     /// <param name="playerKind">Класс аппарата игрока.</param>
     /// <param name="settings">Правила комнаты. Если не заданы, используются стандартные.</param>
-    public LocalMatchClient(PlaneKind playerKind, RoomSettings? settings = null)
+    /// <param name="opponentKind">Аппарат бота. По умолчанию — противоположный класс.</param>
+    /// <param name="difficulty">Сложность управления ботом.</param>
+    public LocalMatchClient(
+        PlaneKind playerKind,
+        RoomSettings? settings = null,
+        PlaneKind? opponentKind = null,
+        BotDifficulty difficulty = BotDifficulty.Normal)
     {
         _playerKind = playerKind;
+        _opponentKind = opponentKind;
+        _difficulty = difficulty;
         _settings = (settings ?? RoomSettings.Default).Normalized();
     }
 
@@ -48,7 +58,12 @@ public sealed class LocalMatchClient : IMatchClient
     /// <inheritdoc />
     public Task<RoomInfo> CreateBotRoomAsync(string kind)
     {
-        _session = new GameSession(ParseKind(kind), seed: Environment.TickCount, _settings);
+        _session = new GameSession(
+            ParseKind(kind),
+            seed: Environment.TickCount,
+            settings: _settings,
+            opponentKind: _opponentKind,
+            difficulty: _difficulty);
         _snapshotJson = _session.CreateSnapshotJson();
         _room = BuildRoom("playing");
         _lastTimestamp = double.NaN;

@@ -517,6 +517,12 @@
     [SupplyParameterFromQuery(Name = "nick")]
     public string? Nickname { get; set; }
 
+    [SupplyParameterFromQuery(Name = "botKind")]
+    public string? BotKind { get; set; }
+
+    [SupplyParameterFromQuery(Name = "difficulty")]
+    public string? Difficulty { get; set; }
+
     [SupplyParameterFromQuery(Name = "limit")]
     public int? Limit { get; set; }
 
@@ -571,9 +577,19 @@
 
         // Матч с ботом считается локально; сетевой матч идёт напрямую между игроками.
         // Сервер в обоих случаях не участвует в расчёте игры.
+        var botKind = PlaneKindNames.TryParse(BotKind, out var parsedBotKind)
+            ? parsedBotKind
+            : GameWorld.Opposite(_kind);
+        var difficulty = System.Enum.TryParse<BotDifficulty>(Difficulty, ignoreCase: true, out var parsedDifficulty)
+            ? parsedDifficulty
+            : BotDifficulty.Normal;
+
         _client = Mode switch
         {
-            null or "bot" => new LocalMatchClient(_kind),
+            null or "bot" => new LocalMatchClient(
+                _kind,
+                opponentKind: botKind,
+                difficulty: difficulty),
             _ => new P2pMatchClient(Configuration, JS, L)
         };
 

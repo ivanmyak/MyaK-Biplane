@@ -691,4 +691,25 @@
   <data name="Здесь можно будет привязать аккаунты других сервисов. Пока вход не реализован." xml:space="preserve">
     <value>You will be able to link accounts from other services here. Sign-in is not implemented yet.</value>
   </data>
+  <data name="Аппарат бота" xml:space="preserve">
+    <value>Bot aircraft</value>
+  </data>
+  <data name="Сложность бота" xml:space="preserve">
+    <value>Bot difficulty</value>
+  </data>
+  <data name="Лёгкая" xml:space="preserve">
+    <value>Easy</value>
+  </data>
+  <data name="Обычная" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Сложная" xml:space="preserve">
+    <value>Hard</value>
+  </data>
+  <data name="Кастомизация бота" xml:space="preserve">
+    <value>Bot customization</value>
+  </data>
+  <data name="Скоро" xml:space="preserve">
+    <value>Soon</value>
+  </data>
 </root>

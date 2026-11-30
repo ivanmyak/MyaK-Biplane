@@ -35,14 +35,25 @@ public sealed class GameSession
     /// <param name="playerKind">Класс аппарата игрока.</param>
     /// <param name="seed">Зерно случайных чисел.</param>
     /// <param name="settings">Настройки комнаты. Если не заданы, используются стандартные.</param>
-    public GameSession(PlaneKind playerKind, int seed = 0, RoomSettings? settings = null)
+    /// <param name="opponentKind">Аппарат бота. По умолчанию — противоположный класс.</param>
+    /// <param name="difficulty">Сложность управления ботом.</param>
+    public GameSession(
+        PlaneKind playerKind,
+        int seed = 0,
+        RoomSettings? settings = null,
+        PlaneKind? opponentKind = null,
+        BotDifficulty difficulty = BotDifficulty.Normal)
     {
         PlayerKind = playerKind;
+        BotKind = opponentKind ?? GameWorld.Opposite(playerKind);
         Settings = (settings ?? RoomSettings.Default).Normalized();
         _world = new GameWorld(seed: seed, rules: Settings.ToMatchRules());
-        _bot = new BotController(seed + 1, _world.Balance);
+        _bot = new BotController(seed + 1, _world.Balance, difficulty);
         Reset(playerKind);
     }
+
+    /// <summary>Аппарат, которым управляет бот.</summary>
+    public PlaneKind BotKind { get; private set; }
 
     /// <summary>Класс аппарата игрока.</summary>
     public PlaneKind PlayerKind { get; private set; }
@@ -60,7 +71,7 @@ public sealed class GameSession
     public void Reset(PlaneKind? playerKind = null)
     {
         PlayerKind = playerKind ?? PlayerKind;
-        _world.Reset(PlayerKind, GameWorld.Opposite(PlayerKind), secondIsBot: true);
+        _world.Reset(PlayerKind, BotKind, secondIsBot: true);
         _bot.Reset();
         _pendingEvents.Clear();
         _accumulator = 0f;

@@ -15,6 +15,7 @@ public sealed class BotController
 {
     private readonly GameBalance _balance;
     private readonly Random _random;
+    private readonly BotDifficulty _difficulty;
     private PlayerInput _cachedInput;
     private float _decisionTimer;
     private bool _chargeHeld;
@@ -24,11 +25,60 @@ public sealed class BotController
     /// </summary>
     /// <param name="seed">Зерно случайных чисел для небольшого разброса прицела.</param>
     /// <param name="balance">Параметры баланса.</param>
-    public BotController(int seed = 1, GameBalance? balance = null)
+    /// <param name="difficulty">Сложность управления.</param>
+    public BotController(
+        int seed = 1,
+        GameBalance? balance = null,
+        BotDifficulty difficulty = BotDifficulty.Normal)
     {
         _random = new Random(seed);
         _balance = balance ?? GameBalance.Default;
+        _difficulty = difficulty;
     }
+
+    private float DecisionMin => _difficulty switch
+    {
+        BotDifficulty.Easy => 0.16f,
+        BotDifficulty.Hard => 0.035f,
+        _ => 0.06f
+    };
+
+    private float DecisionRange => _difficulty switch
+    {
+        BotDifficulty.Easy => 0.18f,
+        BotDifficulty.Hard => 0.03f,
+        _ => 0.08f
+    };
+
+    private float AimJitter => _difficulty switch
+    {
+        BotDifficulty.Easy => 0.16f,
+        BotDifficulty.Hard => 0.025f,
+        _ => 0.07f
+    };
+
+    private float FireAngle => _difficulty switch
+    {
+        BotDifficulty.Easy => 0.1f,
+        BotDifficulty.Hard => 0.26f,
+        _ => 0.2f
+    };
+
+    private float FireRange => _difficulty switch
+    {
+        BotDifficulty.Easy => 620f,
+        BotDifficulty.Hard => 900f,
+        _ => 760f
+    };
+
+    private double DashChance => _difficulty switch
+    {
+        BotDifficulty.Easy => 0.03d,
+        BotDifficulty.Hard => 0.18d,
+        _ => 0.08d
+    };
+
+    private float BoostRange => _difficulty == BotDifficulty.Hard ? 600f : 680f;
 
     /// <summary>
     /// Сбрасывает внутреннее состояние бота перед новым матчем.
@@ -77,7 +127,7 @@ public sealed class BotController
             return _cachedInput;
         }
 
-        _decisionTimer = 0.06f + ((float)_random.NextDouble() * 0.08f);
+        _decisionTimer = DecisionMin + ((float)_random.NextDouble() * DecisionRange);
 
         // Лётчик вне аппарата — такая же цель, как и сам аппарат.
         var targetPosition = targetPlane?.Position ?? targetPilot.Position;
@@ -189,7 +239,12 @@ public sealed class BotController
         Vector2 targetVelocity,
         bool canShoot)
     {
-        const float leadTime = 0.12f;
+        var leadTime = _difficulty switch
+        {
+            BotDifficulty.Easy => 0.06f,
+            BotDifficulty.Hard => 0.18f,
+            _ => 0.12f
+        };
         var predicted = targetPosition + (targetVelocity * leadTime);
         var steering = predicted - bot.Position;
         steering += GetEdgeAvoidance(bot.Position);
@@ -197,7 +252,7 @@ public sealed class BotController
 
         var distance = Vector2.Distance(bot.Position, targetPosition);
         var desiredAngle = MathF.Atan2(steering.Y, steering.X);
-        desiredAngle += ((float)_random.NextDouble() - 0.5f) * 0.07f;
+        desiredAngle += ((float)_random.NextDouble() - 0.5f) * AimJitter;
 
         var angleDelta = GameMath.AngleDelta(bot.Rotation, desiredAngle);
         var turn = GameMath.Clamp(angleDelta * 2.3f, -1f, 1f);
@@ -206,11 +261,14 @@ public sealed class BotController
             && !bot.IsProtected
             && !bot.IsReloading
             && bot.Ammo > 0
-            && MathF.Abs(angleDelta) < 0.2f
-            && distance < 760f;
+            && MathF.Abs(angleDelta) < FireAngle
+            && distance < FireRange;
         var reload = !bot.IsReloading
             && (bot.Ammo == 0 || (bot.Ammo <= 2 && distance > 420f && MathF.Abs(angleDelta) > 0.5f));
-        var useBoost = distance > 680f && bot.BoostCooldownRemaining <= 0f && !bot.IsProtected;
+        var useBoost = _difficulty != BotDifficulty.Easy
+            && distance > BoostRange
+            && bot.BoostCooldownRemaining <= 0f
+            && !bot.IsProtected;
 
         return new PlayerInput
         {
@@ -236,7 +294,7 @@ public sealed class BotController
         var distance = Vector2.Distance(bot.Position, targetPosition);
         var leadTime = GameMath.Clamp(distance / _balance.Pterodactyl.MinSpearSpeed, 0.15f, 1.1f);
         var predicted = targetPosition + (targetVelocity * leadTime);
-        var aimJitter = ((float)_random.NextDouble() - 0.5f) * 0.09f;
+        var aimJitter = ((float)_random.NextDouble() - 0.5f) * AimJitter * 1.3f;
         var aim = predicted + (new Vector2(MathF.Cos(aimJitter), MathF.Sin(aimJitter)) * distance * 0.08f);
 
         var toTarget = predicted - bot.Position;
@@ -283,7 +341,9 @@ public sealed class BotController
             _chargeHeld = false;
         }
 
-        var dash = distance < 240f && bot.DashCooldownRemaining <= 0f && _random.NextDouble() < 0.08;
+        var dash = distance < 240f
+            && bot.DashCooldownRemaining <= 0f
+            && _random.NextDouble() < DashChance;
 
         return new PlayerInput
         {
