@@ -1388,7 +1388,8 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-controls[data-kind="pterodactyl"] .touch-reload,
-.touch-controls[data-kind="pterodactyl"] .touch-gas {
+.touch-controls[data-kind="pterodactyl"] .touch-gas,
+.touch-controls[data-ejection-allowed="false"] .touch-context {
     display: none;
 }
 
