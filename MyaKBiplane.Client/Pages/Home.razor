@@ -387,6 +387,17 @@
 
         // Первичный фокус — на «Игре с ботом», чтобы меню работало с клавиатуры/ДПУ.
         await JS.InvokeVoidAsync("myakUi.focus", MainMenuButtonIds[0]);
+
+        try
+        {
+            // Браузер разрешает звук только после жеста, поэтому тема меню
+            // запустится при первом нажатии или касании.
+            await JS.InvokeVoidAsync("myakAudio.playMusic", "menu");
+        }
+        catch (JSException)
+        {
+            // Без Web Audio меню работает молча.
+        }
     }
 
     private async Task SaveNicknameAsync()

@@ -14,8 +14,14 @@
         </div>
         <h1>@L["Настройки"]</h1>
         <p class="subtitle">
-            @L["Пока только отображение служебной информации во время боя."]
+            @L["Звук и служебная информация во время боя."]
         </p>
+
+        <label class="check-row settings-row">
+            <input type="checkbox" checked="@_soundEnabled" @onchange="OnSoundChanged" />
+            <span>@L["Звук"]</span>
+        </label>
+        <p class="step-hint">@L["Музыка меню и звуки боя."]</p>
 
         <label class="check-row settings-row">
             <input type="checkbox" checked="@_showDevInfo" @onchange="OnDevInfoChanged" />
@@ -38,6 +44,7 @@
     private const string StorageKey = "myakShowDevInfo";
 
     private bool _showDevInfo;
+    private bool _soundEnabled = true;
 
     private string Version => Configuration["App:Version"] ?? "0.0.0";
 
@@ -58,6 +65,30 @@
         catch (JSException)
         {
             // Хранилище может быть недоступно — оставляем значение по умолчанию.
+        }
+
+        try
+        {
+            _soundEnabled = await JS.InvokeAsync<bool>("myakAudio.isEnabled");
+            StateHasChanged();
+        }
+        catch (JSException)
+        {
+            // Без звукового модуля переключатель показывает значение по умолчанию.
+        }
+    }
+
+    private async Task OnSoundChanged(ChangeEventArgs args)
+    {
+        _soundEnabled = args.Value is bool value && value;
+
+        try
+        {
+            await JS.InvokeVoidAsync("myakAudio.setEnabled", _soundEnabled);
+        }
+        catch (JSException)
+        {
+            // Настройка просто не дойдёт до звукового модуля.
         }
     }
 

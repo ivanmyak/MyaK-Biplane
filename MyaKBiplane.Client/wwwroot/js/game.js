@@ -1028,6 +1028,16 @@
 
     function handleEvents(game, state) {
         const yourSlot = state.yourSlot || 0;
+        const audio = window.myakAudio;
+
+        if (audio) {
+            // Итоги матча звучат отдельной темой, как в оригинале.
+            if (state.status === "finished" || state.winnerSlot >= 0) {
+                audio.playMusic("result");
+            } else if (state.status === "playing") {
+                audio.playMusic("match");
+            }
+        }
 
         for (const event of state.events || []) {
             const color = slotColor(event.slot, yourSlot);
@@ -1038,10 +1048,12 @@
                     break;
                 case "hit":
                     spawnParticles(game, event.x, event.y, 10, "#fbbf24", 170, 0.35, 3);
+                    audio?.playEffect("hit");
                     break;
                 case "explosion":
                     spawnParticles(game, event.x, event.y, 34, "#fb923c", 300, 0.8, 4.5);
                     spawnParticles(game, event.x, event.y, 12, "#fde68a", 180, 0.6, 3.5);
+                    audio?.playEffect("explosion");
                     break;
                 case "crash":
                     spawnParticles(game, event.x, event.y, 24, "#94a3b8", 220, 0.7, 4);
@@ -1063,6 +1075,9 @@
                     spawnParticles(game, event.x, event.y, 8, "#e2e8f0", 100, 0.35, 2.5);
                     break;
                 case "eject":
+                    spawnParticles(game, event.x, event.y, 10, color, 130, 0.4, 3);
+                    audio?.playEffect("eject");
+                    break;
                 case "reenter":
                     spawnParticles(game, event.x, event.y, 10, color, 130, 0.4, 3);
                     break;

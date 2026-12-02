@@ -716,6 +716,7 @@
             try
             {
                 await JS.InvokeVoidAsync("myakBiplane.stop", CanvasId);
+                await JS.InvokeVoidAsync("myakAudio.stopMusic");
             }
             catch (Exception)
             {

@@ -199,8 +199,14 @@
   <data name="Геймпад (Xbox / PS)" xml:space="preserve">
     <value>Gamepad (Xbox / PS)</value>
   </data>
-  <data name="Пока только отображение служебной информации во время боя." xml:space="preserve">
-    <value>For now it only toggles diagnostic information during battle.</value>
+  <data name="Звук и служебная информация во время боя." xml:space="preserve">
+    <value>Sound and diagnostic information during battle.</value>
+  </data>
+  <data name="Звук" xml:space="preserve">
+    <value>Sound</value>
+  </data>
+  <data name="Музыка меню и звуки боя." xml:space="preserve">
+    <value>Menu music and battle sounds.</value>
   </data>
   <data name="Сбитый или разбившийся лётчик приносит очко сопернику" xml:space="preserve">
     <value>A shot down or crashed pilot gives the opponent a point</value>

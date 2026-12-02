@@ -32,7 +32,7 @@ SignalR) нужен только для реестра комнат и реле�
 | `MyaKBiplane.Shared` | Сетевые контракты | `Contracts/GameSnapshot.cs`, `InputState.cs`, `RoomInfo.cs`, `RoomSettings.cs`, `PeerMessage.cs`, `GameInfo.cs` (версия протокола) |
 | `MyaKBiplane.Game` | Сессии и снимки | `HostGameSession.cs` (306) — шаг 60 Гц + рассылка; `GameSession.cs`, `SnapshotFactory.cs`, `RoomSettingsExtensions.cs` |
 | `MyaKBiplane.Server` | SignalR-сигналинг | `Rooms/RoomManager.cs` (217), `Rooms/MatchRoom.cs` (208), `Hubs/GameHub.cs` |
-| `MyaKBiplane.Client` | Blazor WASM + Canvas | `Pages/Play.razor` (1315) — экран боя; `Services/P2pMatchClient.cs` (769), `Services/LocalMatchClient.cs`; `wwwroot/js/game.js` (65 КБ) — вся отрисовка, `webrtc.js`, `gamepad.js`, `telegram.js`, `theme.js`, `ui.js` |
+| `MyaKBiplane.Client` | Blazor WASM + Canvas | `Pages/Play.razor` (1315) — экран боя; `Services/P2pMatchClient.cs` (769), `Services/LocalMatchClient.cs`; `wwwroot/js/game.js` (65 КБ) — вся отрисовка, `audio.js` — MIDI-синтезатор, `webrtc.js`, `gamepad.js`, `telegram.js`, `theme.js`, `ui.js` |
 | `MyaKBiplane.Tests` | xUnit | `Core/SimulationTests.cs` (1028) — основной набор; `RoomSettingsTests.cs`, `HostGameSessionTests.cs`, `BotEjectionTests.cs` |
 
 ## Где искать механику
