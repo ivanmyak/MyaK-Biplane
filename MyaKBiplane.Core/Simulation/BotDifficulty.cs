@@ -1,16 +1,20 @@
 namespace MyaKBiplane.Core.Simulation;
 
 /// <summary>
-/// Сложность управления ботом.
+/// Сложность управления ботом. Четыре уровня повторяют подбор opponents
+/// из BT Biplanes: Arno, Hans, FiFi и STINKOR.
 /// </summary>
 public enum BotDifficulty
 {
-    /// <summary>Бот медленно реагирует и часто промахивается.</summary>
+    /// <summary>Arno — медленная реакция и крупный разброс прицела.</summary>
     Easy,
 
-    /// <summary>Текущий balanced-бот.</summary>
+    /// <summary>Hans — сбалансированный opponent.</summary>
     Normal,
 
-    /// <summary>Бот быстро реагирует и редко промахивается.</summary>
-    Hard
+    /// <summary>FiFi — быстрая реакция и точный прицел.</summary>
+    Hard,
+
+    /// <summary>STINKOR — максимальная точность при том же потоке решений.</summary>
+    Expert
 }

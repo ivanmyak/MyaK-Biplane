@@ -36,49 +36,35 @@ public sealed class BotController
         _difficulty = difficulty;
     }
 
-    private float DecisionMin => _difficulty switch
-    {
-        BotDifficulty.Easy => 0.16f,
-        BotDifficulty.Hard => 0.035f,
-        _ => 0.06f
-    };
+    private BotProfile Profile => BotProfiles.Get(_difficulty);
 
-    private float DecisionRange => _difficulty switch
-    {
-        BotDifficulty.Easy => 0.18f,
-        BotDifficulty.Hard => 0.03f,
-        _ => 0.08f
-    };
+    // ag в оригинале — делитель вероятности прицеливания: 0/1 — всегда, 8 — редко.
+    private float AimJitter => Profile.Ag * 0.02f;
 
-    private float AimJitter => _difficulty switch
-    {
-        BotDifficulty.Easy => 0.16f,
-        BotDifficulty.Hard => 0.025f,
-        _ => 0.07f
-    };
+    // Чем ниже ag, тем точнее бот держит нос на цели перед выстрелом.
+    private float FireAngle => Profile.Ag >= 8 ? 0.26f : Profile.Ag >= 4 ? 0.18f : 0.1f;
 
-    private float FireAngle => _difficulty switch
-    {
-        BotDifficulty.Easy => 0.1f,
-        BotDifficulty.Hard => 0.26f,
-        _ => 0.2f
-    };
+    private float FireRange => 600f + (9 - Profile.Ag) * 50f;
 
-    private float FireRange => _difficulty switch
-    {
-        BotDifficulty.Easy => 620f,
-        BotDifficulty.Hard => 900f,
-        _ => 760f
-    };
+    // ai original'a расширяет зону обнаружения снарядов.
+    private float ThreatRadius => 90f + Profile.Ai;
 
-    private double DashChance => _difficulty switch
-    {
-        BotDifficulty.Easy => 0.03d,
-        BotDifficulty.Hard => 0.18d,
-        _ => 0.08d
-    };
+    // ah original'a расширяет зону избегания краёв и земли.
+    private float AvoidanceScale => 1f + Profile.Ah / 300f;
 
-    private float BoostRange => _difficulty == BotDifficulty.Hard ? 600f : 680f;
+    private float DecisionMin => Profile.Ag >= 8 ? 0.16f : Profile.Ag >= 4 ? 0.08f : 0.04f;
+
+    private float DecisionRange => DecisionMin * 0.5f;
+
+    private double DashChance => Profile.Ag >= 8 ? 0.03d : Profile.Ag >= 4 ? 0.08d : 0.16d;
+
+    private float BoostRange => Profile.Ag <= 2 ? 600f : 680f;
+
+    private bool CanBoost => Profile.Ag < 8;
+
+    // am original'a — делитель проверки угрозы: 0 означает «каждый кадр».
+    private bool ThreatCheckPassed =>
+        Profile.Am == 0 || _random.Next(Profile.Am) == 0;
 
     /// <summary>
     /// Сбрасывает внутреннее состояние бота перед новым матчем.
@@ -146,7 +132,9 @@ public sealed class BotController
             var dx = projectile.Position.X - bot.Position.X;
             var dy = projectile.Position.Y - bot.Position.Y;
 
-            if (dx * dx + dy * dy < 90f * 90f)
+            var radius = ThreatRadius;
+
+            if (dx * dx + dy * dy < radius * radius)
             {
                 bulletThreat = true;
                 break;
@@ -155,6 +143,7 @@ public sealed class BotController
 
         var shouldEject = !botPilot.WasEjectPressed
             && !bot.IsProtected
+            && ThreatCheckPassed
             && (bulletThreat
                 || bot.Health < 30f
                 || (bot.Health < 60f
@@ -265,7 +254,7 @@ public sealed class BotController
             && distance < FireRange;
         var reload = !bot.IsReloading
             && (bot.Ammo == 0 || (bot.Ammo <= 2 && distance > 420f && MathF.Abs(angleDelta) > 0.5f));
-        var useBoost = _difficulty != BotDifficulty.Easy
+        var useBoost = CanBoost
             && distance > BoostRange
             && bot.BoostCooldownRemaining <= 0f
             && !bot.IsProtected;
@@ -357,10 +346,10 @@ public sealed class BotController
         };
     }
 
-    private static Vector2 GetEdgeAvoidance(Vector2 position)
+    private Vector2 GetEdgeAvoidance(Vector2 position)
     {
-        const float edgeDistance = 150f;
-        const float strength = 260f;
+        var edgeDistance = 150f * AvoidanceScale;
+        var strength = 260f * AvoidanceScale;
         var result = Vector2.Zero;
 
         if (position.X < edgeDistance)
@@ -380,16 +369,17 @@ public sealed class BotController
         return result;
     }
 
-    private static Vector2 GetGroundAvoidance(Vector2 position)
+    private Vector2 GetGroundAvoidance(Vector2 position)
     {
-        var danger = GameBalance.GroundY - 170f;
+        var band = 170f + Profile.Al;
+        var danger = GameBalance.GroundY - band;
 
         if (position.Y <= danger)
         {
             return Vector2.Zero;
         }
 
-        var strength = GameMath.Lerp(120f, 620f, (position.Y - danger) / 170f);
+        var strength = GameMath.Lerp(120f, 620f, (position.Y - danger) / band) * AvoidanceScale;
         return new Vector2(0f, -strength);
     }
 }
