@@ -995,6 +995,7 @@ html.has-gamepad .help-touch {
     position: absolute;
     right: 0;
     bottom: 0;
+    z-index: 1;
     width: 42%;
     height: 68%;
     pointer-events: none;
@@ -1242,10 +1243,12 @@ html.telegram-webapp .menu-shell {
     will-change: transform;
 }
 
+/* Кнопки всегда выше зоны броска: иначе на птеро она перехватывает их нажатия. */
 .touch-cluster {
     position: absolute;
     top: calc(3.4rem + var(--tg-safe-top, 0px));
     right: calc(0.75rem + var(--tg-safe-right, 0px));
+    z-index: 2;
     width: calc(var(--touch-size) * 2.8);
     height: calc(var(--touch-size) * 5);
     pointer-events: none;
