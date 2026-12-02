@@ -229,7 +229,10 @@ public sealed class GameWorld
                     && pilot.State == PilotState.InPlane
                     && plane.IsAlive
                     && !plane.IsAbandoned
-                    && !plane.IsEntering)
+                    && !plane.IsEntering
+                    // Пока аппарат неуязвим после появления, покинуть его нельзя:
+                    // иначе защита обнулялась бы мгновенным прыжком в первые секунды.
+                    && !plane.IsProtected)
                 {
                     EjectPilot(pilot, plane);
                 }
