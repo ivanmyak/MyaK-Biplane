@@ -226,5 +226,6 @@ internal static class AppStringsData
             ["Сложная"] = "Hard",
             ["Кастомизация бота"] = "Bot customization",
             ["Скоро"] = "Soon",
+            ["Эксперт"] = "Expert",
         };
 }

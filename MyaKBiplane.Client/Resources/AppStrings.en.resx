@@ -712,4 +712,7 @@
   <data name="Скоро" xml:space="preserve">
     <value>Soon</value>
   </data>
+  <data name="Эксперт" xml:space="preserve">
+    <value>Expert</value>
+  </data>
 </root>

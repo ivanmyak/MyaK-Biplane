@@ -153,6 +153,10 @@
                         @onclick="() => _difficulty = BotDifficulty.Hard">
                     @L["Сложная"]
                 </button>
+                <button class="button @(_difficulty == BotDifficulty.Expert ? "button-primary" : "button-secondary")"
+                        @onclick="() => _difficulty = BotDifficulty.Expert">
+                    @L["Эксперт"]
+                </button>
             </div>
 
             <div class="menu-actions">
