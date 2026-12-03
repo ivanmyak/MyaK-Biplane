@@ -1249,10 +1249,10 @@ html.telegram-webapp .menu-shell {
     display: none;
     position: absolute;
     top: calc(var(--touch-size) * -0.28);
-    right: calc(var(--touch-size) * -0.2);
+    right: calc(var(--touch-size) * 0.55);
     z-index: 0;
-    width: calc(var(--touch-size) * 2.9);
-    height: calc(var(--touch-size) * 2.5);
+    width: calc(var(--touch-size) * 1.85);
+    height: calc(var(--touch-size) * 2.75);
     border: 1px solid rgba(226, 232, 240, 0.16);
     border-radius: 50%;
     background: radial-gradient(
@@ -1460,6 +1460,11 @@ html.telegram-webapp .menu-shell {
     right: 0;
     background: rgba(56, 189, 248, 0.72);
     color: #082f49;
+}
+
+/* Птеро: катапульта сверху, рывок под ней — обе внутри одного овала. */
+.touch-controls[data-kind="pterodactyl"] .touch-ability {
+    right: calc(var(--touch-size) * 1.1);
 }
 
 @media (max-width: 720px) {
