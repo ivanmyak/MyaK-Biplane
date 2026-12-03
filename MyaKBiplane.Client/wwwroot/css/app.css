@@ -1243,7 +1243,33 @@ html.telegram-webapp .menu-shell {
     will-change: transform;
 }
 
-/* Кнопки всегда выше зоны броска: иначе на птеро она перехватывает их нажатия. */
+/* Птеро: подложка под кнопками катапульты и рывка. Перехватывает нажатия,
+   чтобы случайное касание рядом с кнопками не начинало натяжение копья. */
+.touch-action-zone {
+    display: none;
+    position: absolute;
+    top: calc(var(--touch-size) * -0.28);
+    right: calc(var(--touch-size) * -0.2);
+    z-index: 0;
+    width: calc(var(--touch-size) * 2.9);
+    height: calc(var(--touch-size) * 2.5);
+    border: 1px solid rgba(226, 232, 240, 0.16);
+    border-radius: 50%;
+    background: radial-gradient(
+        ellipse at center,
+        rgba(15, 23, 42, 0.26),
+        rgba(15, 23, 42, 0.08) 68%,
+        transparent
+    );
+    pointer-events: auto;
+    touch-action: none;
+}
+
+.touch-controls[data-kind="pterodactyl"] .touch-action-zone {
+    display: block;
+}
+
+/* Кнопки всегда выше зоны броска и её подложки. */
 .touch-cluster {
     position: absolute;
     top: calc(3.4rem + var(--tg-safe-top, 0px));
@@ -1256,6 +1282,7 @@ html.telegram-webapp .menu-shell {
 
 .touch-button {
     position: absolute;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
