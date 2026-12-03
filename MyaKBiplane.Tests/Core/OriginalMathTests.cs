@@ -21,7 +21,8 @@ public sealed class OriginalMathTests
     });
 
     /// <summary>
-    /// Горизонтальный полёт разгоняется заметно быстрее, чем свеча.
+    /// Горизонтальный полёт разгоняется быстрее свечи, но тяги при вертикальном
+    /// носу хватает, чтобы удержать аппарат в воздухе.
     /// </summary>
     [Fact]
     public void Thrust_IsStrongerInLevelFlightThanInClimb()
@@ -39,7 +40,7 @@ public sealed class OriginalMathTests
         level.Step(new PlayerInput { Thrust = 1f }, default, 1f / 60f);
         climb.Step(new PlayerInput { Thrust = 1f }, default, 1f / 60f);
 
-        Assert.True(levelPlane.Velocity.Length() > climbPlane.Velocity.Length() * 3f);
+        Assert.True(levelPlane.Velocity.Length() > climbPlane.Velocity.Length() * 1.5f);
     }
 
     /// <summary>

@@ -157,6 +157,12 @@ public sealed class BiplaneBalance
     /// <summary>Ускорение при тяге вперёд.</summary>
     public float Thrust { get; init; } = 520f;
 
+    /// <summary>
+    /// Доля тяги при вертикально поднятом носу: стандартного мотора хватает,
+    /// чтобы зависнуть на одном газе без ускорения.
+    /// </summary>
+    public float VerticalThrustFactor { get; init; } = 0.54f;
+
     /// <summary>Ускорение при обратной тяге.</summary>
     public float ReverseThrust { get; init; } = 260f;
 
