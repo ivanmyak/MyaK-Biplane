@@ -57,6 +57,8 @@ internal static class AppStringsData
             ["Геймпад (Xbox / PS)"] = "Gamepad (Xbox / PS)",
             ["Звук и служебная информация во время боя."] = "Sound and diagnostic information during battle.",
             ["Звук"] = "Sound",
+            ["Звук включён"] = "Sound on",
+            ["Звук выключен"] = "Sound off",
             ["Музыка меню и звуки боя."] = "Menu music and battle sounds.",
             ["Сбитый или разбившийся лётчик приносит очко сопернику"] = "A shot down or crashed pilot gives the opponent a point",
             ["Ввести промокод"] = "Enter promo code",

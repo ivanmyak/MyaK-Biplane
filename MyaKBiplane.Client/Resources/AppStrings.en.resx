@@ -205,6 +205,12 @@
   <data name="Звук" xml:space="preserve">
     <value>Sound</value>
   </data>
+  <data name="Звук включён" xml:space="preserve">
+    <value>Sound on</value>
+  </data>
+  <data name="Звук выключен" xml:space="preserve">
+    <value>Sound off</value>
+  </data>
   <data name="Музыка меню и звуки боя." xml:space="preserve">
     <value>Menu music and battle sounds.</value>
   </data>

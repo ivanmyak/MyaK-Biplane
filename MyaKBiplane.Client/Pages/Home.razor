@@ -56,6 +56,24 @@
                     </svg>
                 </button>
                 <button type="button"
+                        class="menu-icon-button"
+                        title="@SoundLabel"
+                        aria-label="@SoundLabel"
+                        @onclick="ToggleSoundAsync">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 9v6h4l5 4V5L8 9H4Z" />
+                        @if (_soundEnabled)
+                        {
+                            <path d="M16 9a4 4 0 0 1 0 6" />
+                            <path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+                        }
+                        else
+                        {
+                            <path d="m16 9 5 6m0-6-5 6" />
+                        }
+                    </svg>
+                </button>
+                <button type="button"
                         class="theme-toggle"
                         title="@ThemeLabel"
                         aria-label="@ThemeLabel"
@@ -301,6 +319,7 @@
     private string _joinCode = string.Empty;
     private string? _error;
     private string _theme = "dark";
+    private bool _soundEnabled = true;
     private string _telegramName = string.Empty;
     private string _nickname = string.Empty;
     private string _nicknameInput = string.Empty;
@@ -326,6 +345,10 @@
 
     private string ThemeIcon => _theme == "light" ? "☾" : "☀";
 
+    private string SoundLabel => _soundEnabled
+        ? L["Звук включён"]
+        : L["Звук выключен"];
+
     private string CurrentLanguageFlag =>
         Languages.FirstOrDefault(language => language.Code == Language.Code)?.Flag ?? "🇷🇺";
 
@@ -345,6 +368,15 @@
             catch (JSException)
             {
                 // Остаёмся на тёмной теме по умолчанию.
+            }
+
+            try
+            {
+                _soundEnabled = inProcess.Invoke<bool>("myakAudio.isEnabled");
+            }
+            catch (JSException)
+            {
+                // Без звукового модуля кнопка показывает включённое состояние.
             }
         }
     }
@@ -464,6 +496,20 @@
         catch (JSException)
         {
             _theme = _theme == "light" ? "dark" : "light";
+        }
+    }
+
+    private async Task ToggleSoundAsync()
+    {
+        _soundEnabled = !_soundEnabled;
+
+        try
+        {
+            await JS.InvokeVoidAsync("myakAudio.setEnabled", _soundEnabled);
+        }
+        catch (JSException)
+        {
+            // Без звукового модуля состояние останется только на этой странице.
         }
     }
 
