@@ -229,6 +229,12 @@ public sealed class PterodactylBalance
     /// <summary>Коэффициент сопротивления воздуха в секунду.</summary>
     public float Drag { get; init; } = 4f;
 
+    /// <summary>
+    /// Дополнительное сопротивление при полном натяжении копья: птеро остаётся
+    /// управляемым, но теряет скорость, пока игрок держит удар.
+    /// </summary>
+    public float ChargeDrag { get; init; } = 6f;
+
     /// <summary>Дополнительный импульс рывка.</summary>
     public float DashSpeed { get; init; } = 700f;
 

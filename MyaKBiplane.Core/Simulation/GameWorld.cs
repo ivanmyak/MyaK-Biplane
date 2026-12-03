@@ -524,7 +524,10 @@ public sealed class GameWorld
         }
 
         plane.Velocity += move * balance.Acceleration * dt;
-        plane.Velocity *= MathF.Max(0f, 1f - (balance.Drag * dt));
+
+        // Натянутое копьё мешает маневру: чем сильнее заряд, тем больше сопротивление.
+        var drag = balance.Drag + (balance.ChargeDrag * plane.Charge);
+        plane.Velocity *= MathF.Max(0f, 1f - (drag * dt));
         plane.Velocity = GameMath.ClampLength(plane.Velocity, balance.MaxSpeed);
         plane.Position += plane.Velocity * dt;
 
