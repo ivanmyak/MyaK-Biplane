@@ -301,8 +301,9 @@
         game.rafId = window.requestAnimationFrame((nextTimestamp) => frame(game, nextTimestamp));
     }
 
-    function slotColor(slot, yourSlot) {
-        return slot === yourSlot ? palette.slot0 : palette.slot1;
+    // Цвет привязан к стороне старта, а не к зрителю: слева всегда синий, справа красный.
+    function slotColor(slot) {
+        return slot === 0 ? palette.slot0 : palette.slot1;
     }
 
     function draw(game, state) {
@@ -331,7 +332,7 @@
         drawTower(ctx, state, view);
 
         for (const projectile of state.projectiles || []) {
-            drawProjectile(ctx, projectile, state.yourSlot || 0);
+            drawProjectile(ctx, projectile);
         }
 
         const planes = (state.planes || []).slice().sort((a, b) => {
@@ -357,9 +358,9 @@
             ctx.rotate(plane.angle);
 
             if (plane.kind === "pterodactyl") {
-                drawPterodactyl(ctx, plane, state.elapsed || 0, state.yourSlot || 0);
+                drawPterodactyl(ctx, plane, state.elapsed || 0);
             } else {
-                drawBiplane(ctx, plane, state.elapsed || 0, state.yourSlot || 0);
+                drawBiplane(ctx, plane, state.elapsed || 0);
             }
 
             ctx.restore();
@@ -642,7 +643,8 @@
         ctx.font = "700 22px 'Segoe UI', sans-serif";
         let x = cx - scoreWidth / 2;
 
-        ctx.fillStyle = "#8fe0ff";
+        // Цвета счёта тоже привязаны к стороне: левая синяя, правая красная.
+        ctx.fillStyle = yourSlot === 0 ? "#8fe0ff" : "#ffb3ad";
         ctx.fillText(yourText, x, top + 32);
         x += yourWidth;
 
@@ -650,14 +652,14 @@
         ctx.fillText(separator, x, top + 32);
         x += separatorWidth;
 
-        ctx.fillStyle = "#ffb3ad";
+        ctx.fillStyle = yourSlot === 0 ? "#ffb3ad" : "#8fe0ff";
         ctx.fillText(opponentText, x, top + 32);
 
         ctx.restore();
     }
 
-    function drawProjectile(ctx, projectile, yourSlot) {
-        const color = slotColor(projectile.slot, yourSlot);
+    function drawProjectile(ctx, projectile) {
+        const color = slotColor(projectile.slot);
 
         ctx.save();
         ctx.translate(projectile.x, projectile.y);
@@ -693,8 +695,8 @@
         ctx.restore();
     }
 
-    function drawBiplane(ctx, plane, elapsed, yourSlot) {
-        const color = slotColor(plane.slot, yourSlot);
+    function drawBiplane(ctx, plane, elapsed) {
+        const color = slotColor(plane.slot);
         const fill = plane.hitFlash > 0 ? "#ffffff" : color;
 
         ctx.lineWidth = 2;
@@ -741,8 +743,8 @@
         }
     }
 
-    function drawPterodactyl(ctx, plane, elapsed, yourSlot) {
-        const color = slotColor(plane.slot, yourSlot);
+    function drawPterodactyl(ctx, plane, elapsed) {
+        const color = slotColor(plane.slot);
         const fill = plane.hitFlash > 0 ? "#ffffff" : color;
         const flap = Math.sin(elapsed * 13) * 7;
 
@@ -929,7 +931,7 @@
         }
 
         const yourSlot = state.yourSlot || 0;
-        const color = slotColor(pilot.slot, yourSlot);
+        const color = slotColor(pilot.slot);
         const facing = pilot.facing >= 0 ? 1 : -1;
         const x = pilot.x;
         const y = pilot.y;
@@ -1027,7 +1029,6 @@
     }
 
     function handleEvents(game, state) {
-        const yourSlot = state.yourSlot || 0;
         const audio = window.myakAudio;
 
         if (audio) {
@@ -1040,7 +1041,7 @@
         }
 
         for (const event of state.events || []) {
-            const color = slotColor(event.slot, yourSlot);
+            const color = slotColor(event.slot);
 
             switch (event.type) {
                 case "shot":
