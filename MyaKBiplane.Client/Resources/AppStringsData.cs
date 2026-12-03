@@ -59,7 +59,7 @@ internal static class AppStringsData
             ["Звук"] = "Sound",
             ["Звук включён"] = "Sound on",
             ["Звук выключен"] = "Sound off",
-            ["Повторить главную тему"] = "Replay main theme",
+            ["Главная тема"] = "Main theme",
             ["Музыка меню и звуки боя."] = "Menu music and battle sounds.",
             ["Сбитый или разбившийся лётчик приносит очко сопернику"] = "A shot down or crashed pilot gives the opponent a point",
             ["Ввести промокод"] = "Enter promo code",

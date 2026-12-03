@@ -252,6 +252,19 @@ kbd {
     outline-offset: 2px;
 }
 
+.replay-pause {
+    display: none;
+}
+
+/* Кнопка показывает текущее состояние темы, даже если она доиграла сама. */
+body[data-theme-playing="true"] .replay-play {
+    display: none;
+}
+
+body[data-theme-playing="true"] .replay-pause {
+    display: inline;
+}
+
 .menu-icon-button:hover {
     transform: translateY(-1px);
     border-color: var(--cyan-soft-border);

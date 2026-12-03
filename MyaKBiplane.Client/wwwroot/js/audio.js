@@ -40,11 +40,16 @@
     let effectGain = null;
     let noiseBuffer = null;
 
-    const assets = new Map();
+    // В картах раздельно лежат незавершённые загрузки и готовые данные:
+    // loadAsset всегда возвращает Promise, иначе повторный вызов .then упадёт.
+    const pending = new Map();
+    const loaded = new Map();
     let enabled = readEnabled();
     let unlocked = false;
     let wantedTheme = false;
+    let themePlaying = false;
     let themeNodes = [];
+    let themeTimer = 0;
     const lastEffectAt = {};
     const EFFECT_GAP = {
         hit: 0.12, explosion: 0.08, eject: 0.25,
@@ -72,8 +77,24 @@
         loadAsset("theme", "midi")
             .then(() => {
                 stopThemeInternal();
-                themeNodes = scheduleMidi("theme", musicGain, 1, context.currentTime + 0.06);
+                const when = context.currentTime + 0.06;
+                themeNodes = scheduleMidi("theme", musicGain, 1, when);
                 wantedTheme = false;
+                setThemeState(true);
+
+                // Когда мелодия доиграет, кнопка снова становится «play».
+                var themeEnd = 0;
+
+                for (const voice of themeNodes) {
+                    themeEnd = Math.max(themeEnd, voice.endsAt);
+                }
+
+                themeTimer = window.setTimeout(
+                    () => {
+                        themeTimer = 0;
+                        setThemeState(false);
+                    },
+                    Math.max(0, (themeEnd - context.currentTime) * 1000));
             })
             .catch(() => { });
     }
@@ -82,6 +103,27 @@
     function stopTheme() {
         wantedTheme = false;
         stopThemeInternal();
+    }
+
+    /** Переключает состояние кнопки: play или pause. */
+    function toggleTheme() {
+        if (themePlaying) {
+            stopTheme();
+        } else {
+            playTheme();
+        }
+    }
+
+    function isThemePlaying() {
+        return themePlaying;
+    }
+
+    function setThemeState(value) {
+        themePlaying = value;
+
+        if (typeof document !== "undefined") {
+            document.body.dataset.themePlaying = value ? "true" : "false";
+        }
     }
 
     /** Включает или выключает звук и запоминает выбор. */
@@ -189,8 +231,12 @@
     function loadAsset(name, kind) {
         const key = `${kind}:${name}`;
 
-        if (assets.has(key)) {
-            return assets.get(key);
+        if (loaded.has(key)) {
+            return Promise.resolve(loaded.get(key));
+        }
+
+        if (pending.has(key)) {
+            return pending.get(key);
         }
 
         const url = AUDIO_DIR + (kind === "midi" ? name + ".mid" : SAMPLE_EFFECTS[name]);
@@ -200,26 +246,26 @@
                     throw new Error("Не удалось загрузить " + url);
                 }
 
-                return kind === "midi" ? response.arrayBuffer() : response.arrayBuffer();
+                return response.arrayBuffer();
             })
             .then((buffer) => (kind === "midi" ? parseMidi(buffer) : context.decodeAudioData(buffer)))
             .then((value) => {
-                assets.set(key, value);
+                loaded.set(key, value);
+                pending.delete(key);
                 return value;
             })
             .catch((error) => {
-                assets.delete(key);
+                pending.delete(key);
                 console.warn("MyaKBiplane: звук недоступен", error);
                 throw error;
             });
 
-        assets.set(key, promise);
+        pending.set(key, promise);
         return promise;
     }
 
     function scheduleMidi(name, destination, level, when) {
-        // loadAsset заменяет promise в карте на разобранную мелодию.
-        const song = assets.get(`midi:${name}`);
+        const song = loaded.get(`midi:${name}`);
 
         if (!song || !song.notes) {
             return [];
@@ -246,11 +292,17 @@
     }
 
     function stopThemeInternal() {
+        if (themeTimer) {
+            window.clearTimeout(themeTimer);
+            themeTimer = 0;
+        }
+
         for (const voice of themeNodes) {
             voice.stop();
         }
 
         themeNodes = [];
+        setThemeState(false);
     }
 
     function playVoice(note, when, duration, destination, level) {
@@ -607,6 +659,8 @@
     window.myakAudio = {
         playTheme,
         stopTheme,
+        toggleTheme,
+        isThemePlaying,
         playEffect,
         setEnabled,
         isEnabled

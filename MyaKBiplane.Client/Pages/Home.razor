@@ -78,10 +78,11 @@
                     {
                         <button type="button"
                                 class="sound-replay"
-                                title="@L["Повторить главную тему"]"
-                                aria-label="@L["Повторить главную тему"]"
-                                @onclick="ReplayThemeAsync">
-                            <span aria-hidden="true">▶</span>
+                                title="@L["Главная тема"]"
+                                aria-label="@L["Главная тема"]"
+                                @onclick="ToggleMusicThemeAsync">
+                            <span class="replay-play" aria-hidden="true">▶</span>
+                            <span class="replay-pause" aria-hidden="true">⏸</span>
                         </button>
                     }
                 </div>
@@ -525,11 +526,11 @@
         }
     }
 
-    private async Task ReplayThemeAsync()
+    private async Task ToggleMusicThemeAsync()
     {
         try
         {
-            await JS.InvokeVoidAsync("myakAudio.playTheme");
+            await JS.InvokeVoidAsync("myakAudio.toggleTheme");
         }
         catch (JSException)
         {
