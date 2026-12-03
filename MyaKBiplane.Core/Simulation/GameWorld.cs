@@ -808,7 +808,13 @@ public sealed class GameWorld
     /// <param name="attackerSlot">Слот виновника или -1, если очко никому не начисляется.</param>
     /// <param name="position">Позиция гибели.</param>
     /// <param name="fromImpact">Погиб от удара о землю, а не от снаряда.</param>
-    private void KillPilot(Pilot pilot, int attackerSlot, Vector2 position, bool fromImpact = false)
+    /// <param name="fromProjectile">Попадание снаряда напрямую в лётчика.</param>
+    private void KillPilot(
+        Pilot pilot,
+        int attackerSlot,
+        Vector2 position,
+        bool fromImpact = false,
+        bool fromProjectile = false)
     {
         if (pilot.State is PilotState.InPlane or PilotState.WaitingRespawn)
         {
@@ -828,7 +834,9 @@ public sealed class GameWorld
 
         if (attackerSlot >= 0 && attackerSlot != pilot.Slot)
         {
-            AwardScore(attackerSlot, position);
+            // Прямое попадание в лётчика ценнее: сбитый купол и последующее
+            // падение дают обычное одно очко.
+            AwardScore(attackerSlot, position, fromProjectile ? 2 : 1);
         }
     }
 
@@ -955,18 +963,19 @@ public sealed class GameWorld
     }
 
     /// <summary>
-    /// Начисляет очко слоту и завершает матч при достижении лимита.
+    /// Начисляет очки слоту и завершает матч при достижении лимита.
     /// </summary>
-    /// <param name="slot">Слот, получающий очко.</param>
+    /// <param name="slot">Слот, получающий очки.</param>
     /// <param name="position">Позиция события для эффектов.</param>
-    private void AwardScore(int slot, Vector2 position)
+    /// <param name="amount">Количество начисляемых очков.</param>
+    private void AwardScore(int slot, Vector2 position, int amount = 1)
     {
         if (slot < 0 || slot >= _scores.Length || Status == MatchStatus.Finished)
         {
             return;
         }
 
-        _scores[slot]++;
+        _scores[slot] += amount;
 
         if (_scores[slot] < Rules.ScoreToWin)
         {
@@ -1096,7 +1105,11 @@ public sealed class GameWorld
             }
             else
             {
-                KillPilot(hitPilot, projectile.OwnerSlot, projectile.Position);
+                KillPilot(
+                    hitPilot,
+                    projectile.OwnerSlot,
+                    projectile.Position,
+                    fromProjectile: true);
             }
 
             _projectiles.RemoveAt(i);

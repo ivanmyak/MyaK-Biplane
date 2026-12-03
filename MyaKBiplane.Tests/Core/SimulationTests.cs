@@ -754,7 +754,8 @@ public sealed class PilotTests
         }
 
         Assert.Equal(PilotState.WaitingRespawn, pilot.State);
-        Assert.Equal(1, world.Score(1));
+        // Попадание в лётчика даёт два очка; падение после сбитого купола — одно.
+        Assert.Equal(2, world.Score(1));
         Assert.Equal(0, world.Score(0));
     }
 
