@@ -178,6 +178,8 @@ public static class SnapshotFactory
         GameEventType.ParachuteOpened => "parachuteOpened",
         GameEventType.ParachuteClosed => "parachuteClosed",
         GameEventType.ParachuteDestroyed => "parachuteDestroyed",
+        GameEventType.SpearCharged => "spearCharged",
+        GameEventType.SpearThrown => "spearThrown",
         GameEventType.PilotKilled => "pilotKilled",
         _ => "shot"
     };

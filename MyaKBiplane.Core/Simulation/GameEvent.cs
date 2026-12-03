@@ -56,6 +56,12 @@ public enum GameEventType
     /// <summary>Купол парашюта уничтожен снарядом.</summary>
     ParachuteDestroyed,
 
+    /// <summary>Начато натяжение копья птеродактиля.</summary>
+    SpearCharged,
+
+    /// <summary>Копьё брошено после натяжения.</summary>
+    SpearThrown,
+
     /// <summary>Лётчик погиб: разбился при падении или был сбит.</summary>
     PilotKilled
 }

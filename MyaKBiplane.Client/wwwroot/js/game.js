@@ -1032,11 +1032,11 @@
         const audio = window.myakAudio;
 
         if (audio) {
-            // Итоги матча звучат отдельной темой, как в оригинале.
+            // Главная тема играет только до боя; result — отдельный отрезок по итогам.
             if (state.status === "finished" || state.winnerSlot >= 0) {
-                audio.playMusic("result");
+                audio.playEffect("result");
             } else if (state.status === "playing") {
-                audio.playMusic("match");
+                audio.stopTheme();
             }
         }
 
@@ -1046,6 +1046,7 @@
             switch (event.type) {
                 case "shot":
                     spawnParticles(game, event.x, event.y, 3, color, 90, 0.18, 2.5);
+                    audio?.playEffect("shot");
                     break;
                 case "hit":
                     spawnParticles(game, event.x, event.y, 10, "#fbbf24", 170, 0.35, 3);
@@ -1058,6 +1059,7 @@
                     break;
                 case "crash":
                     spawnParticles(game, event.x, event.y, 24, "#94a3b8", 220, 0.7, 4);
+                    audio?.playEffect("planeCrash");
                     break;
                 case "boost":
                     spawnParticles(game, event.x, event.y, 12, "#22d3ee", 180, 0.45, 3);
@@ -1098,6 +1100,17 @@
                 case "pilotKilled":
                     spawnParticles(game, event.x, event.y, 22, "#f87171", 210, 0.6, 3.5);
                     spawnParticles(game, event.x, event.y, 8, "#fecaca", 120, 0.45, 2.5);
+
+                    if (event.value === 1) {
+                        audio?.playEffect("pilotCrash");
+                    }
+
+                    break;
+                case "spearCharged":
+                    audio?.playEffect("spearCharged");
+                    break;
+                case "spearThrown":
+                    audio?.playEffect("spearThrown");
                     break;
                 default:
                     break;

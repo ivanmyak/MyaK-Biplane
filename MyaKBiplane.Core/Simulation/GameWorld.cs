@@ -564,6 +564,11 @@ public sealed class GameWorld
         {
             if (input.Fire)
             {
+                if (plane.Charge <= 0f)
+                {
+                    _events.Add(new GameEvent(GameEventType.SpearCharged, plane.Position, 0f, plane.Slot));
+                }
+
                 plane.Charge = MathF.Min(1f, plane.Charge + (dt / balance.ChargeTime));
             }
             else if (plane.WasFirePressed && plane.Charge > 0f)
@@ -572,6 +577,7 @@ public sealed class GameWorld
                 ThrowSpear(plane, charge);
                 plane.Charge = 0f;
                 plane.ReloadRemaining = GameMath.Lerp(balance.MinReload, balance.MaxReload, charge);
+                _events.Add(new GameEvent(GameEventType.SpearThrown, plane.Position, charge, plane.Slot));
             }
         }
         else
@@ -691,7 +697,11 @@ public sealed class GameWorld
                 {
                     // Разбившийся лётчик приносит очко сопернику: у игрока всего две стороны,
                     // и смерть от собственной ошибки всё равно идёт в счёт противника.
-                    KillPilot(pilot, attackerSlot: OppositeSlot(pilot.Slot), pilot.Position);
+                    KillPilot(
+                        pilot,
+                        attackerSlot: OppositeSlot(pilot.Slot),
+                        pilot.Position,
+                        fromImpact: true);
                 }
                 else
                 {
@@ -797,14 +807,19 @@ public sealed class GameWorld
     /// <param name="pilot">Лётчик.</param>
     /// <param name="attackerSlot">Слот виновника или -1, если очко никому не начисляется.</param>
     /// <param name="position">Позиция гибели.</param>
-    private void KillPilot(Pilot pilot, int attackerSlot, Vector2 position)
+    /// <param name="fromImpact">Погиб от удара о землю, а не от снаряда.</param>
+    private void KillPilot(Pilot pilot, int attackerSlot, Vector2 position, bool fromImpact = false)
     {
         if (pilot.State is PilotState.InPlane or PilotState.WaitingRespawn)
         {
             return;
         }
 
-        _events.Add(new GameEvent(GameEventType.PilotKilled, position, 0f, pilot.Slot));
+        _events.Add(new GameEvent(
+            GameEventType.PilotKilled,
+            position,
+            fromImpact ? 1f : 0f,
+            pilot.Slot));
         pilot.State = PilotState.WaitingRespawn;
         pilot.RespawnRemaining = GameBalance.RespawnDelay;
         pilot.Position = position;

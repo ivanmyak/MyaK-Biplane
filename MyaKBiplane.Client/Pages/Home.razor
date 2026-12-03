@@ -55,24 +55,36 @@
                         <path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7" />
                     </svg>
                 </button>
-                <button type="button"
-                        class="menu-icon-button"
-                        title="@SoundLabel"
-                        aria-label="@SoundLabel"
-                        @onclick="ToggleSoundAsync">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M4 9v6h4l5 4V5L8 9H4Z" />
-                        @if (_soundEnabled)
-                        {
-                            <path d="M16 9a4 4 0 0 1 0 6" />
-                            <path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" />
-                        }
-                        else
-                        {
-                            <path d="m16 9 5 6m0-6-5 6" />
-                        }
-                    </svg>
-                </button>
+                <div class="sound-controls">
+                    <button type="button"
+                            class="menu-icon-button"
+                            title="@SoundLabel"
+                            aria-label="@SoundLabel"
+                            @onclick="ToggleSoundAsync">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 9v6h4l5 4V5L8 9H4Z" />
+                            @if (_soundEnabled)
+                            {
+                                <path d="M16 9a4 4 0 0 1 0 6" />
+                                <path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+                            }
+                            else
+                            {
+                                <path d="m16 9 5 6m0-6-5 6" />
+                            }
+                        </svg>
+                    </button>
+                    @if (_soundEnabled)
+                    {
+                        <button type="button"
+                                class="sound-replay"
+                                title="@L["Повторить главную тему"]"
+                                aria-label="@L["Повторить главную тему"]"
+                                @onclick="ReplayThemeAsync">
+                            <span aria-hidden="true">▶</span>
+                        </button>
+                    }
+                </div>
                 <button type="button"
                         class="theme-toggle"
                         title="@ThemeLabel"
@@ -422,9 +434,9 @@
 
         try
         {
-            // Браузер разрешает звук только после жеста, поэтому тема меню
-            // запустится при первом нажатии или касании.
-            await JS.InvokeVoidAsync("myakAudio.playMusic", "menu");
+            // Браузер разрешает звук только после жеста, поэтому главная тема
+            // запустится один раз при первом нажатии или касании.
+            await JS.InvokeVoidAsync("myakAudio.playTheme");
         }
         catch (JSException)
         {
@@ -510,6 +522,18 @@
         catch (JSException)
         {
             // Без звукового модуля состояние останется только на этой странице.
+        }
+    }
+
+    private async Task ReplayThemeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("myakAudio.playTheme");
+        }
+        catch (JSException)
+        {
+            // Без звукового модуля кнопка ничего не делает.
         }
     }
 

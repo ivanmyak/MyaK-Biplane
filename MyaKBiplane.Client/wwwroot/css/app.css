@@ -215,6 +215,43 @@ kbd {
     transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
 }
 
+.sound-controls {
+    position: relative;
+    display: inline-flex;
+}
+
+/* Ярлык повтора главной темы виден только при включённом звуке. */
+.sound-replay {
+    position: absolute;
+    top: calc(100% - 0.1rem);
+    left: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.05rem;
+    height: 1.05rem;
+    padding: 0;
+    border: 1px solid var(--surface-border-strong);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--cyan);
+    font-size: 0.55rem;
+    line-height: 1;
+    cursor: pointer;
+    transform: translateX(-50%);
+    transition: background 120ms ease, transform 120ms ease;
+}
+
+.sound-replay:hover {
+    background: var(--surface-hover);
+    transform: translateX(-50%) scale(1.08);
+}
+
+.sound-replay:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+}
+
 .menu-icon-button:hover {
     transform: translateY(-1px);
     border-color: var(--cyan-soft-border);

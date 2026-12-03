@@ -1,39 +1,36 @@
 // Музыка и звуки из BT Biplanes.
 //
-// В оригинале весь звук — один MIDI-файл (ресурс `r` в bluetoothb.jar) и шесть
-// отрезков времени из `h.java`, которые J2ME-плеер проигрывал по событиям.
-// Отдельных wav/mp3 в ресурсах не было, поэтому здесь тот же файл разбирается
-// и играется через Web Audio: дешевле по трафику и ближе к звучанию телефона.
+// В оригинале весь звук — один MIDI-файл (ресурс `r` в bluetoothb.jar) и отрезки
+// времени из `h.java`. Здесь файл разделён по событиям: theme/hit/explosion/result/eject,
+// а короткие эффекты записаны отдельными файлами. Всё играется через Web Audio —
+// отдельные MIDI-файлы весят меньше любого жёсткого рендера и звучат как на телефоне.
 
 (function () {
     "use strict";
 
-    const MIDI_URL = "audio/bt-biplanes.mid";
+    const AUDIO_DIR = "audio/";
     const STORAGE_KEY = "myakSoundEnabled";
 
-    // Отрезки единственной мелодии, как в оригинале (в микросекундах):
-    // тема, попадание, взрыв, итоги матча и катапульта.
-    const SEGMENTS = {
-        theme: [0, 23999976],
-        hit: [27333308, 28296308],
-        explosion: [29296308, 30629640],
-        result: [31629640, 57879613],
-        eject: [58879613, 60479613]
-    };
-
-    const MUSIC_ALIASES = {
-        menu: "theme",
-        match: "theme",
-        result: "result"
+    const MIDI_EFFECTS = new Set(["hit", "explosion", "result", "eject"]);
+    const SAMPLE_EFFECTS = {
+        shot: "shot.wav",
+        spearCharged: "spear-charge.wav",
+        spearThrown: "spear-throw.wav",
+        planeCrash: "plane-crash.wav",
+        pilotCrash: "pilot-crash.wav"
     };
 
     const TIMBRES = {
-        piano: { type: "triangle", attack: 0.006, release: 0.22, sustain: 0.3, decay: 2.4, cutoff: 4200 },
+        keys: { type: "triangle", attack: 0.006, release: 0.22, sustain: 0.3, decay: 2.4, cutoff: 4200 },
         pluck: { type: "sawtooth", attack: 0.004, release: 0.1, sustain: 0.18, decay: 4, cutoff: 3200 },
         brass: { type: "sawtooth", attack: 0.035, release: 0.12, sustain: 0.75, decay: 0.6, cutoff: 2400 },
         organ: { type: "square", attack: 0.02, release: 0.14, sustain: 0.7, decay: 0.4, cutoff: 1800 },
         bell: { type: "sine", attack: 0.005, release: 0.9, sustain: 0.45, decay: 1.4, cutoff: 5200 },
         bass: { type: "sine", attack: 0.012, release: 0.18, sustain: 0.65, decay: 1, cutoff: 900 },
+        strings: {
+            type: "sawtooth", attack: 0.07, release: 0.35, sustain: 0.85,
+            decay: 1.2, cutoff: 2600, vibrato: true
+        },
         lead: { type: "triangle", attack: 0.012, release: 0.18, sustain: 0.55, decay: 1.1, cutoff: 3400 }
     };
 
@@ -42,43 +39,49 @@
     let musicGain = null;
     let effectGain = null;
     let noiseBuffer = null;
-    let song = null;
-    let loadPromise = null;
 
+    const assets = new Map();
     let enabled = readEnabled();
     let unlocked = false;
-    let wantedMusic = null;
-    let playingMusic = null;
-    let musicTimer = 0;
-    let musicNodes = [];
+    let wantedTheme = false;
+    let themeNodes = [];
     const lastEffectAt = {};
-    const EFFECT_GAP = { hit: 0.12, explosion: 0.08, eject: 0.25 };
+    const EFFECT_GAP = {
+        hit: 0.12, explosion: 0.08, eject: 0.25,
+        shot: 0.05, spearCharged: 0.2, spearThrown: 0.15,
+        planeCrash: 0.2, pilotCrash: 0.2,
+        result: 30 // итоговая тема длиннее любого интервала между кадрами
+    };
 
     window.addEventListener("pointerdown", unlock, { passive: true });
     window.addEventListener("keydown", unlock);
     window.addEventListener("touchstart", unlock, { passive: true });
 
-    /** Запускает музыку. До первого жеста пользователя запрос запоминается. */
-    function playMusic(name) {
-        const segment = MUSIC_ALIASES[name] || name;
-
-        if (!SEGMENTS[segment]) {
+    /** Запускает главную тему один раз. До первого жеста запрос запоминается. */
+    function playTheme() {
+        if (!enabled) {
             return;
         }
 
-        wantedMusic = segment;
+        wantedTheme = true;
 
-        if (!enabled || !unlocked) {
+        if (!unlocked) {
             return;
         }
 
-        startMusic(segment);
+        loadAsset("theme", "midi")
+            .then(() => {
+                stopThemeInternal();
+                themeNodes = scheduleMidi("theme", musicGain, 1, context.currentTime + 0.06);
+                wantedTheme = false;
+            })
+            .catch(() => { });
     }
 
-    /** Останавливает музыку и запрещает её автозапуск до следующего вызова. */
-    function stopMusic() {
-        wantedMusic = null;
-        stopMusicInternal();
+    /** Останавливает тему и запрещает её автозапуск. */
+    function stopTheme() {
+        wantedTheme = false;
+        stopThemeInternal();
     }
 
     /** Включает или выключает звук и запоминает выбор. */
@@ -87,24 +90,22 @@
         writeEnabled(enabled);
 
         if (!enabled) {
-            stopMusicInternal();
+            stopTheme();
             return;
         }
 
-        if (unlocked && wantedMusic) {
-            startMusic(wantedMusic);
+        if (unlocked && wantedTheme) {
+            playTheme();
         }
     }
 
-    /** Проигрывает короткий звук события. */
+    function isEnabled() {
+        return enabled;
+    }
+
+    /** Проигрывает звук события: MIDI-отрезок или записанный файл. */
     function playEffect(name) {
-        if (!enabled || !unlocked || !context || !song) {
-            return;
-        }
-
-        const segment = SEGMENTS[name];
-
-        if (!segment) {
+        if (!enabled || !unlocked || !context) {
             return;
         }
 
@@ -119,24 +120,17 @@
 
         lastEffectAt[name] = now;
 
-        const start = segment[0] / 1e6;
-        const end = segment[1] / 1e6;
-        const when = now + 0.02;
+        if (MIDI_EFFECTS.has(name)) {
+            loadAsset(name, "midi")
+                .then(() => scheduleMidi(name, effectGain, 1, now + 0.02))
+                .catch(() => { });
+            return;
+        }
 
-        for (const note of song.notes) {
-            if (note.time < start) {
-                continue;
-            }
-
-            if (note.time >= end) {
-                break;
-            }
-
-            playVoice(
-                note,
-                when + (note.time - start),
-                Math.min(note.duration, end - note.time),
-                effectGain);
+        if (SAMPLE_EFFECTS[name]) {
+            loadAsset(name, "sample")
+                .then((buffer) => playBuffer(buffer, effectGain, now + 0.01))
+                .catch(() => { });
         }
     }
 
@@ -153,8 +147,8 @@
                     context.resume().catch(() => { });
                 }
 
-                if (wantedMusic) {
-                    startMusic(wantedMusic);
+                if (wantedTheme) {
+                    playTheme();
                 }
             })
             .catch(() => { });
@@ -162,7 +156,7 @@
 
     function ensureContext() {
         if (context) {
-            return loadSong();
+            return Promise.resolve();
         }
 
         const AudioContextType = window.AudioContext || window.webkitAudioContext;
@@ -189,109 +183,77 @@
 
         noiseBuffer = createNoiseBuffer();
 
-        return loadSong();
+        return Promise.resolve();
     }
 
-    function loadSong() {
-        if (song) {
-            return Promise.resolve(song);
+    function loadAsset(name, kind) {
+        const key = `${kind}:${name}`;
+
+        if (assets.has(key)) {
+            return assets.get(key);
         }
 
-        if (!loadPromise) {
-            loadPromise = fetch(MIDI_URL)
-                .then((response) => {
-                    if (!response.ok) {
-                        throw new Error("Не удалось загрузить " + MIDI_URL);
-                    }
+        const url = AUDIO_DIR + (kind === "midi" ? name + ".mid" : SAMPLE_EFFECTS[name]);
+        const promise = fetch(url)
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error("Не удалось загрузить " + url);
+                }
 
-                    return response.arrayBuffer();
-                })
-                .then((buffer) => {
-                    song = parseMidi(buffer);
-                    return song;
-                })
-                .catch((error) => {
-                    loadPromise = null;
-                    console.warn("MyaKBiplane: музыка недоступна", error);
-                    throw error;
-                });
-        }
+                return kind === "midi" ? response.arrayBuffer() : response.arrayBuffer();
+            })
+            .then((buffer) => (kind === "midi" ? parseMidi(buffer) : context.decodeAudioData(buffer)))
+            .then((value) => {
+                assets.set(key, value);
+                return value;
+            })
+            .catch((error) => {
+                assets.delete(key);
+                console.warn("MyaKBiplane: звук недоступен", error);
+                throw error;
+            });
 
-        return loadPromise;
+        assets.set(key, promise);
+        return promise;
     }
 
-    function startMusic(segment) {
-        if (!context || !song || playingMusic === segment) {
-            return;
+    function scheduleMidi(name, destination, level, when) {
+        // loadAsset заменяет promise в карте на разобранную мелодию.
+        const song = assets.get(`midi:${name}`);
+
+        if (!song || !song.notes) {
+            return [];
         }
 
-        stopMusicInternal();
-        playingMusic = segment;
-        scheduleMusicLoop(segment);
-    }
-
-    function scheduleMusicLoop(segment) {
-        if (!context || !song || playingMusic !== segment || !enabled) {
-            return;
-        }
-
-        const start = SEGMENTS[segment][0] / 1e6;
-        const end = SEGMENTS[segment][1] / 1e6;
-        const when = context.currentTime + 0.08;
+        const voices = [];
 
         for (const note of song.notes) {
-            if (note.time < start) {
-                continue;
-            }
-
-            if (note.time >= end) {
-                break;
-            }
-
-            const voice = playVoice(
-                note,
-                when + (note.time - start),
-                Math.min(note.duration, end - note.time),
-                musicGain);
+            const voice = playVoice(note, when + note.time, note.duration, destination, level);
 
             if (voice) {
-                musicNodes.push(voice);
+                voices.push(voice);
             }
         }
 
-        pruneMusicNodes();
-
-        const loopMilliseconds = Math.max(300, (end - start) * 1000);
-        musicTimer = window.setTimeout(() => {
-            musicTimer = 0;
-            scheduleMusicLoop(segment);
-        }, loopMilliseconds);
+        return voices;
     }
 
-    function stopMusicInternal() {
-        if (musicTimer) {
-            window.clearTimeout(musicTimer);
-            musicTimer = 0;
-        }
+    function playBuffer(buffer, destination, when) {
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(destination);
+        source.start(when);
+    }
 
-        for (const voice of musicNodes) {
+    function stopThemeInternal() {
+        for (const voice of themeNodes) {
             voice.stop();
         }
 
-        musicNodes = [];
-        playingMusic = null;
+        themeNodes = [];
     }
 
-    function pruneMusicNodes() {
-        if (!context) {
-            return;
-        }
-
-        const now = context.currentTime;
-        musicNodes = musicNodes.filter((voice) => voice.endsAt > now);
-    }
-
-    function playVoice(note, when, duration, destination) {
+    function playVoice(note, when, duration, destination, level) {
         if (!context || !destination) {
             return null;
         }
@@ -302,7 +264,7 @@
 
         const timbre = TIMBRES[timbreFor(note.program)];
         const frequency = 440 * Math.pow(2, (note.note - 69) / 12);
-        const peak = Math.max(0.0001, (note.velocity / 127) * 0.22);
+        const peak = Math.max(0.0001, (note.velocity / 127) * 0.22 * (level || 1));
         const hold = Math.max(0.04, Math.min(duration, 4));
         const end = when + hold + timbre.release;
 
@@ -329,7 +291,21 @@
         oscillator.start(when);
         oscillator.stop(end + 0.02);
 
-        return voiceOf([oscillator], end);
+        const sources = [oscillator];
+
+        if (timbre.vibrato) {
+            const lfo = context.createOscillator();
+            const depth = context.createGain();
+            lfo.frequency.value = 5.5;
+            depth.gain.value = frequency * 0.006;
+            lfo.connect(depth);
+            depth.connect(oscillator.frequency);
+            lfo.start(when);
+            lfo.stop(end + 0.02);
+            sources.push(lfo);
+        }
+
+        return voiceOf(sources, end);
     }
 
     function playDrum(note, when, destination) {
@@ -420,6 +396,10 @@
             return "organ";
         }
 
+        if ((program >= 40 && program <= 43) || (program >= 48 && program <= 51)) {
+            return "strings";
+        }
+
         if (program >= 13 && program <= 15) {
             return "bell";
         }
@@ -433,7 +413,7 @@
         }
 
         if (program >= 0 && program <= 7) {
-            return "piano";
+            return "keys";
         }
 
         return "lead";
@@ -580,7 +560,6 @@
                 }
             }
 
-            // Незакрытые ноты тоже должны звучать.
             for (const stack of open.values()) {
                 for (const note of stack) {
                     note.duration = division;
@@ -626,10 +605,10 @@
     }
 
     window.myakAudio = {
-        playMusic,
-        stopMusic,
+        playTheme,
+        stopTheme,
         playEffect,
         setEnabled,
-        isEnabled: () => enabled
+        isEnabled
     };
 })();
