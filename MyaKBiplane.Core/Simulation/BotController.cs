@@ -19,6 +19,9 @@ public sealed class BotController
     private PlayerInput _cachedInput;
     private float _decisionTimer;
     private bool _chargeHeld;
+    private bool _pullingUp;
+    private float _ejectCooldown;
+    private float _reenterDelay;
 
     /// <summary>
     /// Создаёт бота.
@@ -74,6 +77,9 @@ public sealed class BotController
         _cachedInput = default;
         _decisionTimer = 0f;
         _chargeHeld = false;
+        _pullingUp = false;
+        _ejectCooldown = 0f;
+        _reenterDelay = 0f;
     }
 
     /// <summary>
@@ -84,6 +90,9 @@ public sealed class BotController
     /// <returns>Ввод, который будет передан в симуляцию.</returns>
     public PlayerInput Update(GameWorld world, float deltaSeconds)
     {
+        _ejectCooldown = MathF.Max(0f, _ejectCooldown - deltaSeconds);
+        _reenterDelay = MathF.Max(0f, _reenterDelay - deltaSeconds);
+
         var bot = world.ActivePlane(1);
         var botPilot = world.Pilot(1);
         var targetPlane = world.ActivePlane(0);
@@ -120,35 +129,23 @@ public sealed class BotController
         var targetVelocity = targetPlane?.Velocity ?? targetPilot.Velocity;
         var canShoot = targetPlane is null || !targetPlane.IsProtected;
 
-        var bulletThreat = false;
-
-        foreach (var projectile in world.Projectiles)
-        {
-            if (projectile.OwnerSlot == 1)
-            {
-                continue;
-            }
-
-            var dx = projectile.Position.X - bot.Position.X;
-            var dy = projectile.Position.Y - bot.Position.Y;
-
-            var radius = ThreatRadius;
-
-            if (dx * dx + dy * dy < radius * radius)
-            {
-                bulletThreat = true;
-                break;
-            }
-        }
-
-        var shouldEject = !botPilot.WasEjectPressed
+        var shouldEject = _ejectCooldown <= 0f
+            && !botPilot.WasEjectPressed
             && !bot.IsProtected
             && ThreatCheckPassed
-            && (bulletThreat
+            && (IsIncomingThreat(world, bot)
                 || bot.Health < 30f
                 || (bot.Health < 60f
                     && bot.Position.Y > GameBalance.GroundY - 150f
                     && bot.Velocity.Y > 80f));
+
+        if (shouldEject)
+        {
+            // Катапульта — не «дёрганье» на месте: бот должен побыть в воздухе
+            // и вернуться в аппарат только когда угроза миновала.
+            _ejectCooldown = 2f;
+            _reenterDelay = 1.6f;
+        }
 
         _cachedInput = bot.Kind == PlaneKind.Biplane
             ? UpdateBiplane(bot, botPilot, shouldEject, targetPosition, targetVelocity, canShoot)
@@ -160,7 +157,7 @@ public sealed class BotController
     /// <summary>
     /// Управляет ботом, когда тот покинул аппарат: купол, возврат в аппарат или бег к башне.
     /// </summary>
-    private static PlayerInput UpdateBotPilot(
+    private PlayerInput UpdateBotPilot(
         GameWorld world,
         Pilot botPilot,
         Plane? targetPlane,
@@ -185,7 +182,29 @@ public sealed class BotController
             }
         }
 
-        var canReenter = ownPlane is not null
+        var threatNearby = false;
+
+        foreach (var projectile in world.Projectiles)
+        {
+            if (projectile.OwnerSlot == 1)
+            {
+                continue;
+            }
+
+            var dx = projectile.Position.X - botPilot.Position.X;
+            var dy = projectile.Position.Y - botPilot.Position.Y;
+            var radius = ThreatRadius * 1.2f;
+
+            if (dx * dx + dy * dy < radius * radius)
+            {
+                threatNearby = true;
+                break;
+            }
+        }
+
+        var canReenter = _reenterDelay <= 0f
+            && !threatNearby
+            && ownPlane is not null
             && nearestDistance < GameBalance.PilotReenterRadius
             && ownPlane.Health > 35f
             && !botPilot.WasEjectPressed;
@@ -220,6 +239,42 @@ public sealed class BotController
         };
     }
 
+    /// <summary>
+    /// Проверяет, что снаряд противника действительно летит в аппарат, а не просто рядом.
+    /// </summary>
+    /// <param name="world">Текущее состояние мира.</param>
+    /// <param name="bot">Аппарат бота.</param>
+    /// <returns><c>true</c>, если траектория снаряда проходит близко к аппарату.</returns>
+    private static bool IsIncomingThreat(GameWorld world, Plane bot)
+    {
+        foreach (var projectile in world.Projectiles)
+        {
+            if (projectile.OwnerSlot == 1)
+            {
+                continue;
+            }
+
+            var offset = bot.Position - projectile.Position;
+            var approach = Vector2.Dot(projectile.Velocity, offset);
+
+            if (approach <= 0f || projectile.Velocity.LengthSquared() <= 0f)
+            {
+                continue;
+            }
+
+            var time = MathF.Min(approach / projectile.Velocity.LengthSquared(), 0.5f);
+            var closest = projectile.Position + (projectile.Velocity * time);
+            var dangerRadius = bot.Radius + 40f;
+
+            if (Vector2.DistanceSquared(closest, bot.Position) < dangerRadius * dangerRadius)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private PlayerInput UpdateBiplane(
         Plane bot,
         Pilot botPilot,
@@ -234,10 +289,46 @@ public sealed class BotController
             BotDifficulty.Hard => 0.18f,
             _ => 0.12f
         };
-        var predicted = targetPosition + (targetVelocity * leadTime);
+
+        // Цель у самой земли не должна затягивать биплан в пикирование.
+        // Выходим из опасной зоны пологим набором высоты: в свечке биплан
+        // теряет скорость и всё равно падает, поэтому нос держим под ~30°.
+        var clearance = GameBalance.GroundY - bot.Position.Y - bot.Radius;
+        var pullUpAltitude = (280f + Profile.Al) * AvoidanceScale;
+        var sinking = bot.Velocity.Y > 25f
+            || (MathF.Sin(bot.Rotation) > 0.08f && bot.Velocity.Y > -20f);
+        var timeToGround = clearance / MathF.Max(60f, bot.Velocity.Y);
+
+        if (_pullingUp)
+        {
+            if (clearance > pullUpAltitude * 1.6f && bot.Velocity.Y < 0f)
+            {
+                _pullingUp = false;
+            }
+        }
+        else if ((clearance < pullUpAltitude && sinking)
+            || timeToGround < 1.2f * AvoidanceScale)
+        {
+            _pullingUp = true;
+        }
+
+        var horizontal = bot.Position.X < 180f ? 1f
+            : bot.Position.X > GameBalance.WorldWidth - 180f ? -1f
+            : bot.Velocity.X >= 0f ? 1f : -1f;
+
+        // Цель у земли не тянет нос в пикирование: ведём аппарат над полом.
+        var pursuit = targetPosition + (targetVelocity * leadTime);
+        pursuit.Y = MathF.Min(pursuit.Y, GameBalance.GroundY - pullUpAltitude);
+        var predicted = _pullingUp
+            ? bot.Position + new Vector2(horizontal * 400f, -220f)
+            : pursuit;
         var steering = predicted - bot.Position;
         steering += GetEdgeAvoidance(bot.Position);
-        steering += GetGroundAvoidance(bot.Position);
+
+        if (!_pullingUp)
+        {
+            steering += GetGroundAvoidance(bot.Position);
+        }
 
         var distance = Vector2.Distance(bot.Position, targetPosition);
         var desiredAngle = MathF.Atan2(steering.Y, steering.X);
@@ -245,8 +336,9 @@ public sealed class BotController
 
         var angleDelta = GameMath.AngleDelta(bot.Rotation, desiredAngle);
         var turn = GameMath.Clamp(angleDelta * 2.3f, -1f, 1f);
-        var thrust = MathF.Abs(angleDelta) > 1.7f ? 0.35f : 1f;
-        var fire = canShoot
+        var thrust = !_pullingUp && MathF.Abs(angleDelta) > 1.7f ? 0.35f : 1f;
+        var fire = !_pullingUp
+            && canShoot
             && !bot.IsProtected
             && !bot.IsReloading
             && bot.Ammo > 0
