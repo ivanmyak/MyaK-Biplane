@@ -124,6 +124,12 @@ public sealed class GameBalance
     /// <summary>Скорость снижения при планировании без парашюта.</summary>
     public const float PilotGlideFallSpeed = 205f;
 
+    /// <summary>
+    /// Сколько секунд лётчик без купола может планировать. Дольше безопасное
+    /// снижение не держится: падение становится обычным и быстрым.
+    /// </summary>
+    public const float PilotGlideDuration = 1.2f;
+
     /// <summary>Начальный импульс катапультирования вверх.</summary>
     public const float PilotEjectImpulse = 280f;
 

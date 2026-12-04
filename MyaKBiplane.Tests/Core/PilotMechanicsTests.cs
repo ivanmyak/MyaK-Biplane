@@ -165,6 +165,33 @@ public sealed class PilotMechanicsTests
             gameEvent => gameEvent.Type == GameEventType.Reenter && gameEvent.Slot == 0);
     }
 
+    /// <summary>
+    /// Без купола лётчик планирует только короткое время, затем падает быстро.
+    /// </summary>
+    [Fact]
+    public void FallingPilot_StopsGlidingAfterDuration()
+    {
+        var world = new GameWorld(seed: 71);
+        world.Reset(PlaneKind.Biplane, PlaneKind.Biplane, secondIsBot: false);
+        TestSetup.ReadyPlane(world, 0);
+        TestSetup.ReadyPlane(world, 1);
+
+        world.Step(new PlayerInput { Eject = true }, default, Step);
+
+        var pilot = world.Pilot(0);
+        pilot.Position = new Vector2(600f, 100f);
+        pilot.Velocity = new Vector2(200f, 0f);
+
+        for (var step = 0; step < 90; step++)
+        {
+            world.Step(new PlayerInput { MoveX = 1f }, default, Step);
+        }
+
+        Assert.Equal(PilotState.Falling, pilot.State);
+        Assert.Equal(0f, pilot.GlideRemaining, 3);
+        Assert.True(pilot.Velocity.Y > GameBalance.PilotGlideFallSpeed + 40f);
+    }
+
     private static PlaneKind Other(PlaneKind kind) =>
         kind == PlaneKind.Biplane ? PlaneKind.Pterodactyl : PlaneKind.Biplane;
 }

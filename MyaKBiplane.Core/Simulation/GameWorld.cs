@@ -644,6 +644,7 @@ public sealed class GameWorld
         var impulse = GameMath.Direction(ejectAngle) * GameBalance.PilotEjectImpulse;
         pilot.Velocity = (plane.Velocity * 0.12f) + impulse;
         pilot.Facing = plane.Velocity.X >= 0f ? 1f : -1f;
+        pilot.GlideRemaining = GameBalance.PilotGlideDuration;
         _events.Add(new GameEvent(GameEventType.Eject, pilot.Position, 0f, pilot.Slot));
     }
 
@@ -772,6 +773,8 @@ public sealed class GameWorld
         }
         else
         {
+            pilot.GlideRemaining = MathF.Max(0f, pilot.GlideRemaining - dt);
+
             var velocityX = pilot.Velocity.X
                 + (moveX * GameBalance.PilotAirControlAcceleration * dt);
             velocityX *= MathF.Max(0f, 1f - (GameBalance.PilotFreefallDrag * dt));
@@ -781,8 +784,8 @@ public sealed class GameWorld
                 GameBalance.PilotTerminalSpeed);
 
             // Планирование: активное горизонтальное движение создаёт подъёмную силу
-            // и гасит падение до безопасной скорости.
-            if (MathF.Abs(moveX) > 0.3f)
+            // и гасит падение до безопасной скорости, но только ограниченное время.
+            if (pilot.GlideRemaining > 0f && MathF.Abs(moveX) > 0.3f)
             {
                 velocityY = MathF.Min(velocityY, GameBalance.PilotGlideFallSpeed);
             }
@@ -913,6 +916,7 @@ public sealed class GameWorld
         pilot.Velocity = Vector2.Zero;
         pilot.Facing = pilot.Slot == 0 ? 1f : -1f;
         pilot.RespawnRemaining = 0f;
+        pilot.GlideRemaining = 0f;
         pilot.WasEjectPressed = false;
         pilot.WasParachutePressed = false;
         pilot.IsParachuteBroken = false;

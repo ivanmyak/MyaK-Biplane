@@ -78,6 +78,9 @@ public sealed class Pilot
     /// <summary>Была ли кнопка покидания аппарата нажата на предыдущем шаге.</summary>
     internal bool WasEjectPressed { get; set; }
 
+    /// <summary>Оставшееся время планирования без купола после катапультирования.</summary>
+    internal float GlideRemaining { get; set; }
+
     /// <summary>Была ли кнопка парашюта нажата на предыдущем шаге.</summary>
     internal bool WasParachutePressed { get; set; }
 }
