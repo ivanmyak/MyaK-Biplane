@@ -20,6 +20,9 @@
         pilotCrash: "pilot-crash.wav"
     };
 
+    // Записанные крики при натяжении и броске заметно громче остальных эффектов.
+    const EFFECT_VOLUME = { spearCharged: 0.65, spearThrown: 0.65 };
+
     const TIMBRES = {
         keys: { type: "triangle", attack: 0.006, release: 0.22, sustain: 0.3, decay: 2.4, cutoff: 4200 },
         pluck: { type: "sawtooth", attack: 0.004, release: 0.1, sustain: 0.18, decay: 4, cutoff: 3200 },
@@ -50,6 +53,7 @@
     let themePlaying = false;
     let themeNodes = [];
     let themeTimer = 0;
+    let chargeVoice = null;
     const lastEffectAt = {};
     const EFFECT_GAP = {
         hit: 0.12, explosion: 0.08, eject: 0.25,
@@ -133,6 +137,7 @@
 
         if (!enabled) {
             stopTheme();
+            stopCharge();
             return;
         }
 
@@ -162,6 +167,11 @@
 
         lastEffectAt[name] = now;
 
+        // Бросок завершает натяжение — голосовой звук должен оборваться.
+        if (name === "spearThrown") {
+            stopCharge();
+        }
+
         if (MIDI_EFFECTS.has(name)) {
             loadAsset(name, "midi")
                 .then(() => scheduleMidi(name, effectGain, 1, now + 0.02))
@@ -171,9 +181,77 @@
 
         if (SAMPLE_EFFECTS[name]) {
             loadAsset(name, "sample")
-                .then((buffer) => playBuffer(buffer, effectGain, now + 0.01))
+                .then((buffer) => playBuffer(buffer, effectGain, now + 0.01, EFFECT_VOLUME[name] || 1))
                 .catch(() => { });
         }
+    }
+
+    /**
+     * Тянет звук натяжения вместе с зарядом копья: громкость и темп растут
+     * до полного натяжения, дальше рост останавливается.
+     */
+    function setCharge(value) {
+        const charge = Math.max(0, Math.min(1, value || 0));
+
+        if (!enabled || !unlocked || !context) {
+            return;
+        }
+
+        if (charge <= 0) {
+            stopCharge();
+            return;
+        }
+
+        loadAsset("spearCharged", "sample")
+            .then((buffer) => {
+                if (charge <= 0) {
+                    return;
+                }
+
+                const now = context.currentTime;
+
+                if (!chargeVoice) {
+                    const source = context.createBufferSource();
+                    const gain = context.createGain();
+                    const filter = context.createBiquadFilter();
+                    filter.type = "lowpass";
+                    filter.frequency.value = 700;
+                    gain.gain.value = 0.0001;
+                    source.buffer = buffer;
+                    source.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(effectGain);
+                    source.start(now);
+                    chargeVoice = { source, gain, filter };
+                }
+
+                const volume = (0.35 + (0.65 * charge)) * (EFFECT_VOLUME.spearCharged || 1);
+                chargeVoice.gain.gain.setTargetAtTime(volume, now, 0.05);
+                chargeVoice.source.playbackRate.setTargetAtTime(0.85 + (0.35 * charge), now, 0.05);
+                chargeVoice.filter.frequency.setTargetAtTime(700 + (3500 * charge), now, 0.05);
+            })
+            .catch(() => { });
+    }
+
+    function stopCharge() {
+        if (!chargeVoice) {
+            return;
+        }
+
+        const voice = chargeVoice;
+        chargeVoice = null;
+        const now = context.currentTime;
+        voice.gain.gain.setTargetAtTime(0.0001, now, 0.02);
+        voice.source.stop(now + 0.1);
+    }
+
+    /** Приглушает тему во время боя. */
+    function setBattleMode(inBattle) {
+        if (!context || !musicGain) {
+            return;
+        }
+
+        musicGain.gain.setTargetAtTime(inBattle ? 0.3 : 0.6, context.currentTime, 0.15);
     }
 
     function unlock() {
@@ -284,10 +362,13 @@
         return voices;
     }
 
-    function playBuffer(buffer, destination, when) {
+    function playBuffer(buffer, destination, when, volume) {
         const source = context.createBufferSource();
+        const gain = context.createGain();
+        gain.gain.value = volume || 1;
         source.buffer = buffer;
-        source.connect(destination);
+        source.connect(gain);
+        gain.connect(destination);
         source.start(when);
     }
 
@@ -661,6 +742,8 @@
         stopTheme,
         toggleTheme,
         isThemePlaying,
+        setBattleMode,
+        setCharge,
         playEffect,
         setEnabled,
         isEnabled

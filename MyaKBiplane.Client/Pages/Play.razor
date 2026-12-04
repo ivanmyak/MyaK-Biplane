@@ -387,6 +387,21 @@
                     <p class="overlay-notice">@L["Ожидание ответа соперника…"]</p>
                 }
 
+                @if (_soundEnabled)
+                {
+                    <div class="overlay-music">
+                        <span class="overlay-music-label">@L["Главная тема"]</span>
+                        <button type="button"
+                                class="sound-replay overlay-music-button"
+                                title="@L["Главная тема"]"
+                                aria-label="@L["Главная тема"]"
+                                @onclick="ToggleMusicThemeAsync">
+                            <span class="replay-play" aria-hidden="true">▶</span>
+                            <span class="replay-pause" aria-hidden="true">⏸</span>
+                        </button>
+                    </div>
+                }
+
                 <div class="overlay-actions">
                     @if (_room.Status == "paused")
                     {
@@ -491,6 +506,7 @@
     private int _warmupOpponentScore;
     private bool _started;
     private bool _showDevInfo;
+    private bool _soundEnabled = true;
     private bool _busy;
     private int _winnerSlot = -1;
     private int _yourScore;
@@ -613,6 +629,16 @@
         _started = true;
         _dotNetRef = DotNetObjectReference.Create(this);
         _showDevInfo = await ReadDevInfoSettingAsync();
+
+        try
+        {
+            _soundEnabled = await JS.InvokeAsync<bool>("myakAudio.isEnabled");
+        }
+        catch (JSException)
+        {
+            // Без звукового модуля кнопка темы не показывается.
+            _soundEnabled = false;
+        }
         await ReadTelegramProfileAsync();
         _playerName = string.IsNullOrWhiteSpace(_telegramName)
             ? Nickname ?? string.Empty
@@ -679,6 +705,18 @@
         }
 
         await RunAsync(() => _client.TogglePauseAsync());
+    }
+
+    private async Task ToggleMusicThemeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("myakAudio.toggleTheme");
+        }
+        catch (JSException)
+        {
+            // Без звукового модуля кнопка ничего не делает.
+        }
     }
 
     /// <inheritdoc />

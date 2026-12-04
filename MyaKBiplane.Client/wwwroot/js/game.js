@@ -288,6 +288,14 @@
 
                 if (state && state.worldWidth) {
                     game.state = state;
+
+                    if (window.myakAudio) {
+                        const own = (state.planes || []).find(
+                            (item) => item.slot === state.yourSlot);
+
+                        window.myakAudio.setCharge(own?.charge || 0);
+                    }
+
                     updateTouchUi(game, state);
                     updateView(game, state);
                     handleEvents(game, state);
@@ -721,6 +729,18 @@
         ctx.arc(1, 0, 4.5, 0, Math.PI * 2);
         ctx.fill();
 
+        // Верхняя сторона: фонарь и метка, откуда выпрыгивает лётчик.
+        ctx.fillStyle = "rgba(226, 232, 240, 0.92)";
+        ctx.beginPath();
+        ctx.ellipse(1, -13, 6, 4, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(1, -31);
+        ctx.lineTo(-4, -24);
+        ctx.lineTo(6, -24);
+        ctx.closePath();
+        ctx.fill();
+
         ctx.save();
         ctx.translate(29, 0);
         ctx.rotate(elapsed * 38);
@@ -792,6 +812,26 @@
         ctx.fillStyle = "rgba(2, 6, 23, 0.7)";
         ctx.beginPath();
         ctx.arc(-1, -3, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Гребень и метка сверху: туда направлена катапульта.
+        ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
+
+        for (let i = 0; i < 3; i += 1) {
+            const crestX = 6 - (i * 11);
+            ctx.beginPath();
+            ctx.moveTo(crestX, -8);
+            ctx.lineTo(crestX - 3, -16);
+            ctx.lineTo(crestX + 3, -8);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(0, -24);
+        ctx.lineTo(-5, -17);
+        ctx.lineTo(5, -17);
+        ctx.closePath();
         ctx.fill();
 
         if (plane.charge > 0) {
@@ -1032,11 +1072,11 @@
         const audio = window.myakAudio;
 
         if (audio) {
-            // Главная тема играет только до боя; result — отдельный отрезок по итогам.
+            // Тема может играть и в бою, но во время сражения она приглушена.
+            audio.setBattleMode(state.status === "playing");
+
             if (state.status === "finished" || state.winnerSlot >= 0) {
                 audio.playEffect("result");
-            } else if (state.status === "playing") {
-                audio.stopTheme();
             }
         }
 
@@ -1105,9 +1145,6 @@
                         audio?.playEffect("pilotCrash");
                     }
 
-                    break;
-                case "spearCharged":
-                    audio?.playEffect("spearCharged");
                     break;
                 case "spearThrown":
                     audio?.playEffect("spearThrown");

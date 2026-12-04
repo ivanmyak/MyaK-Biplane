@@ -252,6 +252,32 @@ kbd {
     outline-offset: 2px;
 }
 
+.overlay-music {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    margin-top: 0.6rem;
+}
+
+.overlay-music-label {
+    color: var(--text);
+    font-size: 0.82rem;
+    opacity: 0.8;
+}
+
+.overlay-music-button.sound-replay {
+    position: static;
+    width: 1.7rem;
+    height: 1.7rem;
+    font-size: 0.8rem;
+    transform: none;
+}
+
+.overlay-music-button.sound-replay:hover {
+    transform: scale(1.08);
+}
+
 .replay-pause {
     display: none;
 }
