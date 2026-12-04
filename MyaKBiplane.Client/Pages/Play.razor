@@ -387,7 +387,7 @@
                     <p class="overlay-notice">@L["Ожидание ответа соперника…"]</p>
                 }
 
-                @if (_soundEnabled)
+                @if (_soundEnabled && _musicEnabled)
                 {
                     <div class="overlay-music">
                         <span class="overlay-music-label">@L["Главная тема"]</span>
@@ -507,6 +507,7 @@
     private bool _started;
     private bool _showDevInfo;
     private bool _soundEnabled = true;
+    private bool _musicEnabled = true;
     private bool _busy;
     private int _winnerSlot = -1;
     private int _yourScore;
@@ -633,11 +634,13 @@
         try
         {
             _soundEnabled = await JS.InvokeAsync<bool>("myakAudio.isEnabled");
+            _musicEnabled = await JS.InvokeAsync<bool>("myakAudio.isMusicEnabled");
         }
         catch (JSException)
         {
             // Без звукового модуля кнопка темы не показывается.
             _soundEnabled = false;
+            _musicEnabled = false;
         }
         await ReadTelegramProfileAsync();
         _playerName = string.IsNullOrWhiteSpace(_telegramName)

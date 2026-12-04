@@ -730,4 +730,37 @@
   <data name="Эксперт" xml:space="preserve">
     <value>Expert</value>
   </data>
+  <data name="Закрыть" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Музыка" xml:space="preserve">
+    <value>Music</value>
+  </data>
+  <data name="Эффекты" xml:space="preserve">
+    <value>Effects</value>
+  </data>
+  <data name="Громкость музыки" xml:space="preserve">
+    <value>Music volume</value>
+  </data>
+  <data name="Громкость эффектов" xml:space="preserve">
+    <value>Effects volume</value>
+  </data>
+  <data name="Включить музыку" xml:space="preserve">
+    <value>Unmute music</value>
+  </data>
+  <data name="Выключить музыку" xml:space="preserve">
+    <value>Mute music</value>
+  </data>
+  <data name="Включить эффекты" xml:space="preserve">
+    <value>Unmute effects</value>
+  </data>
+  <data name="Выключить эффекты" xml:space="preserve">
+    <value>Mute effects</value>
+  </data>
+  <data name="Готово" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Музыка отвечает за главную и итоговую темы, эффекты — за выстрелы, попадания, способности и крушения." xml:space="preserve">
+    <value>Music controls the main and result themes; effects cover shots, hits, abilities, and crashes.</value>
+  </data>
 </root>

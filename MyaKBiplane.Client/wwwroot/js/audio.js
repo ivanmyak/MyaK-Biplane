@@ -10,6 +10,15 @@
 
     const AUDIO_DIR = "audio/";
     const STORAGE_KEY = "myakSoundEnabled";
+    const MUSIC_VOLUME_KEY = "myakMusicVolume";
+    const EFFECTS_VOLUME_KEY = "myakEffectsVolume";
+    const MUSIC_RESTORE_KEY = "myakMusicRestore";
+    const EFFECTS_RESTORE_KEY = "myakEffectsRestore";
+
+    // Базовая громкость каналов при ползунке на 100%.
+    const MUSIC_BASE = 0.6;
+    const EFFECT_BASE = 0.85;
+    const DEFAULT_VOLUME = 0.7;
 
     const MIDI_EFFECTS = new Set(["hit", "explosion", "result", "eject"]);
     const SAMPLE_EFFECTS = {
@@ -47,7 +56,30 @@
     // loadAsset всегда возвращает Promise, иначе повторный вызов .then упадёт.
     const pending = new Map();
     const loaded = new Map();
-    let enabled = readEnabled();
+    // Громкость хранится раздельно: музыка и эффекты. Ноль означает mute.
+    let musicVolume = readStoredVolume(MUSIC_VOLUME_KEY);
+    let effectsVolume = readStoredVolume(EFFECTS_VOLUME_KEY);
+
+    // Старая настройка «звук вкл/выкл» переносится в обе новые громкости.
+    if (musicVolume === null || effectsVolume === null) {
+        const legacy = readEnabled();
+        const fallback = legacy ? 1 : 0;
+
+        if (musicVolume === null) {
+            musicVolume = fallback;
+        }
+
+        if (effectsVolume === null) {
+            effectsVolume = fallback;
+        }
+    }
+
+    let musicRestore = readStoredVolume(MUSIC_RESTORE_KEY)
+        ?? (musicVolume > 0 ? musicVolume : DEFAULT_VOLUME);
+    let effectsRestore = readStoredVolume(EFFECTS_RESTORE_KEY)
+        ?? (effectsVolume > 0 ? effectsVolume : DEFAULT_VOLUME);
+    let battleMode = false;
+    let themeBeforeMute = false;
     let unlocked = false;
     let wantedTheme = false;
     let themePlaying = false;
@@ -68,13 +100,9 @@
 
     /** Запускает главную тему один раз. До первого жеста запрос запоминается. */
     function playTheme() {
-        if (!enabled) {
-            return;
-        }
-
         wantedTheme = true;
 
-        if (!unlocked) {
+        if (musicVolume <= 0 || !unlocked) {
             return;
         }
 
@@ -106,6 +134,7 @@
     /** Останавливает тему и запрещает её автозапуск. */
     function stopTheme() {
         wantedTheme = false;
+        themeBeforeMute = false;
         stopThemeInternal();
     }
 
@@ -130,29 +159,188 @@
         }
     }
 
-    /** Включает или выключает звук и запоминает выбор. */
+    /**
+     * Включает или выключает весь звук: при выключении обе громкости падают в ноль,
+     * при включении восстанавливаются прежние позиции.
+     */
     function setEnabled(value) {
-        enabled = Boolean(value);
-        writeEnabled(enabled);
+        if (value) {
+            if (musicVolume <= 0) {
+                musicVolume = musicRestore > 0 ? musicRestore : DEFAULT_VOLUME;
+            }
 
-        if (!enabled) {
-            stopTheme();
-            stopCharge();
+            if (effectsVolume <= 0) {
+                effectsVolume = effectsRestore > 0 ? effectsRestore : DEFAULT_VOLUME;
+            }
+
+            const resumeTheme = themeBeforeMute;
+            themeBeforeMute = false;
+            persistVolumes();
+            applyMusicGain();
+            applyEffectsGain();
+
+            if (wantedTheme || resumeTheme) {
+                playTheme();
+            }
+
+            unlock();
             return;
         }
 
-        if (unlocked && wantedTheme) {
-            playTheme();
+        if (musicVolume > 0) {
+            musicRestore = musicVolume;
         }
+
+        if (effectsVolume > 0) {
+            effectsRestore = effectsVolume;
+        }
+
+        const wasPlaying = themePlaying || wantedTheme;
+        musicVolume = 0;
+        effectsVolume = 0;
+        persistVolumes();
+        applyMusicGain();
+        applyEffectsGain();
+        stopTheme();
+        stopCharge();
+        themeBeforeMute = wasPlaying;
     }
 
+    /** Звук включён, если хотя бы один канал слышен. */
     function isEnabled() {
-        return enabled;
+        return musicVolume > 0 || effectsVolume > 0;
+    }
+
+    /** Слышна ли музыка: главная и итоговая темы. */
+    function isMusicEnabled() {
+        return musicVolume > 0;
+    }
+
+    /** Возвращает текущие громкости в диапазоне 0..1 и состояние mute. */
+    function getVolumes() {
+        return {
+            music: musicVolume,
+            effects: effectsVolume,
+            musicMuted: musicVolume <= 0,
+            effectsMuted: effectsVolume <= 0
+        };
+    }
+
+    /** Меняет громкость музыки; ноль оставляет запомненную позицию для unmute. */
+    function setMusicVolume(value) {
+        const volume = clampVolume(value);
+        musicVolume = volume;
+
+        if (volume > 0) {
+            musicRestore = volume;
+        }
+
+        persistVolumes();
+        applyMusicGain();
+        unlock();
+        return getVolumes();
+    }
+
+    /** Меняет громкость эффектов; ноль оставляет запомненную позицию для unmute. */
+    function setEffectsVolume(value) {
+        const volume = clampVolume(value);
+        effectsVolume = volume;
+
+        if (volume > 0) {
+            effectsRestore = volume;
+        } else {
+            stopCharge();
+        }
+
+        persistVolumes();
+        applyEffectsGain();
+        unlock();
+        return getVolumes();
+    }
+
+    /** Заглушает или возвращает музыку на прежнюю громкость. */
+    function toggleMusicMute() {
+        if (musicVolume > 0) {
+            musicRestore = musicVolume;
+            const wasPlaying = themePlaying || wantedTheme;
+            stopTheme();
+            themeBeforeMute = wasPlaying;
+            musicVolume = 0;
+        } else {
+            musicVolume = musicRestore > 0 ? musicRestore : DEFAULT_VOLUME;
+
+            if (themeBeforeMute || wantedTheme) {
+                themeBeforeMute = false;
+                playTheme();
+            }
+        }
+
+        persistVolumes();
+        applyMusicGain();
+        unlock();
+        return getVolumes();
+    }
+
+    /** Заглушает или возвращает эффекты на прежнюю громкость. */
+    function toggleEffectsMute() {
+        if (effectsVolume > 0) {
+            effectsRestore = effectsVolume;
+            effectsVolume = 0;
+            stopCharge();
+        } else {
+            effectsVolume = effectsRestore > 0 ? effectsRestore : DEFAULT_VOLUME;
+        }
+
+        persistVolumes();
+        applyEffectsGain();
+        unlock();
+        return getVolumes();
+    }
+
+    function applyMusicGain() {
+        if (!context || !musicGain) {
+            return;
+        }
+
+        const level = MUSIC_BASE * musicVolume * (battleMode ? 0.5 : 1);
+        musicGain.gain.setTargetAtTime(level, context.currentTime, 0.05);
+    }
+
+    function applyEffectsGain() {
+        if (!context || !effectGain) {
+            return;
+        }
+
+        effectGain.gain.setTargetAtTime(EFFECT_BASE * effectsVolume, context.currentTime, 0.05);
+    }
+
+    function clampVolume(value) {
+        const volume = Number(value);
+
+        if (!Number.isFinite(volume)) {
+            return 0;
+        }
+
+        return Math.max(0, Math.min(1, volume));
+    }
+
+    function persistVolumes() {
+        writeStoredValue(MUSIC_VOLUME_KEY, musicVolume);
+        writeStoredValue(EFFECTS_VOLUME_KEY, effectsVolume);
+        writeStoredValue(MUSIC_RESTORE_KEY, musicRestore);
+        writeStoredValue(EFFECTS_RESTORE_KEY, effectsRestore);
     }
 
     /** Проигрывает звук события: MIDI-отрезок или записанный файл. */
     function playEffect(name) {
-        if (!enabled || !unlocked || !context) {
+        if (!unlocked || !context) {
+            return;
+        }
+
+        // Итоговая тема относится к музыке, остальные эффекты — к звукам действий.
+        const isMusic = name === "result";
+
+        if (isMusic ? musicVolume <= 0 : effectsVolume <= 0) {
             return;
         }
 
@@ -170,6 +358,13 @@
         // Бросок завершает натяжение — голосовой звук должен оборваться.
         if (name === "spearThrown") {
             stopCharge();
+        }
+
+        if (isMusic) {
+            loadAsset(name, "midi")
+                .then(() => scheduleMidi(name, musicGain, 1, now + 0.02))
+                .catch(() => { });
+            return;
         }
 
         if (MIDI_EFFECTS.has(name)) {
@@ -193,7 +388,7 @@
     function setCharge(value) {
         const charge = Math.max(0, Math.min(1, value || 0));
 
-        if (!enabled || !unlocked || !context) {
+        if (effectsVolume <= 0 || !unlocked || !context) {
             return;
         }
 
@@ -245,17 +440,14 @@
         voice.source.stop(now + 0.1);
     }
 
-    /** Приглушает тему во время боя. */
+    /** Приглушает музыку во время боя, не меняя пользовательскую громкость. */
     function setBattleMode(inBattle) {
-        if (!context || !musicGain) {
-            return;
-        }
-
-        musicGain.gain.setTargetAtTime(inBattle ? 0.3 : 0.6, context.currentTime, 0.15);
+        battleMode = Boolean(inBattle);
+        applyMusicGain();
     }
 
     function unlock() {
-        if (!enabled) {
+        if (!isEnabled()) {
             return;
         }
 
@@ -294,11 +486,11 @@
         compressor.connect(context.destination);
 
         musicGain = context.createGain();
-        musicGain.gain.value = 0.6;
+        musicGain.gain.value = MUSIC_BASE * musicVolume * (battleMode ? 0.5 : 1);
         musicGain.connect(master);
 
         effectGain = context.createGain();
-        effectGain.gain.value = 0.85;
+        effectGain.gain.value = EFFECT_BASE * effectsVolume;
         effectGain.connect(master);
 
         noiseBuffer = createNoiseBuffer();
@@ -560,9 +752,25 @@
         }
     }
 
-    function writeEnabled(value) {
+    /** Читает громкость 0..1; null означает, что настройки ещё нет. */
+    function readStoredVolume(key) {
         try {
-            window.localStorage.setItem(STORAGE_KEY, value ? "true" : "false");
+            const raw = window.localStorage.getItem(key);
+
+            if (raw === null) {
+                return null;
+            }
+
+            const value = Number(raw);
+            return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function writeStoredValue(key, value) {
+        try {
+            window.localStorage.setItem(key, String(value));
         } catch (error) {
             // Без хранилища настройка живёт только до перезагрузки.
         }
@@ -746,6 +954,12 @@
         setCharge,
         playEffect,
         setEnabled,
-        isEnabled
+        isEnabled,
+        isMusicEnabled,
+        getVolumes,
+        setMusicVolume,
+        setEffectsVolume,
+        toggleMusicMute,
+        toggleEffectsMute
     };
 })();

@@ -17,10 +17,20 @@
             @L["Звук и служебная информация во время боя."]
         </p>
 
-        <label class="check-row settings-row">
-            <input type="checkbox" checked="@_soundEnabled" @onchange="OnSoundChanged" />
-            <span>@L["Звук"]</span>
-        </label>
+        <button type="button" class="settings-sound-row" @onclick="OpenSoundSettings">
+            <span class="settings-sound-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M4 9v6h4l5 4V5L8 9H4Z" />
+                    <path d="M16 9a4 4 0 0 1 0 6" />
+                    <path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+                </svg>
+            </span>
+            <span class="settings-sound-text">
+                <span class="settings-sound-title">@L["Звук"]</span>
+                <span class="settings-sound-hint">@SoundSummary</span>
+            </span>
+            <span class="settings-sound-arrow" aria-hidden="true">›</span>
+        </button>
         <p class="step-hint">@L["Музыка меню и звуки боя."]</p>
 
         <label class="check-row settings-row">
@@ -38,15 +48,138 @@
 
         <p class="version-badge">MyaK Biplane · v@(Version)</p>
     </section>
+
+    @if (_soundOpen)
+    {
+        <div class="settings-modal-backdrop" @onclick="CloseSoundSettings">
+            <div class="settings-modal"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="sound-settings-title"
+                 @onclick:stopPropagation="true">
+                <div class="settings-modal-head">
+                    <h2 id="sound-settings-title">@L["Звук"]</h2>
+                    <button type="button"
+                            class="menu-icon-button settings-modal-close"
+                            title="@L["Закрыть"]"
+                            aria-label="@L["Закрыть"]"
+                            @onclick="CloseSoundSettings">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+
+                <div class="volume-row">
+                    <button type="button"
+                            class="volume-mute @(_musicMuted ? "is-muted" : string.Empty)"
+                            title="@MusicMuteLabel"
+                            aria-label="@MusicMuteLabel"
+                            aria-pressed="@_musicMuted"
+                            @onclick="ToggleMusicMuteAsync">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 9v6h4l5 4V5L8 9H4Z" />
+                            @if (_musicMuted)
+                            {
+                                <path d="m16 9 5 6m0-6-5 6" />
+                            }
+                            else
+                            {
+                                <path d="M16 9a4 4 0 0 1 0 6" />
+                                <path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+                            }
+                        </svg>
+                    </button>
+                    <div class="volume-main">
+                        <div class="volume-label-row">
+                            <label class="volume-label" for="music-volume">@L["Музыка"]</label>
+                            <span class="volume-value">@_musicPercent%</span>
+                        </div>
+                        <input id="music-volume"
+                               class="volume-slider"
+                               type="range"
+                               min="0"
+                               max="100"
+                               step="1"
+                               aria-label="@L["Громкость музыки"]"
+                               value="@_musicPercent"
+                               @oninput="OnMusicVolumeInput" />
+                    </div>
+                </div>
+
+                <div class="volume-row">
+                    <button type="button"
+                            class="volume-mute @(_effectsMuted ? "is-muted" : string.Empty)"
+                            title="@EffectsMuteLabel"
+                            aria-label="@EffectsMuteLabel"
+                            aria-pressed="@_effectsMuted"
+                            @onclick="ToggleEffectsMuteAsync">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 9v6h4l5 4V5L8 9H4Z" />
+                            @if (_effectsMuted)
+                            {
+                                <path d="m16 9 5 6m0-6-5 6" />
+                            }
+                            else
+                            {
+                                <path d="M16 9a4 4 0 0 1 0 6" />
+                                <path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+                            }
+                        </svg>
+                    </button>
+                    <div class="volume-main">
+                        <div class="volume-label-row">
+                            <label class="volume-label" for="effects-volume">@L["Эффекты"]</label>
+                            <span class="volume-value">@_effectsPercent%</span>
+                        </div>
+                        <input id="effects-volume"
+                               class="volume-slider"
+                               type="range"
+                               min="0"
+                               max="100"
+                               step="1"
+                               aria-label="@L["Громкость эффектов"]"
+                               value="@_effectsPercent"
+                               @oninput="OnEffectsVolumeInput" />
+                    </div>
+                </div>
+
+                <p class="step-hint volume-hint">
+                    @L["Музыка отвечает за главную и итоговую темы, эффекты — за выстрелы, попадания, способности и крушения."]
+                </p>
+
+                <div class="menu-actions">
+                    <button type="button" class="button button-primary" @onclick="CloseSoundSettings">
+                        @L["Готово"]
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
 </main>
 
 @code {
     private const string StorageKey = "myakShowDevInfo";
 
+    private sealed record VolumeState(double Music, double Effects, bool MusicMuted, bool EffectsMuted);
+
     private bool _showDevInfo;
-    private bool _soundEnabled = true;
+    private bool _soundOpen;
+    private int _musicPercent = 100;
+    private int _effectsPercent = 100;
+    private bool _musicMuted;
+    private bool _effectsMuted;
 
     private string Version => Configuration["App:Version"] ?? "0.0.0";
+
+    private string SoundSummary =>
+        $"{L["Музыка"]} {_musicPercent}% · {L["Эффекты"]} {_effectsPercent}%";
+
+    private string MusicMuteLabel => _musicMuted
+        ? L["Включить музыку"]
+        : L["Выключить музыку"];
+
+    private string EffectsMuteLabel => _effectsMuted
+        ? L["Включить эффекты"]
+        : L["Выключить эффекты"];
 
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -69,27 +202,104 @@
 
         try
         {
-            _soundEnabled = await JS.InvokeAsync<bool>("myakAudio.isEnabled");
+            var volumes = await JS.InvokeAsync<VolumeState>("myakAudio.getVolumes");
+            ApplyVolumes(volumes);
             StateHasChanged();
         }
         catch (JSException)
         {
-            // Без звукового модуля переключатель показывает значение по умолчанию.
+            // Без звукового модуля ползунки показывают значение по умолчанию.
         }
     }
 
-    private async Task OnSoundChanged(ChangeEventArgs args)
+    private void OpenSoundSettings() => _soundOpen = true;
+
+    private void CloseSoundSettings() => _soundOpen = false;
+
+    private async Task OnMusicVolumeInput(ChangeEventArgs args)
     {
-        _soundEnabled = args.Value is bool value && value;
+        if (!TryReadPercent(args, out var percent))
+        {
+            return;
+        }
+
+        _musicPercent = percent;
+        _musicMuted = percent == 0;
 
         try
         {
-            await JS.InvokeVoidAsync("myakAudio.setEnabled", _soundEnabled);
+            await JS.InvokeVoidAsync("myakAudio.setMusicVolume", percent / 100.0);
         }
         catch (JSException)
         {
-            // Настройка просто не дойдёт до звукового модуля.
+            // Громкость останется только на этой странице.
         }
+    }
+
+    private async Task OnEffectsVolumeInput(ChangeEventArgs args)
+    {
+        if (!TryReadPercent(args, out var percent))
+        {
+            return;
+        }
+
+        _effectsPercent = percent;
+        _effectsMuted = percent == 0;
+
+        try
+        {
+            await JS.InvokeVoidAsync("myakAudio.setEffectsVolume", percent / 100.0);
+        }
+        catch (JSException)
+        {
+            // Громкость останется только на этой странице.
+        }
+    }
+
+    private async Task ToggleMusicMuteAsync()
+    {
+        try
+        {
+            var volumes = await JS.InvokeAsync<VolumeState>("myakAudio.toggleMusicMute");
+            ApplyVolumes(volumes);
+        }
+        catch (JSException)
+        {
+            // Без звукового модуля кнопка mute ничего не меняет.
+        }
+    }
+
+    private async Task ToggleEffectsMuteAsync()
+    {
+        try
+        {
+            var volumes = await JS.InvokeAsync<VolumeState>("myakAudio.toggleEffectsMute");
+            ApplyVolumes(volumes);
+        }
+        catch (JSException)
+        {
+            // Без звукового модуля кнопка mute ничего не меняет.
+        }
+    }
+
+    private void ApplyVolumes(VolumeState volumes)
+    {
+        _musicPercent = ToPercent(volumes.Music);
+        _effectsPercent = ToPercent(volumes.Effects);
+        _musicMuted = volumes.MusicMuted;
+        _effectsMuted = volumes.EffectsMuted;
+    }
+
+    private static int ToPercent(double value) =>
+        (int)Math.Round(Math.Clamp(value, 0d, 1d) * 100d);
+
+    private static bool TryReadPercent(ChangeEventArgs args, out int percent)
+    {
+        percent = 0;
+
+        return args.Value is string raw
+            && int.TryParse(raw, out percent)
+            && percent is >= 0 and <= 100;
     }
 
     private async Task OnDevInfoChanged(ChangeEventArgs args)

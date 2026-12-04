@@ -232,5 +232,16 @@ internal static class AppStringsData
             ["Кастомизация бота"] = "Bot customization",
             ["Скоро"] = "Soon",
             ["Эксперт"] = "Expert",
+            ["Закрыть"] = "Close",
+            ["Музыка"] = "Music",
+            ["Эффекты"] = "Effects",
+            ["Громкость музыки"] = "Music volume",
+            ["Громкость эффектов"] = "Effects volume",
+            ["Включить музыку"] = "Unmute music",
+            ["Выключить музыку"] = "Mute music",
+            ["Включить эффекты"] = "Unmute effects",
+            ["Выключить эффекты"] = "Mute effects",
+            ["Готово"] = "Done",
+            ["Музыка отвечает за главную и итоговую темы, эффекты — за выстрелы, попадания, способности и крушения."] = "Music controls the main and result themes; effects cover shots, hits, abilities, and crashes.",
         };
 }

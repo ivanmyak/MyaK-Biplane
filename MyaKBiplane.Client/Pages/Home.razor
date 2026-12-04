@@ -74,7 +74,7 @@
                             }
                         </svg>
                     </button>
-                    @if (_soundEnabled)
+                    @if (_soundEnabled && _musicEnabled)
                     {
                         <button type="button"
                                 class="sound-replay"
@@ -333,6 +333,7 @@
     private string? _error;
     private string _theme = "dark";
     private bool _soundEnabled = true;
+    private bool _musicEnabled = true;
     private string _telegramName = string.Empty;
     private string _nickname = string.Empty;
     private string _nicknameInput = string.Empty;
@@ -390,6 +391,15 @@
             catch (JSException)
             {
                 // Без звукового модуля кнопка показывает включённое состояние.
+            }
+
+            try
+            {
+                _musicEnabled = inProcess.Invoke<bool>("myakAudio.isMusicEnabled");
+            }
+            catch (JSException)
+            {
+                // Без звукового модуля повтор темы скрыт.
             }
         }
     }
