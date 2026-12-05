@@ -15,7 +15,7 @@ public enum ProjectileKind
 }
 
 /// <summary>
-/// Снаряд, летящий по прямой.
+/// Снаряд: пуля летит по прямой, копьё — по параболе под действием гравитации.
 /// </summary>
 public sealed class Projectile
 {

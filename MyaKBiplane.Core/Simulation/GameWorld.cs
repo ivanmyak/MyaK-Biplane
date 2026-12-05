@@ -1027,9 +1027,19 @@ public sealed class GameWorld
                 continue;
             }
 
+            // Копьё птеро летит по параболе: физика висит на снаряде,
+            // поэтому целиться нужно с поправкой на падение.
+            if (projectile.Kind == ProjectileKind.Spear)
+            {
+                projectile.Velocity += new Vector2(
+                    0f,
+                    Balance.Pterodactyl.SpearGravity) * dt;
+            }
+
             projectile.Position += projectile.Velocity * dt;
 
-            if (IsOutsideWorld(projectile.Position, 80f))
+            if (IsOutsideWorld(projectile.Position, 80f)
+                || projectile.Position.Y >= GameBalance.GroundY)
             {
                 _projectiles.RemoveAt(i);
                 continue;
@@ -1122,23 +1132,21 @@ public sealed class GameWorld
 
     private static void KeepInsideWorld(Plane plane)
     {
-        var min = GameBalance.WorldPadding;
-        var maxX = GameBalance.WorldWidth - min;
-
-        if (plane.Position.X < min)
+        // Как в BT: левая и правая границы мира замкнуты. Аппарат, ушедший
+        // за один край, появляется у противоположного с той же скоростью.
+        if (plane.Position.X < 0f)
         {
-            plane.Position = new Vector2(min, plane.Position.Y);
-            plane.Velocity = new Vector2(MathF.Abs(plane.Velocity.X) * 0.4f, plane.Velocity.Y);
+            plane.Position = new Vector2(plane.Position.X + GameBalance.WorldWidth, plane.Position.Y);
         }
-        else if (plane.Position.X > maxX)
+        else if (plane.Position.X > GameBalance.WorldWidth)
         {
-            plane.Position = new Vector2(maxX, plane.Position.Y);
-            plane.Velocity = new Vector2(-MathF.Abs(plane.Velocity.X) * 0.4f, plane.Velocity.Y);
+            plane.Position = new Vector2(plane.Position.X - GameBalance.WorldWidth, plane.Position.Y);
         }
 
-        if (plane.Position.Y < min)
+        // Верхняя граница остаётся упругой: небо не зацикливается.
+        if (plane.Position.Y < GameBalance.WorldPadding)
         {
-            plane.Position = new Vector2(plane.Position.X, min);
+            plane.Position = new Vector2(plane.Position.X, GameBalance.WorldPadding);
             plane.Velocity = new Vector2(plane.Velocity.X, MathF.Abs(plane.Velocity.Y) * 0.4f);
         }
     }

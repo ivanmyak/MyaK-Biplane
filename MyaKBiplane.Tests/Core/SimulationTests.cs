@@ -876,6 +876,84 @@ public sealed class PterodactylPhysicsTests
 
         Assert.True(player.DashCooldownRemaining <= cooldownAfterSecond);
     }
+
+    /// <summary>
+    /// Копьё летит по параболе: гравитация на снаряде увеличивает вертикальную скорость.
+    /// </summary>
+    [Fact]
+    public void Spear_FallsUnderGravity()
+    {
+        var world = new GameWorld(seed: 14);
+        world.Reset(PlaneKind.Pterodactyl);
+        var player = TestSetup.ReadyPlane(world, 0);
+        TestSetup.ReadyPlane(world, 1);
+        player.Position = new Vector2(400f, 300f);
+        player.Velocity = Vector2.Zero;
+
+        var aim = new PlayerInput { AimX = 1300f, AimY = 300f, Fire = true };
+
+        for (var i = 0; i < 72; i++)
+        {
+            world.Step(aim, default, 1f / 60f);
+        }
+
+        world.Step(
+            new PlayerInput { AimX = 1300f, AimY = 300f, Fire = false },
+            default,
+            1f / 60f);
+
+        var spear = Assert.Single(world.Projectiles, projectile => projectile.Kind == ProjectileKind.Spear);
+        var startY = spear.Position.Y;
+        var startVelocityY = spear.Velocity.Y;
+
+        world.Step(default, default, 0.1f);
+
+        Assert.True(spear.Velocity.Y > startVelocityY);
+        Assert.True(spear.Position.Y > startY);
+    }
+}
+
+/// <summary>
+/// Проверки замкнутых боковых границ мира.
+/// </summary>
+public sealed class WorldBorderTests
+{
+    /// <summary>
+    /// Аппарат, ушедший за левый край, появляется у правого, и наоборот.
+    /// </summary>
+    [Fact]
+    public void Plane_WrapsAcrossHorizontalEdges()
+    {
+        var balance = new GameBalance
+        {
+            Biplane = new BiplaneBalance
+            {
+                Gravity = 0f,
+                MaxStallSink = 0f,
+                ClimbDrag = 0f,
+                Drag = 0f
+            }
+        };
+        var world = new GameWorld(balance, seed: 15);
+        world.Reset(PlaneKind.Biplane);
+        var plane = TestSetup.ReadyPlane(world, 0);
+        TestSetup.ReadyPlane(world, 1);
+        plane.Position = new Vector2(1f, 300f);
+        plane.Velocity = new Vector2(-200f, 0f);
+
+        world.Step(default, default, 1f / 60f);
+
+        Assert.True(plane.Position.X > GameBalance.WorldWidth - 10f);
+        Assert.True(plane.Velocity.X < 0f);
+
+        plane.Position = new Vector2(GameBalance.WorldWidth - 1f, 300f);
+        plane.Velocity = new Vector2(200f, 0f);
+
+        world.Step(default, default, 1f / 60f);
+
+        Assert.True(plane.Position.X < 10f);
+        Assert.True(plane.Velocity.X > 0f);
+    }
 }
 
 /// <summary>

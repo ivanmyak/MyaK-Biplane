@@ -274,6 +274,12 @@ public sealed class PterodactylBalance
     /// <summary>Максимальная скорость копья.</summary>
     public float MaxSpearSpeed { get; init; } = 1200f;
 
+    /// <summary>
+    /// Гравитация, действующая на брошенное копьё. Копьё летит по параболе,
+    /// поэтому бросок требует поправки на падение.
+    /// </summary>
+    public float SpearGravity { get; init; } = 260f;
+
     /// <summary>Время жизни копья в секундах.</summary>
     public float SpearLifetime { get; init; } = 2.2f;
 

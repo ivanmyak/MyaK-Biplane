@@ -294,7 +294,7 @@ public sealed class BotController
         // Выходим из опасной зоны пологим набором высоты: в свечке биплан
         // теряет скорость и всё равно падает, поэтому нос держим под ~30°.
         var clearance = GameBalance.GroundY - bot.Position.Y - bot.Radius;
-        var pullUpAltitude = (280f + Profile.Al) * AvoidanceScale;
+        var pullUpAltitude = (380f + Profile.Al) * AvoidanceScale;
         var sinking = bot.Velocity.Y > 25f
             || (MathF.Sin(bot.Rotation) > 0.08f && bot.Velocity.Y > -20f);
         var timeToGround = clearance / MathF.Max(60f, bot.Velocity.Y);
@@ -312,9 +312,9 @@ public sealed class BotController
             _pullingUp = true;
         }
 
-        var horizontal = bot.Position.X < 180f ? 1f
-            : bot.Position.X > GameBalance.WorldWidth - 180f ? -1f
-            : bot.Velocity.X >= 0f ? 1f : -1f;
+        // Боковые границы мира замкнуты, поэтому разворачиваться у края не нужно:
+        // при наборе высоты держим текущее горизонтальное направление.
+        var horizontal = bot.Velocity.X >= 0f ? 1f : -1f;
 
         // Цель у земли не тянет нос в пикирование: ведём аппарат над полом.
         var pursuit = targetPosition + (targetVelocity * leadTime);
@@ -373,8 +373,15 @@ public sealed class BotController
         bool canShoot)
     {
         var distance = Vector2.Distance(bot.Position, targetPosition);
-        var leadTime = GameMath.Clamp(distance / _balance.Pterodactyl.MinSpearSpeed, 0.15f, 1.1f);
+        // Бот отпускает копьё примерно на 85% зарядки — по этой скорости
+        // считаем и упреждение, и поправку на параболическое падение.
+        var spearSpeed = GameMath.Lerp(
+            _balance.Pterodactyl.MinSpearSpeed,
+            _balance.Pterodactyl.MaxSpearSpeed,
+            0.85f);
+        var leadTime = GameMath.Clamp(distance / spearSpeed, 0.15f, 1.1f);
         var predicted = targetPosition + (targetVelocity * leadTime);
+        predicted.Y -= 0.5f * _balance.Pterodactyl.SpearGravity * leadTime * leadTime;
         var aimJitter = ((float)_random.NextDouble() - 0.5f) * AimJitter * 1.3f;
         var aim = predicted + (new Vector2(MathF.Cos(aimJitter), MathF.Sin(aimJitter)) * distance * 0.08f);
 
@@ -440,25 +447,14 @@ public sealed class BotController
 
     private Vector2 GetEdgeAvoidance(Vector2 position)
     {
+        // По горизонтали мир замкнут, поэтому бот не обходит боковые края.
+        // Остаётся только мягкий потолок, чтобы не прижиматься к верхней границе.
         var edgeDistance = 150f * AvoidanceScale;
         var strength = 260f * AvoidanceScale;
-        var result = Vector2.Zero;
 
-        if (position.X < edgeDistance)
-        {
-            result.X += strength;
-        }
-        else if (position.X > GameBalance.WorldWidth - edgeDistance)
-        {
-            result.X -= strength;
-        }
-
-        if (position.Y < edgeDistance)
-        {
-            result.Y += strength;
-        }
-
-        return result;
+        return position.Y < edgeDistance
+            ? new Vector2(0f, strength)
+            : Vector2.Zero;
     }
 
     private Vector2 GetGroundAvoidance(Vector2 position)
