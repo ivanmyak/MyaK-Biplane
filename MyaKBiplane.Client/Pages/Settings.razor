@@ -14,7 +14,7 @@
         </div>
         <h1>@L["Настройки"]</h1>
         <p class="subtitle">
-            @L["Звук и служебная информация во время боя."]
+            @L["Звук, управление и служебная информация во время боя."]
         </p>
 
         <button type="button" class="settings-sound-row" @onclick="OpenSoundSettings">
@@ -32,6 +32,32 @@
             <span class="settings-sound-arrow" aria-hidden="true">›</span>
         </button>
         <p class="step-hint">@L["Музыка меню и звуки боя."]</p>
+
+        <div class="settings-choice">
+            <p class="settings-choice-title">@L["Управление бипланом"]</p>
+            <label class="radio-row">
+                <input type="radio"
+                       name="biplane-control"
+                       value="modern"
+                       checked="@(_biplaneControl == "modern")"
+                       @onchange="OnBiplaneControlChanged" />
+                <span class="radio-copy">
+                    <span class="radio-title">@L["Современный"]</span>
+                    <span class="radio-hint">@L["Стик задаёт направление полёта, газ включается автоматически."]</span>
+                </span>
+            </label>
+            <label class="radio-row">
+                <input type="radio"
+                       name="biplane-control"
+                       value="classic"
+                       checked="@(_biplaneControl == "classic")"
+                       @onchange="OnBiplaneControlChanged" />
+                <span class="radio-copy">
+                    <span class="radio-title">@L["Классика"]</span>
+                    <span class="radio-hint">@L["Отдельный руль и кнопка газа, как раньше."]</span>
+                </span>
+            </label>
+        </div>
 
         <label class="check-row settings-row">
             <input type="checkbox" checked="@_showDevInfo" @onchange="OnDevInfoChanged" />
@@ -158,10 +184,12 @@
 
 @code {
     private const string StorageKey = "myakShowDevInfo";
+    private const string BiplaneControlKey = "myakBiplaneControl";
 
     private sealed record VolumeState(double Music, double Effects, bool MusicMuted, bool EffectsMuted);
 
     private bool _showDevInfo;
+    private string _biplaneControl = "modern";
     private bool _soundOpen;
     private int _musicPercent = 100;
     private int _effectsPercent = 100;
@@ -198,6 +226,19 @@
         catch (JSException)
         {
             // Хранилище может быть недоступно — оставляем значение по умолчанию.
+        }
+
+        try
+        {
+            var control = await JS.InvokeAsync<string?>("localStorage.getItem", BiplaneControlKey);
+            _biplaneControl = string.Equals(control, "classic", StringComparison.OrdinalIgnoreCase)
+                ? "classic"
+                : "modern";
+            StateHasChanged();
+        }
+        catch (JSException)
+        {
+            // Без хранилища остаётся современное управление по умолчанию.
         }
 
         try
@@ -312,6 +353,25 @@
                 "localStorage.setItem",
                 StorageKey,
                 _showDevInfo ? "true" : "false");
+        }
+        catch (JSException)
+        {
+            // Настройка просто не сохранится между сессиями.
+        }
+    }
+
+    private async Task OnBiplaneControlChanged(ChangeEventArgs args)
+    {
+        _biplaneControl = args.Value is string value && value == "classic"
+            ? "classic"
+            : "modern";
+
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "localStorage.setItem",
+                BiplaneControlKey,
+                _biplaneControl);
         }
         catch (JSException)
         {

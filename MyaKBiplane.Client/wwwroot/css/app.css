@@ -1076,6 +1076,59 @@ html.has-gamepad .help-touch {
     line-height: 1;
 }
 
+/* Выбор режима управления бипланом. */
+.settings-choice {
+    margin-top: 1.4rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--surface-border);
+    border-radius: 1rem;
+    background: var(--surface);
+    text-align: left;
+}
+
+.settings-choice-title {
+    margin: 0 0 0.45rem;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.radio-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.4rem 0;
+    color: var(--text);
+    font-size: 0.92rem;
+    cursor: pointer;
+}
+
+.radio-row input[type="radio"] {
+    flex-shrink: 0;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0.15rem 0 0;
+    accent-color: var(--cyan);
+    cursor: pointer;
+}
+
+.radio-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.radio-title {
+    font-weight: 600;
+}
+
+.radio-hint {
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.35;
+}
+
 .settings-modal-backdrop {
     position: fixed;
     inset: 0;
@@ -1411,7 +1464,8 @@ html.telegram-webapp .menu-shell {
     touch-action: none;
 }
 
-.touch-controls[data-kind="biplane"] .touch-move-zone {
+/* Современный биплан использует 2D-стик, классический — горизонтальный руль. */
+.touch-controls[data-kind="biplane"][data-biplane-control="classic"] .touch-move-zone {
     display: none;
 }
 
@@ -1425,7 +1479,8 @@ html.telegram-webapp .menu-shell {
     touch-action: none;
 }
 
-.touch-controls:not([data-kind="biplane"]) .touch-steer-zone {
+.touch-controls:not([data-kind="biplane"]) .touch-steer-zone,
+.touch-controls[data-kind="biplane"]:not([data-biplane-control="classic"]) .touch-steer-zone {
     display: none;
 }
 
@@ -1535,8 +1590,14 @@ html.telegram-webapp .menu-shell {
     touch-action: none;
 }
 
+/* Птеро: овал ровно по двум кнопкам. Верхняя и нижняя кнопки стоят
+   на границах с зазором --ptero-pad, по горизонтали овал отцентрован. */
 .touch-controls[data-kind="pterodactyl"] .touch-action-zone {
+    --ptero-pad: 2px;
     display: block;
+    top: calc(var(--ptero-pad) * -1);
+    right: calc(var(--touch-size) * 0.675);
+    height: calc(var(--touch-size) * 2.1 + var(--ptero-pad) * 2);
 }
 
 /* Кнопки всегда выше зоны броска и её подложки. */
@@ -1689,6 +1750,7 @@ html.telegram-webapp .menu-shell {
 
 .touch-controls[data-kind="pterodactyl"] .touch-reload,
 .touch-controls[data-kind="pterodactyl"] .touch-gas,
+.touch-controls[data-kind="biplane"]:not([data-biplane-control="classic"]) .touch-gas,
 .touch-controls[data-ejection-allowed="false"] .touch-context {
     display: none;
 }

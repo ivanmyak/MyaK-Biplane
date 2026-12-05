@@ -58,8 +58,8 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Биплан: слева руль-стик (влево/вправо), справа по часовой сверху — Y — парашют, B — ускорение, A — газ, X — огонь" xml:space="preserve">
-    <value>Biplane: steering stick on the left; on the right, clockwise from the top - Y parachute, B boost, A throttle, X fire</value>
+  <data name="Биплан: слева стик направления (современный) или руль (классика); справа по часовой сверху — Y — парашют, B — ускорение, A — газ в классике, X — огонь" xml:space="preserve">
+    <value>Biplane: left stick sets the direction (modern) or steers (classic); on the right, clockwise from the top - Y parachute, B boost, A throttle in classic, X fire</value>
   </data>
   <data name="раскрыть или сложить парашют" xml:space="preserve">
     <value>open or close the parachute</value>
@@ -199,8 +199,8 @@
   <data name="Геймпад (Xbox / PS)" xml:space="preserve">
     <value>Gamepad (Xbox / PS)</value>
   </data>
-  <data name="Звук и служебная информация во время боя." xml:space="preserve">
-    <value>Sound and diagnostic information during battle.</value>
+  <data name="Звук, управление и служебная информация во время боя." xml:space="preserve">
+    <value>Sound, controls, and diagnostic information during battle.</value>
   </data>
   <data name="Звук" xml:space="preserve">
     <value>Sound</value>
@@ -762,5 +762,20 @@
   </data>
   <data name="Музыка отвечает за главную и итоговую темы, эффекты — за выстрелы, попадания, способности и крушения." xml:space="preserve">
     <value>Music controls the main and result themes; effects cover shots, hits, abilities, and crashes.</value>
+  </data>
+  <data name="Управление бипланом" xml:space="preserve">
+    <value>Biplane controls</value>
+  </data>
+  <data name="Современный" xml:space="preserve">
+    <value>Modern</value>
+  </data>
+  <data name="Классика" xml:space="preserve">
+    <value>Classic</value>
+  </data>
+  <data name="Стик задаёт направление полёта, газ включается автоматически." xml:space="preserve">
+    <value>The stick sets the flight direction and throttle engages automatically.</value>
+  </data>
+  <data name="Отдельный руль и кнопка газа, как раньше." xml:space="preserve">
+    <value>Separate steering and a throttle button, as before.</value>
   </data>
 </root>

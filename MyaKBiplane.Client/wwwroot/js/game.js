@@ -3,10 +3,22 @@
 
     const games = new Map();
     const pilotRadius = 9.5;
+    const biplaneControlKey = "myakBiplaneControl";
     let strings = {};
 
     function t(key) {
         return strings[key] ?? key;
+    }
+
+    // Режим управления бипланом: modern — 2D-стик задаёт курс, classic — руль и газ.
+    function readBiplaneControl() {
+        try {
+            return localStorage.getItem(biplaneControlKey) === "classic"
+                ? "classic"
+                : "modern";
+        } catch (error) {
+            return "modern";
+        }
     }
 
     // На тач-устройствах показываем экранные стики и кнопки.
@@ -16,6 +28,20 @@
 
     function clamp(value, min, max) {
         return Math.min(max, Math.max(min, value));
+    }
+
+    // Приводит угол к диапазону -π..π, чтобы поворот выбирал короткую сторону.
+    function normalizeAngle(angle) {
+        const twoPi = Math.PI * 2;
+        let result = angle % twoPi;
+
+        if (result > Math.PI) {
+            result -= twoPi;
+        } else if (result < -Math.PI) {
+            result += twoPi;
+        }
+
+        return result;
     }
 
     // Дневная палитра в духе пиксельного концепта: насыщенное небо,
@@ -220,9 +246,37 @@
 
         game.gamepadPausePressed = padDown(9);
 
+        let thrust = clamp((up - down) + touch.thrust - touch.moveY + padThrust, -1, 1);
+        let turn = clamp((right - left) + touch.moveX + padTurn, -1, 1);
+
+        // Современный биплан: 2D-стик задаёт курс, а газ включается автоматически.
+        // Клавиатура и геймпад продолжают работать, когда стик не задействован.
+        if (!isPtero
+            && game.biplaneControl === "modern"
+            && touch.moveActive
+            && pilotInPlane) {
+            const stickLength = Math.hypot(touch.moveX, touch.moveY);
+            let desiredTurn = 0;
+
+            if (stickLength > 0.15) {
+                const state = game.state;
+                const ownPlane = state && (state.planes || []).find(
+                    (item) => item.slot === state.yourSlot);
+                const targetAngle = Math.atan2(touch.moveY, touch.moveX);
+                const currentAngle = ownPlane?.angle || 0;
+                desiredTurn = clamp(
+                    normalizeAngle(targetAngle - currentAngle) / 0.35,
+                    -1,
+                    1);
+            }
+
+            turn = desiredTurn;
+            thrust = 1;
+        }
+
         const input = {
-            thrust: clamp((up - down) + touch.thrust - touch.moveY + padThrust, -1, 1),
-            turn: clamp((right - left) + touch.moveX + padTurn, -1, 1),
+            thrust,
+            turn,
             moveX: clamp((right - left) + touch.moveX + padTurn, -1, 1),
             moveY: clamp((down - up) + touch.moveY + axes[1], -1, 1),
             aimX: aim.x,
@@ -724,22 +778,38 @@
         ctx.fillRect(-27, -13, 7, 26);
         ctx.strokeRect(-27, -13, 7, 26);
 
-        ctx.fillStyle = "rgba(2, 6, 23, 0.7)";
-        ctx.beginPath();
-        ctx.arc(1, 0, 4.5, 0, Math.PI * 2);
+        // Кабина пилота вместо стрелки катапульты: открытый проём,
+        // лобовое стекло, плечи и голова лётчика. Видно, откуда он выпрыгивает.
+        pathRoundRect(ctx, -6, -4.2, 13, 8.4, 3.4);
+        ctx.fillStyle = "rgba(2, 6, 23, 0.78)";
         ctx.fill();
 
-        // Верхняя сторона: фонарь и метка, откуда выпрыгивает лётчик.
-        ctx.fillStyle = "rgba(226, 232, 240, 0.92)";
+        // Лобовое стекло спереди.
+        ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
         ctx.beginPath();
-        ctx.ellipse(1, -13, 6, 4, 0, Math.PI, 0);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(1, -31);
-        ctx.lineTo(-4, -24);
-        ctx.lineTo(6, -24);
+        ctx.moveTo(6, -3.2);
+        ctx.lineTo(8.6, 0);
+        ctx.lineTo(6, 3.2);
         ctx.closePath();
         ctx.fill();
+
+        // Плечи и голова лётчика. В бесхозном аппарате кабина пустая.
+        if (!plane.abandoned) {
+            ctx.fillStyle = "rgba(203, 213, 225, 0.95)";
+            pathRoundRect(ctx, -4.6, -2.4, 4.6, 4.8, 1.8);
+            ctx.fill();
+
+            ctx.fillStyle = "rgba(241, 245, 249, 0.98)";
+            ctx.beginPath();
+            ctx.arc(-2.4, 0, 2.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Тёмный визор.
+            ctx.fillStyle = "rgba(2, 6, 23, 0.7)";
+            ctx.beginPath();
+            ctx.ellipse(-1.6, 0, 1.3, 0.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
 
         ctx.save();
         ctx.translate(29, 0);
@@ -814,7 +884,7 @@
         ctx.arc(-1, -3, 4, 0, Math.PI * 2);
         ctx.fill();
 
-        // Гребень и метка сверху: туда направлена катапульта.
+        // Гребень и лётчик на спине: отсюда катапульта, вместо стрелки — моделька.
         ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
 
         for (let i = 0; i < 3; i += 1) {
@@ -827,12 +897,38 @@
             ctx.fill();
         }
 
-        ctx.beginPath();
-        ctx.moveTo(0, -24);
-        ctx.lineTo(-5, -17);
-        ctx.lineTo(5, -17);
-        ctx.closePath();
-        ctx.fill();
+        // Маленький лётчик на спине. В бесхозном аппарате его уже нет.
+        if (!plane.abandoned) {
+            ctx.fillStyle = "rgba(248, 250, 252, 0.96)";
+            ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+            ctx.lineWidth = 1.1;
+
+            ctx.beginPath();
+            ctx.arc(0, -21, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            pathRoundRect(ctx, -2, -18.5, 4, 7, 1.5);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(-2, -16);
+            ctx.lineTo(-5, -12.5);
+            ctx.moveTo(2, -16);
+            ctx.lineTo(5, -12.5);
+            ctx.moveTo(-1.5, -11.5);
+            ctx.lineTo(-4, -7.5);
+            ctx.moveTo(1.5, -11.5);
+            ctx.lineTo(4, -7.5);
+            ctx.stroke();
+
+            // Тёмный визор на голове.
+            ctx.fillStyle = "rgba(15, 23, 42, 0.6)";
+            ctx.beginPath();
+            ctx.ellipse(0, -21.2, 1.8, 0.9, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
 
         if (plane.charge > 0) {
             ctx.strokeStyle = `rgba(250, 204, 21, ${0.25 + plane.charge * 0.65})`;
@@ -1200,6 +1296,7 @@
     function resetTouchInput(game) {
         game.touch.moveX = 0;
         game.touch.moveY = 0;
+        game.touch.moveActive = false;
         game.touch.aimX = 0;
         game.touch.aimY = 0;
         game.touch.aimActive = false;
@@ -1232,6 +1329,8 @@
         if (!container) {
             return;
         }
+
+        container.dataset.biplaneControl = game.biplaneControl || "modern";
 
         const cleanups = [];
         const zone = container.querySelector("[data-touch-zone='move']");
@@ -1295,6 +1394,7 @@
 
                 game.touch.moveX = 0;
                 game.touch.moveY = 0;
+                game.touch.moveActive = false;
             };
 
             const onDown = (event) => {
@@ -1305,6 +1405,7 @@
                 pointerId = event.pointerId;
                 centerX = event.clientX;
                 centerY = event.clientY;
+                game.touch.moveActive = true;
 
                 const zoneRect = zone.getBoundingClientRect();
                 stick.style.left = `${centerX - zoneRect.left}px`;
@@ -1833,12 +1934,14 @@
             touch: {
                 moveX: 0,
                 moveY: 0,
+                moveActive: false,
                 aimX: 0,
                 aimY: 0,
                 aimActive: false,
                 fire: false,
                 thrust: 0
             },
+            biplaneControl: readBiplaneControl(),
             view: { worldWidth: 1600, worldHeight: 900, scale: 1, offsetX: 0, offsetY: 0 },
             cssWidth: 1,
             cssHeight: 1,

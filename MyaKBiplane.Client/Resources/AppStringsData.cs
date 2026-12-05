@@ -8,7 +8,7 @@ internal static class AppStringsData
     public static readonly IReadOnlyDictionary<string, string> English =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["Биплан: слева руль-стик (влево/вправо), справа по часовой сверху — Y — парашют, B — ускорение, A — газ, X — огонь"] = "Biplane: steering stick on the left; on the right, clockwise from the top - Y parachute, B boost, A throttle, X fire",
+            ["Биплан: слева стик направления (современный) или руль (классика); справа по часовой сверху — Y — парашют, B — ускорение, A — газ в классике, X — огонь"] = "Biplane: left stick sets the direction (modern) or steers (classic); on the right, clockwise from the top - Y parachute, B boost, A throttle in classic, X fire",
             ["раскрыть или сложить парашют"] = "open or close the parachute",
             ["Войти в комнату"] = "Enter room",
             ["Показывать dev-информацию"] = "Show diagnostic info",
@@ -55,7 +55,7 @@ internal static class AppStringsData
             ["Правила боя"] = "Battle rules",
             ["Разрешить одинаковые аппараты"] = "Allow matching aircraft",
             ["Геймпад (Xbox / PS)"] = "Gamepad (Xbox / PS)",
-            ["Звук и служебная информация во время боя."] = "Sound and diagnostic information during battle.",
+            ["Звук, управление и служебная информация во время боя."] = "Sound, controls, and diagnostic information during battle.",
             ["Звук"] = "Sound",
             ["Звук включён"] = "Sound on",
             ["Звук выключен"] = "Sound off",
@@ -243,5 +243,10 @@ internal static class AppStringsData
             ["Выключить эффекты"] = "Mute effects",
             ["Готово"] = "Done",
             ["Музыка отвечает за главную и итоговую темы, эффекты — за выстрелы, попадания, способности и крушения."] = "Music controls the main and result themes; effects cover shots, hits, abilities, and crashes.",
+            ["Управление бипланом"] = "Biplane controls",
+            ["Современный"] = "Modern",
+            ["Классика"] = "Classic",
+            ["Стик задаёт направление полёта, газ включается автоматически."] = "The stick sets the flight direction and throttle engages automatically.",
+            ["Отдельный руль и кнопка газа, как раньше."] = "Separate steering and a throttle button, as before.",
         };
 }
