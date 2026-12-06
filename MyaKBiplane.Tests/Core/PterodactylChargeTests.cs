@@ -58,6 +58,34 @@ public sealed class PterodactylChargeTests
     }
 
     /// <summary>
+    /// Полная зарядка занимает около 2,4 секунды: за половину времени
+    /// натяжение доходит только до половины.
+    /// </summary>
+    [Fact]
+    public void Charge_TakesTwiceAsLong()
+    {
+        var world = new GameWorld(seed: 35);
+        world.Reset(PlaneKind.Pterodactyl, PlaneKind.Pterodactyl, secondIsBot: false);
+        var plane = TestSetup.ReadyPlane(world, 0);
+        TestSetup.ReadyPlane(world, 1);
+        var aim = new PlayerInput { AimX = 1300f, AimY = 450f, Fire = true };
+
+        for (var step = 0; step < 72; step++)
+        {
+            world.Step(aim, default, 1f / 60f);
+        }
+
+        Assert.InRange(plane.Charge, 0.45f, 0.55f);
+
+        for (var step = 0; step < 72; step++)
+        {
+            world.Step(aim, default, 1f / 60f);
+        }
+
+        Assert.True(plane.Charge > 0.95f);
+    }
+
+    /// <summary>
     /// Полное натяжение не отменяет рывок: додж остаётся доступен в бою.
     /// </summary>
     [Fact]

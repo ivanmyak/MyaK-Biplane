@@ -76,6 +76,10 @@ public sealed class BotBehaviorTests
         botPlane.Position = new Vector2(900f, 400f);
         botPlane.Velocity = Vector2.Zero;
 
+        // Бот катапультируется при здоровье ниже 30; тест проверяет именно
+        // возврат в аппарат, поэтому не зависим от попадания копья.
+        botPlane.Health = 20f;
+
         var bot = new BotController(seed: 22, world.Balance, BotDifficulty.Normal);
         var ejectStep = -1;
 

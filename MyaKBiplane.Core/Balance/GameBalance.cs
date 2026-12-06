@@ -273,8 +273,11 @@ public sealed class PterodactylBalance
     /// <summary>Кулдаун рывка в секундах.</summary>
     public float DashCooldown { get; init; } = 2.5f;
 
-    /// <summary>Время полной зарядки копья в секундах.</summary>
-    public float ChargeTime { get; init; } = 1.2f;
+    /// <summary>
+    /// Время полной зарядки копья в секундах. Долгое натяжение заставляет
+    /// выбирать момент броска, а не жать огонь без раздумий.
+    /// </summary>
+    public float ChargeTime { get; init; } = 2.4f;
 
     /// <summary>Минимальный урон копья при мгновенном броске.</summary>
     public float MinDamage { get; init; } = 12.5f;
@@ -288,8 +291,11 @@ public sealed class PterodactylBalance
     /// <summary>Максимальная перезарядка после полной зарядки.</summary>
     public float MaxReload { get; init; } = 2f;
 
-    /// <summary>Минимальная скорость копья.</summary>
-    public float MinSpearSpeed { get; init; } = 550f;
+    /// <summary>
+    /// Минимальная скорость копья. Слабый бросок заметно проседает,
+    /// поэтому без натяжения копьё падает почти сразу.
+    /// </summary>
+    public float MinSpearSpeed { get; init; } = 480f;
 
     /// <summary>Максимальная скорость копья.</summary>
     public float MaxSpearSpeed { get; init; } = 800f;
@@ -308,7 +314,7 @@ public sealed class PterodactylBalance
     /// Гравитация, действующая на брошенное копьё. Копьё летит по параболе,
     /// поэтому бросок требует поправки на падение.
     /// </summary>
-    public float SpearGravity { get; init; } = 520f;
+    public float SpearGravity { get; init; } = 640f;
 
     /// <summary>Время жизни копья в секундах.</summary>
     public float SpearLifetime { get; init; } = 2.2f;
