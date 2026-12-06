@@ -523,7 +523,17 @@
     private bool _inviteSent;
 
     [SupplyParameterFromQuery(Name = "invite")]
-    public bool? Invite { get; set; }
+    public string? Invite { get; set; }
+
+    /// <summary>
+    /// Ссылка из Telegram помечает приглашение как <c>invite=1</c>, а старые
+    /// ссылки могли использовать <c>invite=true</c>. Строка принимает оба
+    /// варианта и не роняет рендер при неожиданном значении.
+    /// </summary>
+    private bool IsInviteLink =>
+        string.Equals(Invite, "1", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(Invite, "true", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(Invite, "yes", StringComparison.OrdinalIgnoreCase);
 
     [SupplyParameterFromQuery(Name = "mode")]
     public string? Mode { get; set; }
@@ -583,7 +593,7 @@
     protected override void OnInitialized()
     {
         _kind = PlaneKindNames.TryParse(Kind, out var parsed)
-            ? Invite == true ? GameWorld.Opposite(parsed) : parsed
+            ? IsInviteLink ? GameWorld.Opposite(parsed) : parsed
             : PlaneKind.Pterodactyl;
         _requestedKind = _kind;
 
@@ -657,7 +667,7 @@
 
         var joinCode = await ReadJoinCodeAsync();
 
-        if (Invite == true && Mode == "join" && !string.IsNullOrWhiteSpace(joinCode ?? Code))
+        if (IsInviteLink && Mode == "join" && !string.IsNullOrWhiteSpace(joinCode ?? Code))
         {
             // Гость по ссылке из Telegram сначала выбирает аппарат, а уже потом входит.
             _pendingInviteCode = joinCode ?? Code;
