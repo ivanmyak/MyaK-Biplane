@@ -14,11 +14,27 @@ public sealed record RoomSettings
     /// <summary>Стандартное количество уничтожений для победы.</summary>
     public const int DefaultScoreToWin = 10;
 
+    /// <summary>Минимальный множитель гравитации.</summary>
+    public const float MinGravityScale = 0.25f;
+
+    /// <summary>Максимальный множитель гравитации.</summary>
+    public const float MaxGravityScale = 2f;
+
+    /// <summary>Стандартный множитель гравитации: физика игры без изменений.</summary>
+    public const float DefaultGravityScale = 1f;
+
     /// <summary>Возвращает стандартные настройки: текущие правила игры.</summary>
     public static RoomSettings Default { get; } = new();
 
     /// <summary>Возвращает или задаёт количество уничтожений, необходимое для победы.</summary>
     public int ScoreToWin { get; init; } = DefaultScoreToWin;
+
+    /// <summary>
+    /// Возвращает или задаёт множитель гравитации. Единица — стандартная физика,
+    /// значения меньше — плавное падение, больше — тяжёлая гравитация.
+    /// Множитель действует на аппараты, лётчика и копьё птеро.
+    /// </summary>
+    public float GravityScale { get; init; } = DefaultGravityScale;
 
     /// <summary>
     /// Возвращает или задаёт значение, указывающее, можно ли обоим игрокам
@@ -36,12 +52,18 @@ public sealed record RoomSettings
     /// Возвращает значение, указывающее, отличаются ли настройки от стандартных.
     /// </summary>
     public bool IsDefault =>
-        ScoreToWin == DefaultScoreToWin && AllowSameKind && AllowEjection;
+        ScoreToWin == DefaultScoreToWin
+        && AllowSameKind
+        && AllowEjection
+        && MathF.Abs(GravityScale - DefaultGravityScale) < 0.0001f;
 
     /// <summary>Приводит значения к допустимым границам.</summary>
     /// <returns>Нормализованные настройки.</returns>
     public RoomSettings Normalized() => this with
     {
-        ScoreToWin = Math.Clamp(ScoreToWin, MinScoreToWin, MaxScoreToWin)
+        ScoreToWin = Math.Clamp(ScoreToWin, MinScoreToWin, MaxScoreToWin),
+        GravityScale = float.IsFinite(GravityScale)
+            ? Math.Clamp(GravityScale, MinGravityScale, MaxGravityScale)
+            : DefaultGravityScale
     };
 }

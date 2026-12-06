@@ -463,7 +463,7 @@ public sealed class GameWorld
             plane.Velocity *= MathF.Max(0f, 1f - (balance.ClimbDrag * ascent * dt));
         }
 
-        plane.Velocity += new Vector2(0f, balance.Gravity) * dt;
+        plane.Velocity += new Vector2(0f, Balance.EffectiveBiplaneGravity) * dt;
 
         if (speed < balance.StallSpeed)
         {
@@ -590,7 +590,7 @@ public sealed class GameWorld
     {
         var balance = Balance.Pterodactyl;
         var direction = GameMath.Direction(plane.Rotation);
-        var speed = GameMath.Lerp(balance.MinSpearSpeed, balance.MaxSpearSpeed, charge);
+        var speed = balance.SpearSpeed(charge);
         var damage = GameMath.Lerp(balance.MinDamage, balance.MaxDamage, charge);
 
         SpawnProjectile(
@@ -606,7 +606,7 @@ public sealed class GameWorld
     private void UpdateAbandonedPlane(Plane plane, float dt)
     {
         plane.ProtectionRemaining = MathF.Max(0f, plane.ProtectionRemaining - dt);
-        plane.Velocity += new Vector2(0f, GameBalance.AbandonedGravity) * dt;
+        plane.Velocity += new Vector2(0f, Balance.EffectiveAbandonedGravity) * dt;
         plane.Velocity *= MathF.Max(0f, 1f - (GameBalance.AbandonedDrag * dt));
         plane.Velocity = GameMath.ClampLength(plane.Velocity, GameBalance.AbandonedMaxSpeed);
         plane.Position += plane.Velocity * dt;
@@ -751,7 +751,7 @@ public sealed class GameWorld
     /// <param name="pilot">Лётчик.</param>
     /// <param name="moveX">Горизонтальный ввод -1..1.</param>
     /// <param name="dt">Длительность шага.</param>
-    private static void UpdateAirbornePilot(Pilot pilot, float moveX, float dt)
+    private void UpdateAirbornePilot(Pilot pilot, float moveX, float dt)
     {
         if (pilot.State == PilotState.Parachuting)
         {
@@ -780,7 +780,7 @@ public sealed class GameWorld
             velocityX *= MathF.Max(0f, 1f - (GameBalance.PilotFreefallDrag * dt));
 
             var velocityY = MathF.Min(
-                pilot.Velocity.Y + (GameBalance.PilotGravity * dt),
+                pilot.Velocity.Y + (Balance.EffectivePilotGravity * dt),
                 GameBalance.PilotTerminalSpeed);
 
             // Планирование: активное горизонтальное движение создаёт подъёмную силу
@@ -1033,7 +1033,7 @@ public sealed class GameWorld
             {
                 projectile.Velocity += new Vector2(
                     0f,
-                    Balance.Pterodactyl.SpearGravity) * dt;
+                    Balance.EffectiveSpearGravity) * dt;
             }
 
             projectile.Position += projectile.Velocity * dt;

@@ -248,5 +248,7 @@ internal static class AppStringsData
             ["Классика"] = "Classic",
             ["Стик задаёт направление полёта, газ включается автоматически."] = "The stick sets the flight direction and throttle engages automatically.",
             ["Отдельный руль и кнопка газа, как раньше."] = "Separate steering and a throttle button, as before.",
+            ["Гравитация"] = "Gravity",
+            ["100% — стандартная физика. Меньше — плавнее падение, больше — тяжелее."] = "100% is standard physics. Lower means a slower fall, higher means heavier gravity.",
         };
 }

@@ -552,6 +552,9 @@
     [SupplyParameterFromQuery(Name = "eject")]
     public bool? Eject { get; set; }
 
+    [SupplyParameterFromQuery(Name = "gravity")]
+    public float? Gravity { get; set; }
+
     private string ModeLabel => Mode switch
     {
         "host" => L["Сетевая игра · хозяин комнаты"],
@@ -592,7 +595,8 @@
                 RoomSettings.MinScoreToWin,
                 RoomSettings.MaxScoreToWin),
             AllowSameKind = SameKind ?? true,
-            AllowEjection = Eject ?? true
+            AllowEjection = Eject ?? true,
+            GravityScale = Gravity ?? RoomSettings.DefaultGravityScale
         }.Normalized();
 
         // Матч с ботом считается локально; сетевой матч идёт напрямую между игроками.
@@ -608,6 +612,7 @@
         {
             null or "bot" => new LocalMatchClient(
                 _kind,
+                settings: _hostSettings,
                 opponentKind: botKind,
                 difficulty: difficulty),
             _ => new P2pMatchClient(Configuration, JS, L)
@@ -1111,6 +1116,13 @@
         if (!settings.AllowEjection)
         {
             lines.Add(L["Катапультирование запрещено: покинуть аппарат нельзя."]);
+        }
+
+        if (System.MathF.Abs(settings.GravityScale - RoomSettings.DefaultGravityScale) >= 0.0001f)
+        {
+            lines.Add(
+                $"{L["Гравитация"]} — {settings.GravityScale * 100f:0}% " +
+                $"({L["обычно"]} 100%).");
         }
 
         return lines;

@@ -50,7 +50,7 @@ public sealed class HostGameSession
         _hostKind = hostKind;
         _guestKind = guestKind;
         Settings = (settings ?? RoomSettings.Default).Normalized();
-        _world = new GameWorld(seed: seed, rules: Settings.ToMatchRules());
+        _world = new GameWorld(Settings.ToBalance(), seed: seed, rules: Settings.ToMatchRules());
     }
 
     /// <summary>Статус матча: <c>waiting</c>, <c>playing</c>, <c>paused</c> или <c>finished</c>.</summary>

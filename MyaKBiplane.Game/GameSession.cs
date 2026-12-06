@@ -47,7 +47,7 @@ public sealed class GameSession
         PlayerKind = playerKind;
         BotKind = opponentKind ?? GameWorld.Opposite(playerKind);
         Settings = (settings ?? RoomSettings.Default).Normalized();
-        _world = new GameWorld(seed: seed, rules: Settings.ToMatchRules());
+        _world = new GameWorld(Settings.ToBalance(), seed: seed, rules: Settings.ToMatchRules());
         _bot = new BotController(seed + 1, _world.Balance, difficulty);
         Reset(playerKind);
     }

@@ -1,4 +1,5 @@
 using System.Numerics;
+using MyaKBiplane.Core.Balance;
 using MyaKBiplane.Core.Simulation;
 
 namespace MyaKBiplane.Tests.Core;
@@ -39,6 +40,21 @@ public sealed class PterodactylChargeTests
         Assert.True(speeds[0] > speeds[1]);
         Assert.True(speeds[1] > speeds[2]);
         Assert.True(speeds[2] > 50f);
+    }
+
+    /// <summary>
+    /// Скорость копья растёт квадратично: половина зарядки даёт меньше
+    /// половины прибавки скорости, поэтому дуга сохраняется.
+    /// </summary>
+    [Fact]
+    public void SpearSpeed_GrowsQuadratically()
+    {
+        var balance = new PterodactylBalance();
+        var linearHalf = (balance.MinSpearSpeed + balance.MaxSpearSpeed) * 0.5f;
+
+        Assert.Equal(balance.MinSpearSpeed, balance.SpearSpeed(0f), 3);
+        Assert.True(balance.SpearSpeed(0.5f) < linearHalf);
+        Assert.Equal(balance.MaxSpearSpeed, balance.SpearSpeed(1f), 3);
     }
 
     /// <summary>

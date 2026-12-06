@@ -911,6 +911,43 @@ public sealed class PterodactylPhysicsTests
         Assert.True(spear.Velocity.Y > startVelocityY);
         Assert.True(spear.Position.Y > startY);
     }
+
+    /// <summary>
+    /// Множитель гравитации комнаты усиливает падение копья.
+    /// </summary>
+    [Fact]
+    public void Spear_GravityScale_IncreasesFall()
+    {
+        var balance = new GameBalance { GravityScale = 2f };
+        var world = new GameWorld(balance, seed: 14);
+        world.Reset(PlaneKind.Pterodactyl);
+        var player = TestSetup.ReadyPlane(world, 0);
+        TestSetup.ReadyPlane(world, 1);
+        player.Position = new Vector2(400f, 300f);
+        player.Velocity = Vector2.Zero;
+
+        var aim = new PlayerInput { AimX = 1300f, AimY = 300f, Fire = true };
+
+        for (var i = 0; i < 72; i++)
+        {
+            world.Step(aim, default, 1f / 60f);
+        }
+
+        world.Step(
+            new PlayerInput { AimX = 1300f, AimY = 300f, Fire = false },
+            default,
+            1f / 60f);
+
+        var spear = Assert.Single(world.Projectiles, projectile => projectile.Kind == ProjectileKind.Spear);
+        var startVelocityY = spear.Velocity.Y;
+
+        world.Step(default, default, 0.1f);
+
+        Assert.Equal(
+            startVelocityY + (balance.EffectiveSpearGravity * 0.1f),
+            spear.Velocity.Y,
+            2);
+    }
 }
 
 /// <summary>

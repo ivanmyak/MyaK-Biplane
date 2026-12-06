@@ -23,6 +23,7 @@ public sealed class RoomSettingsTests
         Assert.Equal(GameBalance.ScoreToWin, settings.ScoreToWin);
         Assert.True(settings.AllowSameKind);
         Assert.True(settings.AllowEjection);
+        Assert.Equal(RoomSettings.DefaultGravityScale, settings.GravityScale);
     }
 
     /// <summary>
@@ -37,6 +38,49 @@ public sealed class RoomSettingsTests
         var settings = new RoomSettings { ScoreToWin = requested }.Normalized();
 
         Assert.Equal(expected, settings.ScoreToWin);
+    }
+
+    /// <summary>
+    /// Недопустимый множитель гравитации приводится к границам.
+    /// </summary>
+    [Theory]
+    [InlineData(0.05f, RoomSettings.MinGravityScale)]
+    [InlineData(0.5f, 0.5f)]
+    [InlineData(5f, RoomSettings.MaxGravityScale)]
+    public void Normalized_ClampsGravityScale(float requested, float expected)
+    {
+        var settings = new RoomSettings { GravityScale = requested }.Normalized();
+
+        Assert.Equal(expected, settings.GravityScale);
+    }
+
+    /// <summary>
+    /// Нечисловой множитель гравитации сбрасывается к стандартному.
+    /// </summary>
+    [Fact]
+    public void Normalized_ResetsNonFiniteGravityScale()
+    {
+        var settings = new RoomSettings { GravityScale = float.NaN }.Normalized();
+
+        Assert.Equal(RoomSettings.DefaultGravityScale, settings.GravityScale);
+    }
+
+    /// <summary>
+    /// Множитель гравитации одинаково влияет на аппараты, лётчика и копьё.
+    /// </summary>
+    [Fact]
+    public void ToBalance_AppliesGravityScale()
+    {
+        var balance = new RoomSettings { GravityScale = 0.5f }.ToBalance();
+
+        Assert.Equal(0.5f, balance.GravityScale);
+        Assert.Equal(GameBalance.Default.Biplane.Gravity * 0.5f, balance.EffectiveBiplaneGravity, 3);
+        Assert.Equal(GameBalance.PilotGravity * 0.5f, balance.EffectivePilotGravity, 3);
+        Assert.Equal(GameBalance.AbandonedGravity * 0.5f, balance.EffectiveAbandonedGravity, 3);
+        Assert.Equal(
+            GameBalance.Default.Pterodactyl.SpearGravity * 0.5f,
+            balance.EffectiveSpearGravity,
+            3);
     }
 
     /// <summary>
@@ -123,7 +167,8 @@ public sealed class RoomSettingsTests
         {
             ScoreToWin = 4,
             AllowSameKind = false,
-            AllowEjection = false
+            AllowEjection = false,
+            GravityScale = 0.5f
         };
         var session = new HostGameSession(
             PlaneKind.Biplane,
@@ -133,6 +178,7 @@ public sealed class RoomSettingsTests
 
         Assert.Equal(4, session.Settings.ScoreToWin);
         Assert.False(session.Settings.AllowEjection);
+        Assert.Equal(0.5f, session.Settings.GravityScale);
 
         session.Start();
         var hostInfo = session.BuildInfo("ABC123", 0);
@@ -141,6 +187,7 @@ public sealed class RoomSettingsTests
         Assert.Equal(4, hostInfo.Settings.ScoreToWin);
         Assert.False(hostInfo.Settings.AllowSameKind);
         Assert.False(guestInfo.Settings.AllowEjection);
+        Assert.Equal(0.5f, guestInfo.Settings.GravityScale);
     }
 
     /// <summary>

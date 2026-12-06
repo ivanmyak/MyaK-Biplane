@@ -375,13 +375,10 @@ public sealed class BotController
         var distance = Vector2.Distance(bot.Position, targetPosition);
         // Бот отпускает копьё примерно на 85% зарядки — по этой скорости
         // считаем и упреждение, и поправку на параболическое падение.
-        var spearSpeed = GameMath.Lerp(
-            _balance.Pterodactyl.MinSpearSpeed,
-            _balance.Pterodactyl.MaxSpearSpeed,
-            0.85f);
+        var spearSpeed = _balance.Pterodactyl.SpearSpeed(0.85f);
         var leadTime = GameMath.Clamp(distance / spearSpeed, 0.15f, 1.1f);
         var predicted = targetPosition + (targetVelocity * leadTime);
-        predicted.Y -= 0.5f * _balance.Pterodactyl.SpearGravity * leadTime * leadTime;
+        predicted.Y -= 0.5f * _balance.EffectiveSpearGravity * leadTime * leadTime;
         var aimJitter = ((float)_random.NextDouble() - 0.5f) * AimJitter * 1.3f;
         var aim = predicted + (new Vector2(MathF.Cos(aimJitter), MathF.Sin(aimJitter)) * distance * 0.08f);
 

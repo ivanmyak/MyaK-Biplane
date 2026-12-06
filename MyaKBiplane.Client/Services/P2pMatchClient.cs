@@ -735,7 +735,8 @@ public sealed class P2pMatchClient : IManualMatchClient
     private static bool SameSettings(RoomSettings left, RoomSettings right) =>
         left.ScoreToWin == right.ScoreToWin
         && left.AllowSameKind == right.AllowSameKind
-        && left.AllowEjection == right.AllowEjection;
+        && left.AllowEjection == right.AllowEjection
+        && MathF.Abs(left.GravityScale - right.GravityScale) < 0.0001f;
 
     private static double NowMilliseconds() =>
         DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();

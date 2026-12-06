@@ -1,3 +1,5 @@
+using MyaKBiplane.Core.Math;
+
 namespace MyaKBiplane.Core.Balance;
 
 /// <summary>
@@ -153,6 +155,24 @@ public sealed class GameBalance
 
     /// <summary>Баланс по умолчанию для прототипа.</summary>
     public static GameBalance Default { get; } = new();
+
+    /// <summary>
+    /// Множитель гравитации из правил комнаты. Единица — стандартная физика,
+    /// меньше — плавное падение, больше — тяжёлая гравитация.
+    /// </summary>
+    public float GravityScale { get; init; } = 1f;
+
+    /// <summary>Гравитация биплана с учётом множителя комнаты.</summary>
+    public float EffectiveBiplaneGravity => Biplane.Gravity * GravityScale;
+
+    /// <summary>Гравитация лётчика с учётом множителя комнаты.</summary>
+    public float EffectivePilotGravity => PilotGravity * GravityScale;
+
+    /// <summary>Гравитация брошенного аппарата с учётом множителя комнаты.</summary>
+    public float EffectiveAbandonedGravity => AbandonedGravity * GravityScale;
+
+    /// <summary>Гравитация копья птеро с учётом множителя комнаты.</summary>
+    public float EffectiveSpearGravity => Pterodactyl.SpearGravity * GravityScale;
 }
 
 /// <summary>
@@ -272,13 +292,23 @@ public sealed class PterodactylBalance
     public float MinSpearSpeed { get; init; } = 550f;
 
     /// <summary>Максимальная скорость копья.</summary>
-    public float MaxSpearSpeed { get; init; } = 1200f;
+    public float MaxSpearSpeed { get; init; } = 800f;
+
+    /// <summary>
+    /// Возвращает скорость копья при заданной зарядке. Скорость растёт
+    /// квадратично: частично заряженный бросок сохраняет заметную дугу,
+    /// а полная зарядка даёт максимальную скорость.
+    /// </summary>
+    /// <param name="charge">Зарядка от 0 до 1.</param>
+    /// <returns>Скорость копья.</returns>
+    public float SpearSpeed(float charge) =>
+        GameMath.Lerp(MinSpearSpeed, MaxSpearSpeed, charge * charge);
 
     /// <summary>
     /// Гравитация, действующая на брошенное копьё. Копьё летит по параболе,
     /// поэтому бросок требует поправки на падение.
     /// </summary>
-    public float SpearGravity { get; init; } = 260f;
+    public float SpearGravity { get; init; } = 520f;
 
     /// <summary>Время жизни копья в секундах.</summary>
     public float SpearLifetime { get; init; } = 2.2f;

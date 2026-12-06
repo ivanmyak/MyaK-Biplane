@@ -778,4 +778,10 @@
   <data name="Отдельный руль и кнопка газа, как раньше." xml:space="preserve">
     <value>Separate steering and a throttle button, as before.</value>
   </data>
+  <data name="Гравитация" xml:space="preserve">
+    <value>Gravity</value>
+  </data>
+  <data name="100% — стандартная физика. Меньше — плавнее падение, больше — тяжелее." xml:space="preserve">
+    <value>100% is standard physics. Lower means a slower fall, higher means heavier gravity.</value>
+  </data>
 </root>

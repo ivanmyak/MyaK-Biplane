@@ -194,6 +194,18 @@
                 <button class="button button-ghost" disabled>@L["Кастомизация бота"] · @L["Скоро"]</button>
             </div>
 
+            <label class="check-row">
+                <input type="checkbox" @bind="_botCustomSettings" />
+                <span>@L["Свои настройки"]</span>
+            </label>
+
+            @if (_botCustomSettings)
+            {
+                <div class="settings-panel">
+                    @GravityField("gravity-bot")
+                </div>
+            }
+
             <div class="menu-actions">
                 <button class="button button-primary" @onclick="StartBot">
                     @L["Начать бой с ботом"]
@@ -240,6 +252,8 @@
                            min="@RoomSettings.MinScoreToWin"
                            max="@RoomSettings.MaxScoreToWin"
                            @bind="_scoreToWin" />
+
+                    @GravityField("gravity-host")
 
                     <label class="check-row">
                         <input type="checkbox" @bind="_allowSameKind" />
@@ -339,7 +353,9 @@
     private string _nicknameInput = string.Empty;
     private string? _nicknameError;
     private bool _customSettings;
+    private bool _botCustomSettings;
     private int _scoreToWin = RoomSettings.DefaultScoreToWin;
+    private int _gravityPercent = 100;
     private bool _allowSameKind = true;
     private bool _allowEjection = true;
 
@@ -637,9 +653,14 @@
             return;
         }
 
+        var settings = _botCustomSettings
+            ? new RoomSettings { GravityScale = GravityScale }
+            : RoomSettings.Default;
+
         Navigation.NavigateTo(
             $"{Navigation.BaseUri}play?mode=bot&kind={KindName(_kind)}" +
-            $"&botKind={KindName(_botKind)}&difficulty={_difficulty}&nick={NickQuery}");
+            $"&botKind={KindName(_botKind)}&difficulty={_difficulty}&nick={NickQuery}" +
+            $"&gravity={FormatGravity(settings.GravityScale)}");
     }
 
     private void StartHost()
@@ -656,6 +677,7 @@
                     _scoreToWin,
                     RoomSettings.MinScoreToWin,
                     RoomSettings.MaxScoreToWin),
+                GravityScale = GravityScale,
                 AllowSameKind = _allowSameKind,
                 AllowEjection = _allowEjection
             }
@@ -665,6 +687,7 @@
             $"{Navigation.BaseUri}play?mode=host&kind={KindName(_kind)}" +
             $"&nick={NickQuery}" +
             $"&limit={settings.ScoreToWin}" +
+            $"&gravity={FormatGravity(settings.GravityScale)}" +
             $"&sameKind={(settings.AllowSameKind ? "true" : "false")}" +
             $"&eject={(settings.AllowEjection ? "true" : "false")}");
     }
@@ -689,6 +712,33 @@
         Navigation.NavigateTo(
             $"{Navigation.BaseUri}play?mode=join&kind={KindName(_kind)}&nick={NickQuery}");
     }
+
+    private static int GravityMinPercent => (int)(RoomSettings.MinGravityScale * 100f);
+
+    private static int GravityMaxPercent => (int)(RoomSettings.MaxGravityScale * 100f);
+
+    private float GravityScale => System.Math.Clamp(
+        _gravityPercent / 100f,
+        RoomSettings.MinGravityScale,
+        RoomSettings.MaxGravityScale);
+
+    private static string FormatGravity(float value) =>
+        value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private RenderFragment GravityField(string id) =>
+        @<text>
+            <label class="field-label" for="@id">@L["Гравитация"]</label>
+            <input id="@id"
+                   type="number"
+                   class="text-input score-input"
+                   min="@GravityMinPercent"
+                   max="@GravityMaxPercent"
+                   step="5"
+                   @bind="_gravityPercent" />
+            <p class="step-hint">
+                @L["100% — стандартная физика. Меньше — плавнее падение, больше — тяжелее."]
+            </p>
+        </text>;
 
     private RenderFragment AircraftPicker() =>
         @<div class="aircraft-grid">
