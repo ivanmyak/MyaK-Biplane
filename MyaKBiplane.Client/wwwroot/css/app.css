@@ -21,6 +21,10 @@
     --red-soft: rgba(248, 113, 113, 0.12);
     --red-soft-strong: rgba(248, 113, 113, 0.2);
     --red-border: rgba(248, 113, 113, 0.45);
+    --title-blue: #38bdf8;
+    --title-yellow: #fbbf24;
+    --title-green: #34d399;
+    --title-red: #f87171;
     --surface: rgba(15, 23, 42, 0.45);
     --surface-strong: rgba(2, 6, 23, 0.6);
     --surface-hover: rgba(148, 163, 184, 0.12);
@@ -71,6 +75,10 @@ html[data-theme="light"] {
     --red-soft: rgba(217, 48, 47, 0.1);
     --red-soft-strong: rgba(217, 48, 47, 0.18);
     --red-border: rgba(217, 48, 47, 0.4);
+    --title-blue: #0f86c9;
+    --title-yellow: #ca8a04;
+    --title-green: #15803d;
+    --title-red: #d9302f;
     --surface: rgba(255, 255, 255, 0.72);
     --surface-strong: rgba(255, 255, 255, 0.9);
     --surface-hover: rgba(11, 60, 85, 0.08);
@@ -183,6 +191,7 @@ kbd {
     align-items: center;
     justify-content: flex-end;
     gap: 0.5rem;
+    margin-left: auto;
 }
 
 .telegram-chip {
@@ -414,6 +423,22 @@ h1 {
     font-size: clamp(2.25rem, 6vw, 4.5rem);
     line-height: 0.95;
     letter-spacing: -0.04em;
+}
+
+.title-letter--blue {
+    color: var(--title-blue);
+}
+
+.title-letter--yellow {
+    color: var(--title-yellow);
+}
+
+.title-letter--green {
+    color: var(--title-green);
+}
+
+.title-letter--red {
+    color: var(--title-red);
 }
 
 /* FocusOnNavigate ставит фокус на заголовок для скринридеров:

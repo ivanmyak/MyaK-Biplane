@@ -10,7 +10,6 @@
 <main class="menu-shell">
     <section class="menu-card">
         <div class="menu-head">
-            <p class="eyebrow">@L["Прототип 2D-воздушного боя"]</p>
             <div class="menu-head-actions">
                 @if (!string.IsNullOrWhiteSpace(_telegramName))
                 {
@@ -95,9 +94,11 @@
                 </button>
             </div>
         </div>
-        <h1>@GameInfo.Title</h1>
+        <h1 class="game-title" aria-label="@GameInfo.Title">
+            <span class="title-letter title-letter--blue">M</span><span class="title-letter title-letter--yellow">y</span><span class="title-letter title-letter--green">a</span><span class="title-letter title-letter--red">K</span><span class="title-space">&nbsp;</span><span class="title-letter title-letter--blue">B</span><span class="title-letter title-letter--yellow">i</span><span class="title-letter title-letter--green">p</span><span class="title-letter title-letter--red">l</span><span class="title-letter title-letter--blue">a</span><span class="title-letter title-letter--yellow">n</span><span class="title-letter title-letter--green">e</span>
+        </h1>
         <p class="subtitle">
-            @L["Матч до 10 уничтожений. В центре карты — башня-маяк: аппараты появляются по разные её стороны, а лётчик может катапультироваться и добраться до башни за новым аппаратом."]
+            @L["Вдохновлённый старым проектом с кнопочных телефонов BT-Biplane и литературным произведением «Release that Witch» («Освободите эту ведьму»)."]
         </p>
 
         @if (_view == "main")
