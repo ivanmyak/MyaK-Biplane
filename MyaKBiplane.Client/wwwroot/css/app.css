@@ -326,6 +326,22 @@ body[data-theme-playing="true"] .replay-pause {
     display: inline-flex;
 }
 
+/* Флаги языков рисуем SVG: Windows не показывает эмодзи-флаги. */
+.flag-icon {
+    width: 1.25rem;
+    height: auto;
+    flex-shrink: 0;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(2, 6, 23, 0.18);
+}
+
+/* Кнопки задают размер всем svg, флагу нужен свой — как у viewBox 24×16. */
+.language-button .flag-icon,
+.language-option .flag-icon {
+    width: 1.25rem;
+    height: 0.84rem;
+}
+
 .language-button {
     width: auto;
     gap: 0.35rem;

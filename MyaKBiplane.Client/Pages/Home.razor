@@ -23,7 +23,7 @@
                             aria-expanded="@_languageMenuOpen"
                             @onclick="ToggleLanguageMenu">
                         <span>@Language.Code.ToUpperInvariant()</span>
-                        <span aria-hidden="true">@CurrentLanguageFlag</span>
+                        <FlagIcon Code="@Language.Code" />
                     </button>
 
                     @if (_languageMenuOpen)
@@ -36,7 +36,7 @@
                                         disabled="@(!language.Enabled)"
                                         role="menuitem"
                                         @onclick="() => SelectLanguage(language)">
-                                    <span aria-hidden="true">@language.Flag</span>
+                                    <FlagIcon Code="@language.Code" />
                                     <span>@language.Name</span>
                                 </button>
                             }
@@ -329,13 +329,13 @@
         "menu-bot", "menu-online", "menu-help", "menu-about", "menu-settings"
     ];
 
-    private sealed record LanguageOption(string Code, string Flag, string Name, bool Enabled);
+    private sealed record LanguageOption(string Code, string Name, bool Enabled);
 
     private static readonly LanguageOption[] Languages =
     [
-        new("ru", "🇷🇺", "русский", true),
-        new("en", "🇺🇸", "english", true),
-        new("de", "🇩🇪", "deutsch", false)
+        new("ru", "русский", true),
+        new("en", "english", true),
+        new("de", "deutsch", false)
     ];
 
     private bool _languageMenuOpen;
@@ -379,9 +379,6 @@
     private string SoundLabel => _soundEnabled
         ? L["Звук включён"]
         : L["Звук выключен"];
-
-    private string CurrentLanguageFlag =>
-        Languages.FirstOrDefault(language => language.Code == Language.Code)?.Flag ?? "🇷🇺";
 
     private bool CanJoin => _joinCode.Trim().StartsWith("MYAK1:", StringComparison.Ordinal);
 

@@ -1,0 +1,44 @@
+@* Флаги рисуем SVG: Windows не показывает эмодзи-флаги и заменяет их буквами. *@
+<svg class="flag-icon" viewBox="0 0 24 16" aria-hidden="true" focusable="false">
+    @switch (Code)
+    {
+        case "en":
+            <rect width="24" height="16" fill="#ffffff" />
+            <g fill="#b22234">
+                <rect width="24" height="1.23" y="0" />
+                <rect width="24" height="1.23" y="2.46" />
+                <rect width="24" height="1.23" y="4.92" />
+                <rect width="24" height="1.23" y="7.38" />
+                <rect width="24" height="1.23" y="9.84" />
+                <rect width="24" height="1.23" y="12.3" />
+                <rect width="24" height="1.23" y="14.76" />
+            </g>
+            <rect width="10" height="8.62" fill="#3c3b6e" />
+            <g fill="#ffffff">
+                <circle cx="2" cy="2" r="0.45" />
+                <circle cx="5" cy="2" r="0.45" />
+                <circle cx="8" cy="2" r="0.45" />
+                <circle cx="3.5" cy="4.3" r="0.45" />
+                <circle cx="6.5" cy="4.3" r="0.45" />
+                <circle cx="2" cy="6.6" r="0.45" />
+                <circle cx="5" cy="6.6" r="0.45" />
+                <circle cx="8" cy="6.6" r="0.45" />
+            </g>
+            break;
+        case "de":
+            <rect width="24" height="5.34" fill="#000000" />
+            <rect y="5.34" width="24" height="5.33" fill="#dd0000" />
+            <rect y="10.67" width="24" height="5.33" fill="#ffce00" />
+            break;
+        default:
+            <rect width="24" height="5.34" fill="#ffffff" />
+            <rect y="5.34" width="24" height="5.33" fill="#0039a6" />
+            <rect y="10.67" width="24" height="5.33" fill="#d52b1e" />
+            break;
+    }
+</svg>
+
+@code {
+    [Parameter]
+    public string Code { get; set; } = "ru";
+}
