@@ -1,19 +1,28 @@
 ﻿@using MyaKBiplane.Client.Services
 @inject LanguageService Language
 
-<Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFound)">
-    <Found Context="routeData">
-        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)"/>
-        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
-    </Found>
-</Router>
+@if (_ready)
+{
+    <Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+        <Found Context="routeData">
+            <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)"/>
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+    </Router>
+}
 
 @code {
+    private bool _ready;
+
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
         Language.LanguageChanged += OnLanguageChanged;
         await Language.InitializeAsync();
+
+        // Страницы строятся только после выбора языка: иначе первая отрисовка
+        // успевает взять язык по умолчанию и остаётся на нём до взаимодействия.
+        _ready = true;
     }
 
     private void OnLanguageChanged() => _ = InvokeAsync(StateHasChanged);
