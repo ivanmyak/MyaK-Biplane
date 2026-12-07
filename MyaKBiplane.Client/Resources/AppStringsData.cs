@@ -249,5 +249,12 @@ internal static class AppStringsData
             ["Отдельный руль и кнопка газа, как раньше."] = "Separate steering and a throttle button, as before.",
             ["Гравитация"] = "Gravity",
             ["100% — стандартная физика. Меньше — плавнее падение, больше — тяжелее."] = "100% is standard physics. Lower means a slower fall, higher means heavier gravity.",
+            ["Экранные кнопки"] = "On-screen buttons",
+            ["Размер кнопок"] = "Button size",
+            ["Размер стиков"] = "Stick size",
+            ["Сдвиг кнопок по горизонтали"] = "Horizontal button offset",
+            ["Сдвиг кнопок по вертикали"] = "Vertical button offset",
+            ["Настройка действует на сенсорное управление в бою. Сдвиг задаётся в процентах от меньшей стороны экрана."] = "Applies to touch controls in battle. Offsets are measured as a percentage of the smaller screen side.",
+            ["Сбросить"] = "Reset",
         };
 }

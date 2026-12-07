@@ -1118,6 +1118,10 @@ html.has-gamepad .help-touch {
     font-weight: 600;
 }
 
+.settings-layout-reset {
+    margin-top: 0.85rem;
+}
+
 .radio-row {
     display: flex;
     align-items: flex-start;
@@ -1570,7 +1574,7 @@ html.telegram-webapp .menu-shell {
     box-shadow: inset 0 0 1.2rem rgba(0, 0, 0, 0.3);
     opacity: 0;
     pointer-events: none;
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%) scale(var(--touch-stick-scale, 1));
     transition: opacity 120ms ease;
     backdrop-filter: blur(4px);
 }
@@ -1634,6 +1638,9 @@ html.telegram-webapp .menu-shell {
     width: calc(var(--touch-size) * 2.8);
     height: calc(var(--touch-size) * 5);
     pointer-events: none;
+    transform: translate(var(--touch-buttons-x, 0px), var(--touch-buttons-y, 0px))
+        scale(var(--touch-button-scale, 1));
+    transform-origin: top right;
 }
 
 .touch-button {

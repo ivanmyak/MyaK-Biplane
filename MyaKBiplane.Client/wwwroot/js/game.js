@@ -30,6 +30,72 @@
         return Math.min(max, Math.max(min, value));
     }
 
+    // Раскладка сенсорного управления: размер кнопок и стиков, сдвиг кнопок.
+    const touchLayoutKey = "myakTouchLayout";
+    const touchLayoutDefaults = Object.freeze({
+        buttonScale: 1,
+        stickScale: 1,
+        offsetX: 0,
+        offsetY: 0
+    });
+
+    function clampNumber(value, min, max, fallback) {
+        const number = Number(value);
+        return Number.isFinite(number) ? clamp(number, min, max) : fallback;
+    }
+
+    function sanitizeTouchLayout(value) {
+        const source = value && typeof value === "object" ? value : {};
+
+        return {
+            buttonScale: clampNumber(source.buttonScale, 0.7, 1.6, 1),
+            stickScale: clampNumber(source.stickScale, 0.7, 1.6, 1),
+            offsetX: clampNumber(source.offsetX, -25, 25, 0),
+            offsetY: clampNumber(source.offsetY, -25, 25, 0)
+        };
+    }
+
+    function readTouchLayout() {
+        try {
+            const raw = localStorage.getItem(touchLayoutKey);
+            return raw
+                ? sanitizeTouchLayout(JSON.parse(raw))
+                : { ...touchLayoutDefaults };
+        } catch (error) {
+            return { ...touchLayoutDefaults };
+        }
+    }
+
+    function saveTouchLayout(value) {
+        const layout = sanitizeTouchLayout(value);
+
+        try {
+            localStorage.setItem(touchLayoutKey, JSON.stringify(layout));
+        } catch (error) {
+            // Без хранилища настройка действует только до перезагрузки.
+        }
+
+        return layout;
+    }
+
+    function applyTouchLayout(container, layout) {
+        if (!container) {
+            return;
+        }
+
+        const value = sanitizeTouchLayout(layout);
+        container.style.setProperty("--touch-button-scale", value.buttonScale);
+        container.style.setProperty("--touch-stick-scale", value.stickScale);
+        container.style.setProperty("--touch-buttons-x", `${value.offsetX}vmin`);
+        container.style.setProperty("--touch-buttons-y", `${value.offsetY}vmin`);
+    }
+
+    window.myakTouchLayout = {
+        read: readTouchLayout,
+        save: saveTouchLayout,
+        defaults: touchLayoutDefaults
+    };
+
     // Приводит угол к диапазону -π..π, чтобы поворот выбирал короткую сторону.
     function normalizeAngle(angle) {
         const twoPi = Math.PI * 2;
@@ -1331,6 +1397,7 @@
         }
 
         container.dataset.biplaneControl = game.biplaneControl || "modern";
+        applyTouchLayout(container, readTouchLayout());
 
         const cleanups = [];
         const zone = container.querySelector("[data-touch-zone='move']");

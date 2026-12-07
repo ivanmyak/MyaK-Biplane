@@ -781,4 +781,25 @@
   <data name="100% — стандартная физика. Меньше — плавнее падение, больше — тяжелее." xml:space="preserve">
     <value>100% is standard physics. Lower means a slower fall, higher means heavier gravity.</value>
   </data>
+  <data name="Экранные кнопки" xml:space="preserve">
+    <value>On-screen buttons</value>
+  </data>
+  <data name="Размер кнопок" xml:space="preserve">
+    <value>Button size</value>
+  </data>
+  <data name="Размер стиков" xml:space="preserve">
+    <value>Stick size</value>
+  </data>
+  <data name="Сдвиг кнопок по горизонтали" xml:space="preserve">
+    <value>Horizontal button offset</value>
+  </data>
+  <data name="Сдвиг кнопок по вертикали" xml:space="preserve">
+    <value>Vertical button offset</value>
+  </data>
+  <data name="Настройка действует на сенсорное управление в бою. Сдвиг задаётся в процентах от меньшей стороны экрана." xml:space="preserve">
+    <value>Applies to touch controls in battle. Offsets are measured as a percentage of the smaller screen side.</value>
+  </data>
+  <data name="Сбросить" xml:space="preserve">
+    <value>Reset</value>
+  </data>
 </root>

@@ -59,6 +59,88 @@
             </label>
         </div>
 
+        <div class="settings-choice">
+            <p class="settings-choice-title">@L["Экранные кнопки"]</p>
+
+            <div class="volume-row">
+                <div class="volume-main">
+                    <div class="volume-label-row">
+                        <label class="volume-label" for="touch-button-size">@L["Размер кнопок"]</label>
+                        <span class="volume-value">@_buttonScalePercent%</span>
+                    </div>
+                    <input id="touch-button-size"
+                           class="volume-slider"
+                           type="range"
+                           min="70"
+                           max="160"
+                           step="5"
+                           value="@_buttonScalePercent"
+                           @oninput="OnButtonScaleInput" />
+                </div>
+            </div>
+
+            <div class="volume-row">
+                <div class="volume-main">
+                    <div class="volume-label-row">
+                        <label class="volume-label" for="touch-stick-size">@L["Размер стиков"]</label>
+                        <span class="volume-value">@_stickScalePercent%</span>
+                    </div>
+                    <input id="touch-stick-size"
+                           class="volume-slider"
+                           type="range"
+                           min="70"
+                           max="160"
+                           step="5"
+                           value="@_stickScalePercent"
+                           @oninput="OnStickScaleInput" />
+                </div>
+            </div>
+
+            <div class="volume-row">
+                <div class="volume-main">
+                    <div class="volume-label-row">
+                        <label class="volume-label" for="touch-offset-x">@L["Сдвиг кнопок по горизонтали"]</label>
+                        <span class="volume-value">@_offsetX%</span>
+                    </div>
+                    <input id="touch-offset-x"
+                           class="volume-slider"
+                           type="range"
+                           min="-25"
+                           max="25"
+                           step="1"
+                           value="@_offsetX"
+                           @oninput="OnOffsetXInput" />
+                </div>
+            </div>
+
+            <div class="volume-row">
+                <div class="volume-main">
+                    <div class="volume-label-row">
+                        <label class="volume-label" for="touch-offset-y">@L["Сдвиг кнопок по вертикали"]</label>
+                        <span class="volume-value">@_offsetY%</span>
+                    </div>
+                    <input id="touch-offset-y"
+                           class="volume-slider"
+                           type="range"
+                           min="-25"
+                           max="25"
+                           step="1"
+                           value="@_offsetY"
+                           @oninput="OnOffsetYInput" />
+                </div>
+            </div>
+
+            <p class="step-hint">
+                @L["Настройка действует на сенсорное управление в бою. Сдвиг задаётся в процентах от меньшей стороны экрана."]
+            </p>
+
+            <button type="button"
+                    class="button button-ghost button-small settings-layout-reset"
+                    @onclick="ResetTouchLayoutAsync">
+                @L["Сбросить"]
+            </button>
+        </div>
+
         <label class="check-row settings-row">
             <input type="checkbox" checked="@_showDevInfo" @onchange="OnDevInfoChanged" />
             <span>@L["Показывать dev-информацию"]</span>
@@ -188,8 +270,18 @@
 
     private sealed record VolumeState(double Music, double Effects, bool MusicMuted, bool EffectsMuted);
 
+    private sealed record TouchLayoutState(
+        double ButtonScale,
+        double StickScale,
+        double OffsetX,
+        double OffsetY);
+
     private bool _showDevInfo;
     private string _biplaneControl = "modern";
+    private int _buttonScalePercent = 100;
+    private int _stickScalePercent = 100;
+    private int _offsetX;
+    private int _offsetY;
     private bool _soundOpen;
     private int _musicPercent = 100;
     private int _effectsPercent = 100;
@@ -239,6 +331,25 @@
         catch (JSException)
         {
             // Без хранилища остаётся современное управление по умолчанию.
+        }
+
+        try
+        {
+            var layout = await JS.InvokeAsync<TouchLayoutState>("myakTouchLayout.read");
+
+            if (layout is not null)
+            {
+                _buttonScalePercent = ToScalePercent(layout.ButtonScale);
+                _stickScalePercent = ToScalePercent(layout.StickScale);
+                _offsetX = ToOffset(layout.OffsetX);
+                _offsetY = ToOffset(layout.OffsetY);
+            }
+
+            StateHasChanged();
+        }
+        catch (JSException)
+        {
+            // Без модуля раскладки остаются значения по умолчанию.
         }
 
         try
@@ -377,6 +488,89 @@
         {
             // Настройка просто не сохранится между сессиями.
         }
+    }
+
+    private async Task OnButtonScaleInput(ChangeEventArgs args)
+    {
+        if (TryReadInt(args, 70, 160, out var percent))
+        {
+            _buttonScalePercent = percent;
+        }
+
+        await SaveTouchLayoutAsync();
+    }
+
+    private async Task OnStickScaleInput(ChangeEventArgs args)
+    {
+        if (TryReadInt(args, 70, 160, out var percent))
+        {
+            _stickScalePercent = percent;
+        }
+
+        await SaveTouchLayoutAsync();
+    }
+
+    private async Task OnOffsetXInput(ChangeEventArgs args)
+    {
+        if (TryReadInt(args, -25, 25, out var offset))
+        {
+            _offsetX = offset;
+        }
+
+        await SaveTouchLayoutAsync();
+    }
+
+    private async Task OnOffsetYInput(ChangeEventArgs args)
+    {
+        if (TryReadInt(args, -25, 25, out var offset))
+        {
+            _offsetY = offset;
+        }
+
+        await SaveTouchLayoutAsync();
+    }
+
+    private async Task ResetTouchLayoutAsync()
+    {
+        _buttonScalePercent = 100;
+        _stickScalePercent = 100;
+        _offsetX = 0;
+        _offsetY = 0;
+        await SaveTouchLayoutAsync();
+    }
+
+    private async Task SaveTouchLayoutAsync()
+    {
+        var layout = new TouchLayoutState(
+            _buttonScalePercent / 100d,
+            _stickScalePercent / 100d,
+            _offsetX,
+            _offsetY);
+
+        try
+        {
+            await JS.InvokeVoidAsync("myakTouchLayout.save", layout);
+        }
+        catch (JSException)
+        {
+            // Настройка просто не сохранится между сессиями.
+        }
+    }
+
+    private static int ToScalePercent(double value) =>
+        (int)Math.Round(Math.Clamp(value, 0.7d, 1.6d) * 100d);
+
+    private static int ToOffset(double value) =>
+        (int)Math.Round(Math.Clamp(value, -25d, 25d));
+
+    private static bool TryReadInt(ChangeEventArgs args, int min, int max, out int value)
+    {
+        value = 0;
+
+        return args.Value is string raw
+            && int.TryParse(raw, out value)
+            && value >= min
+            && value <= max;
     }
 
     private void BackToMenu() => Navigation.NavigateTo(Navigation.BaseUri);
