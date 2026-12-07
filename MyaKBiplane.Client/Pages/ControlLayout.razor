@@ -1,0 +1,147 @@
+@page "/settings/controls"
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+@inject IConfiguration Configuration
+@inject AppLocalizer L
+
+<PageTitle>@L["Раскладка управления"] · @GameInfo.Title</PageTitle>
+
+<main class="menu-shell">
+    <section class="menu-card layout-card">
+        <div class="menu-head">
+            <p class="eyebrow">@L["Настройки"]</p>
+        </div>
+        <h1>@L["Раскладка управления"]</h1>
+        <p class="subtitle">
+            @L["Выберите режим, нажмите на элемент и двигайте его. «Изменить» включает изменение размера, «Применить» сохраняет раскладку."]
+        </p>
+
+        <div class="layout-preset-tabs">
+            <button type="button"
+                    class="layout-preset-tab @(_preset == "biplane-modern" ? "is-active" : string.Empty)"
+                    @onclick='() => SelectPreset("biplane-modern")'>
+                @L["Биплан · современный"]
+            </button>
+            <button type="button"
+                    class="layout-preset-tab @(_preset == "biplane-classic" ? "is-active" : string.Empty)"
+                    @onclick='() => SelectPreset("biplane-classic")'>
+                @L["Биплан · классика"]
+            </button>
+            <button type="button"
+                    class="layout-preset-tab @(_preset == "pterodactyl" ? "is-active" : string.Empty)"
+                    @onclick='() => SelectPreset("pterodactyl")'>
+                @L["Птеродактиль"]
+            </button>
+        </div>
+
+        <div id="layoutStage"
+             @key="_preset"
+             class="layout-stage"
+             data-label-edit="@L["Изменить"]"
+             data-label-done="@L["Готово"]"
+             data-label-apply="@L["Применить"]">
+            <div class="layout-scene" aria-hidden="true"></div>
+            <svg class="layout-scene-plane" viewBox="0 0 200 100" aria-hidden="true">
+                <g fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M30 55h135" />
+                    <path d="M58 40h82M58 70h82" />
+                    <path d="M70 40v30M125 40v30" />
+                    <path d="M165 55l14-10v20l-14-10Z" />
+                </g>
+            </svg>
+            <TouchControls Kind="PresetKind"
+                           BiplaneControl="@PresetControl"
+                           Active="true"
+                           Editor="true" />
+            <div class="layout-editor-ui"></div>
+        </div>
+
+        <div class="layout-actions">
+            <button type="button" class="button button-ghost" @onclick="ResetLayoutAsync">
+                @L["Сбросить раскладку"]
+            </button>
+            <button type="button" class="button button-primary" @onclick="BackToSettings">
+                @L["Готово"]
+            </button>
+        </div>
+
+        <p class="step-hint">
+            @L["Раскладка сохраняется отдельно для каждого аппарата и режима управления."]
+        </p>
+
+        <p class="version-badge">MyaK Biplane · v@(Version)</p>
+    </section>
+</main>
+
+@code {
+    private const string StageId = "layoutStage";
+
+    private string _preset = "biplane-modern";
+    private bool _needsInit = true;
+
+    private PlaneKind PresetKind => _preset == "pterodactyl"
+        ? PlaneKind.Pterodactyl
+        : PlaneKind.Biplane;
+
+    private string PresetControl => _preset == "biplane-classic" ? "classic" : "modern";
+
+    private string Version => Configuration["App:Version"] ?? "0.0.0";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_needsInit)
+        {
+            return;
+        }
+
+        _needsInit = false;
+
+        try
+        {
+            await JS.InvokeVoidAsync("myakControlLayout.initEditor", StageId, _preset);
+        }
+        catch (JSException)
+        {
+            // Без модуля редактора остаётся только предпросмотр.
+        }
+    }
+
+    private void SelectPreset(string preset)
+    {
+        if (_preset == preset)
+        {
+            return;
+        }
+
+        _preset = preset;
+        _needsInit = true;
+    }
+
+    private async Task ResetLayoutAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("myakControlLayout.resetEditor", _preset);
+        }
+        catch (JSException)
+        {
+            // Сброс не сохранится, если модуль недоступен.
+        }
+    }
+
+    private void BackToSettings() => Navigation.NavigateTo($"{Navigation.BaseUri}settings");
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("myakControlLayout.disposeEditor");
+        }
+        catch (JSException)
+        {
+            // Страница уже ушла — чистить нечего.
+        }
+    }
+}

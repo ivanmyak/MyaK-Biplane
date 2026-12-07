@@ -781,25 +781,40 @@
   <data name="100% — стандартная физика. Меньше — плавнее падение, больше — тяжелее." xml:space="preserve">
     <value>100% is standard physics. Lower means a slower fall, higher means heavier gravity.</value>
   </data>
-  <data name="Экранные кнопки" xml:space="preserve">
-    <value>On-screen buttons</value>
+  <data name="Раскладка экранных кнопок" xml:space="preserve">
+    <value>On-screen controls layout</value>
   </data>
-  <data name="Размер кнопок" xml:space="preserve">
-    <value>Button size</value>
+  <data name="Двигайте кнопки и стики, меняйте их размер и применяйте изменения." xml:space="preserve">
+    <value>Move buttons and sticks, resize them, and apply the changes.</value>
   </data>
-  <data name="Размер стиков" xml:space="preserve">
-    <value>Stick size</value>
+  <data name="Раскладка управления" xml:space="preserve">
+    <value>Control layout</value>
   </data>
-  <data name="Сдвиг кнопок по горизонтали" xml:space="preserve">
-    <value>Horizontal button offset</value>
+  <data name="Выберите режим, нажмите на элемент и двигайте его. «Изменить» включает изменение размера, «Применить» сохраняет раскладку." xml:space="preserve">
+    <value>Choose a mode, tap an element and drag it. “Change” enables resizing, “Apply” saves the layout.</value>
   </data>
-  <data name="Сдвиг кнопок по вертикали" xml:space="preserve">
-    <value>Vertical button offset</value>
+  <data name="Биплан · современный" xml:space="preserve">
+    <value>Biplane · modern</value>
   </data>
-  <data name="Настройка действует на сенсорное управление в бою. Сдвиг задаётся в процентах от меньшей стороны экрана." xml:space="preserve">
-    <value>Applies to touch controls in battle. Offsets are measured as a percentage of the smaller screen side.</value>
+  <data name="Биплан · классика" xml:space="preserve">
+    <value>Biplane · classic</value>
   </data>
-  <data name="Сбросить" xml:space="preserve">
-    <value>Reset</value>
+  <data name="Применить" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Сбросить раскладку" xml:space="preserve">
+    <value>Reset layout</value>
+  </data>
+  <data name="Раскладка сохраняется отдельно для каждого аппарата и режима управления." xml:space="preserve">
+    <value>The layout is saved separately for each aircraft and control mode.</value>
+  </data>
+  <data name="Стик движения" xml:space="preserve">
+    <value>Movement stick</value>
+  </data>
+  <data name="Руль" xml:space="preserve">
+    <value>Steering</value>
+  </data>
+  <data name="Зона броска" xml:space="preserve">
+    <value>Throw zone</value>
   </data>
 </root>

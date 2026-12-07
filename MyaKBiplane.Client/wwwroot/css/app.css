@@ -1646,21 +1646,10 @@ html.telegram-webapp .menu-shell {
 }
 
 /* Кнопки всегда выше зоны броска и её подложки. */
-.touch-cluster {
-    position: absolute;
-    top: calc(3.4rem + var(--tg-safe-top, 0px));
-    right: calc(0.75rem + var(--tg-safe-right, 0px));
-    z-index: 2;
-    width: calc(var(--touch-size) * 2.8);
-    height: calc(var(--touch-size) * 5);
-    pointer-events: none;
-    transform: translate(var(--touch-buttons-x, 0px), var(--touch-buttons-y, 0px))
-        scale(var(--touch-button-scale, 1));
-    transform-origin: top right;
-}
-
 .touch-button {
     position: absolute;
+    left: var(--layout-x, 50%);
+    top: var(--layout-y, 50%);
     z-index: 1;
     display: flex;
     align-items: center;
@@ -1679,12 +1668,13 @@ html.telegram-webapp .menu-shell {
     line-height: 1;
     pointer-events: auto;
     touch-action: none;
+    transform: translate(-50%, -50%) scale(var(--layout-scale, 1));
     backdrop-filter: blur(4px);
     transition: background 120ms ease, box-shadow 120ms ease, opacity 120ms ease, transform 120ms ease;
 }
 
 .touch-button:active {
-    transform: scale(0.94);
+    transform: translate(-50%, -50%) scale(calc(var(--layout-scale, 1) * 0.94));
 }
 
 .touch-button svg {
@@ -1725,8 +1715,8 @@ html.telegram-webapp .menu-shell {
 
 /* По часовой сверху: парашют/лётчик (Y), ускорение (B), газ (A), огонь (X). */
 .touch-context {
-    top: 0;
-    right: calc(var(--touch-size) * 1.1);
+    --layout-x: 73.8%;
+    --layout-y: 10.8%;
     background: rgba(74, 222, 128, 0.85);
     color: #052e16;
     box-shadow: 0 0 0.7rem rgba(74, 222, 128, 0.35);
@@ -1758,8 +1748,8 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-reload {
-    top: 0;
-    right: calc(var(--touch-size) * 2.5);
+    --layout-x: 56.5%;
+    --layout-y: 9.5%;
     width: calc(var(--touch-size) * 0.62);
     height: calc(var(--touch-size) * 0.62);
     background: rgba(248, 113, 113, 0.88);
@@ -1773,15 +1763,15 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-fire {
-    top: calc(var(--touch-size) * 1.1);
-    right: calc(var(--touch-size) * 2.2);
+    --layout-x: 58.1%;
+    --layout-y: 18.5%;
     background: rgba(248, 113, 113, 0.78);
     color: #ffffff;
 }
 
 .touch-gas {
-    top: calc(var(--touch-size) * 2.2);
-    right: calc(var(--touch-size) * 1.1);
+    --layout-x: 73.8%;
+    --layout-y: 26.1%;
     background: rgba(250, 204, 21, 0.86);
     color: #422006;
 }
@@ -1836,15 +1826,244 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-ability {
-    top: calc(var(--touch-size) * 1.1);
-    right: 0;
+    --layout-x: 89.5%;
+    --layout-y: 18.5%;
     background: rgba(56, 189, 248, 0.72);
     color: #082f49;
 }
 
 /* Птеро: катапульта сверху, рывок под ней — обе внутри одного овала. */
 .touch-controls[data-kind="pterodactyl"] .touch-ability {
-    right: calc(var(--touch-size) * 1.1);
+    --layout-x: 73.8%;
+}
+
+/* Редактор раскладки: элементы видны, двигаются и выделяются поверх сцены. */
+.touch-controls.touch-controls-editor {
+    /* Размеры как в бою: проценты от меньшей стороны окна, но от сцены превью. */
+    --touch-size: clamp(2rem, 14.3cqmin, 4rem);
+    --touch-stick-size: clamp(3.4rem, 22cqmin, 7rem);
+    display: block;
+    z-index: 3;
+}
+
+.touch-controls-editor [data-layout-key] {
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+}
+
+.touch-controls-editor .touch-move-zone,
+.touch-controls-editor .touch-steer-zone,
+.touch-controls-editor .touch-throw-zone {
+    border: 1px dashed rgba(56, 189, 248, 0.75);
+    border-radius: 0.9rem;
+    background: rgba(56, 189, 248, 0.08);
+}
+
+.touch-controls-editor .touch-stick-move,
+.touch-controls-editor .touch-stick-steer {
+    left: 50%;
+    top: 50%;
+    bottom: auto;
+    opacity: 0.45;
+}
+
+.touch-controls-editor .touch-throw {
+    left: 50%;
+    top: 50%;
+    bottom: auto;
+    opacity: 0.3;
+}
+
+.layout-editor-ui {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.layout-outline {
+    position: absolute;
+    border: 2px solid rgba(56, 189, 248, 0.95);
+    border-radius: 0.8rem;
+    box-shadow:
+        0 0 0 3px rgba(56, 189, 248, 0.18),
+        0 0 1.4rem rgba(56, 189, 248, 0.55);
+    pointer-events: none;
+    animation: layout-outline-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes layout-outline-pulse {
+    0%,
+    100% {
+        box-shadow:
+            0 0 0 3px rgba(56, 189, 248, 0.18),
+            0 0 1rem rgba(56, 189, 248, 0.45);
+    }
+
+    50% {
+        box-shadow:
+            0 0 0 5px rgba(56, 189, 248, 0.28),
+            0 0 1.8rem rgba(56, 189, 248, 0.7);
+    }
+}
+
+.layout-handle {
+    position: absolute;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: #38bdf8;
+    box-shadow: 0 0 0.6rem rgba(56, 189, 248, 0.8);
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: nwse-resize;
+}
+
+.layout-handle-ne,
+.layout-handle-sw {
+    cursor: nesw-resize;
+}
+
+.layout-object-bar {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.35rem 0.3rem 0.65rem;
+    border: 1px solid var(--surface-border-strong);
+    border-radius: 0.7rem;
+    background: var(--surface);
+    box-shadow: 0 0.5rem 1.2rem rgba(2, 6, 23, 0.35);
+    white-space: nowrap;
+    pointer-events: auto;
+}
+
+.layout-outline[hidden],
+.layout-handle[hidden],
+.layout-object-bar[hidden] {
+    display: none;
+}
+
+.layout-object-name {
+    color: var(--text);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.layout-bar-button {
+    padding: 0.32rem 0.55rem;
+    border: 1px solid var(--surface-border-strong);
+    border-radius: 0.5rem;
+    background: var(--surface-hover);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.layout-bar-button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.layout-bar-apply:not(:disabled) {
+    border-color: transparent;
+    background: var(--cyan);
+    color: #082f49;
+}
+
+/* Страница редактора: игровое окно с сенсорными элементами поверх. */
+.layout-card {
+    width: min(100%, 64rem);
+}
+
+.layout-preset-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 1rem 0;
+}
+
+.layout-preset-tab {
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--surface-border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+
+.layout-preset-tab:hover {
+    border-color: var(--cyan-soft-border);
+    background: var(--surface-hover);
+}
+
+.layout-preset-tab.is-active {
+    border-color: var(--cyan-soft-border);
+    background: var(--cyan-soft);
+    color: var(--accent-text);
+}
+
+.layout-stage {
+    --layout-aspect: 1.6;
+    position: relative;
+    width: min(100%, calc(56vh * var(--layout-aspect)));
+    aspect-ratio: var(--layout-aspect);
+    margin-inline: auto;
+    container-type: size;
+    overflow: hidden;
+    border: 1px solid var(--surface-border-strong);
+    border-radius: 1rem;
+    background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 54%, #86efac 54%, #4ade80 100%);
+    touch-action: none;
+}
+
+.layout-scene {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(closest-side at 16% 24%, rgba(255, 255, 255, 0.92), transparent) 0 0 / 26% 18% no-repeat,
+        radial-gradient(closest-side at 76% 16%, rgba(255, 255, 255, 0.75), transparent) 0 0 / 22% 15% no-repeat,
+        radial-gradient(closest-side at 58% 36%, rgba(255, 255, 255, 0.55), transparent) 0 0 / 30% 20% no-repeat;
+    pointer-events: none;
+}
+
+.layout-scene-plane {
+    position: absolute;
+    left: 46%;
+    top: 47%;
+    width: 34%;
+    min-width: 9rem;
+    opacity: 0.42;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.layout-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1rem;
+}
+
+.settings-group {
+    margin-top: 1.5rem;
+}
+
+.settings-group-title {
+    margin: 0 0 0.55rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
 }
 
 @media (max-width: 720px) {
@@ -2207,11 +2426,6 @@ html.needs-landscape .telegram-rotate-overlay {
     .touch-controls {
         --touch-size: clamp(2rem, 14.3vmin, 3.2rem);
         --touch-stick-size: clamp(3.8rem, 20vmin, 5.5rem);
-    }
-
-    .touch-cluster {
-        top: calc(2.6rem + var(--tg-safe-top, 0px));
-        right: calc(0.45rem + var(--tg-safe-right, 0px));
     }
 
     .touch-button {
