@@ -115,38 +115,81 @@
         });
     }
 
+    // Камера следит за лётчиком: в аппарате — за аппаратом, после катапульты — за пилотом.
+    function findCameraTarget(state) {
+        if (!state) {
+            return null;
+        }
+
+        const pilot = (state.pilots || []).find((item) => item.slot === state.yourSlot);
+
+        if (pilot && pilot.state !== "inplane") {
+            return { x: pilot.x, y: pilot.y };
+        }
+
+        const planes = state.planes || [];
+        const own = planes.find((plane) => plane.slot === state.yourSlot && plane.alive)
+            || planes.find((plane) => plane.slot === state.yourSlot);
+
+        if (own) {
+            return { x: own.x, y: own.y };
+        }
+
+        return pilot ? { x: pilot.x, y: pilot.y } : null;
+    }
+
+    // Держит центр камеры в мире: за краями не должно появляться пустоты.
+    function clampCamera(value, worldSize, viewSize) {
+        if (viewSize >= worldSize) {
+            return worldSize / 2;
+        }
+
+        // Небольшой запас за границей мира, чтобы лётчик не лип к самому краю экрана.
+        const slack = Math.min((worldSize - viewSize) / 2, viewSize * 0.12);
+        return clamp(value, viewSize / 2 - slack, worldSize - viewSize / 2 + slack);
+    }
+
+    function updateCamera(game, worldWidth, worldHeight, scale) {
+        const viewWidth = game.cssWidth / scale;
+        const viewHeight = game.cssHeight / scale;
+        const target = findCameraTarget(game.state);
+        const targetX = clampCamera(target ? target.x : worldWidth / 2, worldWidth, viewWidth);
+        const targetY = clampCamera(target ? target.y : worldHeight / 2, worldHeight, viewHeight);
+        const dt = Math.min(0.1, game.frameDelta || 0.016);
+        const follow = 1 - Math.exp(-9 * dt);
+
+        if (!game.camera || (!game.cameraStateReady && game.state)) {
+            // До первого снимка камера стоит по центру, а с приходом состояния
+            // сразу встаёт на лётчика, без стартового «полёта» кадра.
+            game.camera = { x: targetX, y: targetY };
+            game.cameraStateReady = !!game.state;
+        } else {
+            game.camera.x += (targetX - game.camera.x) * follow;
+            game.camera.y += (targetY - game.camera.y) * follow;
+        }
+
+        return {
+            offsetX: game.cssWidth / 2 - game.camera.x * scale,
+            offsetY: game.cssHeight / 2 - game.camera.y * scale
+        };
+    }
+
     function updateView(game, state) {
         const worldWidth = state.worldWidth || 1600;
         const worldHeight = state.worldHeight || 900;
         const coarse = document.documentElement.classList.contains("has-touch")
             || document.documentElement.classList.contains("telegram-mobile");
+        // На сенсорных экранах приближаем кадр: обзор компенсирует камера.
         const scale = Math.min(game.cssWidth / worldWidth, game.cssHeight / worldHeight)
             * (coarse ? 1.18 : 1);
-
-        let offsetX = (game.cssWidth - worldWidth * scale) / 2;
-        let offsetY = (game.cssHeight - worldHeight * scale) / 2;
-
-        if (coarse) {
-            // На узком ландшафте держим землю в кадре и приближаем лётчика.
-            const groundY = state.groundY ?? game.state?.groundY ?? (worldHeight - 40);
-            offsetY = game.cssHeight - 26 - groundY * scale;
-
-            if (worldWidth * scale > game.cssWidth) {
-                const own = game.state && findOwnEntity(game.state);
-                const focusX = own ? own.x : worldWidth / 2;
-                offsetX = clamp(
-                    game.cssWidth / 2 - focusX * scale,
-                    game.cssWidth - worldWidth * scale,
-                    0);
-            }
-        }
+        const camera = updateCamera(game, worldWidth, worldHeight, scale);
 
         game.view = {
             worldWidth,
             worldHeight,
             scale,
-            offsetX,
-            offsetY
+            offsetX: camera.offsetX,
+            offsetY: camera.offsetY
         };
     }
 
@@ -308,6 +351,7 @@
             ? Math.max(0, Math.min(0.1, (timestamp - game.lastTimestamp) / 1000))
             : 0;
         game.lastTimestamp = timestamp;
+        game.frameDelta = dt;
 
         const input = buildInput(game);
 
@@ -437,6 +481,190 @@
 
         ctx.globalAlpha = 1;
         ctx.restore();
+
+        drawOffscreenMarkers(game, state);
+    }
+
+    // --- Маркеры целей за кадром -----------------------------------------
+
+    // Собирает всё, на что стоит указать, когда оно ушло за край экрана.
+    // Список расширяемый: сюда же попадут дроп-боксы и другие объекты.
+    function collectOffscreenTargets(state) {
+        const ownSlot = state.yourSlot;
+        const targets = [];
+
+        for (const plane of state.planes || []) {
+            if (!plane.alive || plane.abandoned || plane.slot === ownSlot) {
+                continue;
+            }
+
+            targets.push({
+                icon: "skull",
+                color: slotColor(plane.slot),
+                x: plane.x,
+                y: plane.y
+            });
+        }
+
+        for (const pilot of state.pilots || []) {
+            if (pilot.slot === ownSlot || pilot.state === "inplane") {
+                continue;
+            }
+
+            targets.push({
+                icon: "skull",
+                color: slotColor(pilot.slot),
+                x: pilot.x,
+                y: pilot.y
+            });
+        }
+
+        const tower = state.tower;
+
+        if (tower && tower.width > 0) {
+            targets.push({
+                icon: "beacon",
+                color: "#fbbf24",
+                x: tower.x,
+                y: tower.baseY - tower.height * 0.55
+            });
+        }
+
+        // Дроп-боксы и другие будущие объекты добавляются сюда же:
+        // { icon: "box", color: "#34d399", x, y }.
+
+        return targets;
+    }
+
+    // Точка на рамке экрана по направлению от центра к цели.
+    function projectToFrame(center, x, y, bounds) {
+        const dx = x - center.x;
+        const dy = y - center.y;
+        const frameX = dx === 0
+            ? Infinity
+            : ((dx > 0 ? bounds.right : bounds.left) - center.x) / dx;
+        const frameY = dy === 0
+            ? Infinity
+            : ((dy > 0 ? bounds.bottom : bounds.top) - center.y) / dy;
+        const factor = Math.min(Math.abs(frameX), Math.abs(frameY), 1);
+
+        return {
+            x: clamp(center.x + dx * factor, bounds.left, bounds.right),
+            y: clamp(center.y + dy * factor, bounds.top, bounds.bottom),
+            angle: Math.atan2(dy, dx)
+        };
+    }
+
+    function drawOffscreenMarkers(game, state) {
+        const view = game.view;
+        const width = game.cssWidth;
+        const height = game.cssHeight;
+        const coarse = document.documentElement.classList.contains("has-touch")
+            || document.documentElement.classList.contains("telegram-mobile");
+        const inset = coarse ? 30 : 18;
+        const center = { x: width / 2, y: height / 2 };
+        const bounds = {
+            left: inset,
+            right: width - inset,
+            top: coarse ? 64 : 24,
+            bottom: height - inset
+        };
+
+        if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) {
+            return;
+        }
+
+        for (const target of collectOffscreenTargets(state)) {
+            const x = view.offsetX + target.x * view.scale;
+            const y = view.offsetY + target.y * view.scale;
+
+            if (x >= 0 && x <= width && y >= 0 && y <= height) {
+                continue;
+            }
+
+            drawEdgeMarker(game.ctx, projectToFrame(center, x, y, bounds), target);
+        }
+    }
+
+    function drawEdgeMarker(ctx, point, target) {
+        const radius = 15;
+
+        ctx.save();
+        ctx.translate(point.x, point.y);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = target.color;
+        ctx.stroke();
+
+        drawEdgeIcon(ctx, target);
+
+        // Указатель наружу: сразу видно, в какой стороне цель.
+        ctx.rotate(point.angle);
+        ctx.beginPath();
+        ctx.moveTo(radius + 7, 0);
+        ctx.lineTo(radius + 1, -5);
+        ctx.lineTo(radius + 1, 5);
+        ctx.closePath();
+        ctx.fillStyle = target.color;
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function drawEdgeIcon(ctx, target) {
+        ctx.strokeStyle = target.color;
+        ctx.fillStyle = target.color;
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        if (target.icon === "beacon") {
+            // Маяк: башня и огонёк сверху.
+            ctx.beginPath();
+            ctx.moveTo(-4.5, 6.5);
+            ctx.lineTo(-1.5, -4);
+            ctx.lineTo(1.5, -4);
+            ctx.lineTo(4.5, 6.5);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-2.5, 1.5);
+            ctx.lineTo(2.5, 1.5);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, -7.5, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+            return;
+        }
+
+        if (target.icon === "box") {
+            ctx.strokeRect(-5.5, -4, 11, 9);
+            ctx.beginPath();
+            ctx.moveTo(-5.5, -1);
+            ctx.lineTo(0, 2);
+            ctx.lineTo(5.5, -1);
+            ctx.stroke();
+            return;
+        }
+
+        // Череп: силуэт цели в цвете её слота.
+        ctx.beginPath();
+        ctx.arc(0, -1.5, 6, Math.PI, 0);
+        ctx.lineTo(5, 4);
+        ctx.lineTo(-5, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(-3.5, 4, 7, 2.4);
+        ctx.fillStyle = "rgba(2, 6, 23, 0.92)";
+        ctx.beginPath();
+        ctx.arc(-2.2, -1, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(2.2, -1, 1.5, 0, Math.PI * 2);
+        ctx.fill();
     }
 
     function drawClouds(ctx, elapsed, view) {
