@@ -38,22 +38,25 @@
 
         <section class="settings-group">
             <h2 class="settings-group-title">@L["Управление"]</h2>
-            <button type="button" class="settings-sound-row" @onclick="OpenLayoutEditor">
-                <span class="settings-sound-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                        <rect x="3" y="3" width="7" height="7" rx="1.4" />
-                        <rect x="14" y="14" width="7" height="7" rx="1.4" />
-                        <path d="M7 10v4a3 3 0 0 0 3 3h4" />
-                    </svg>
-                </span>
-                <span class="settings-sound-text">
-                    <span class="settings-sound-title">@L["Раскладка экранных кнопок"]</span>
-                    <span class="settings-sound-hint">
-                        @L["Двигайте кнопки и стики, меняйте их размер и применяйте изменения."]
+            @if (_isTouchDevice)
+            {
+                <button type="button" class="settings-sound-row" @onclick="OpenLayoutEditor">
+                    <span class="settings-sound-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <rect x="3" y="3" width="7" height="7" rx="1.4" />
+                            <rect x="14" y="14" width="7" height="7" rx="1.4" />
+                            <path d="M7 10v4a3 3 0 0 0 3 3h4" />
+                        </svg>
                     </span>
-                </span>
-                <span class="settings-sound-arrow" aria-hidden="true">›</span>
-            </button>
+                    <span class="settings-sound-text">
+                        <span class="settings-sound-title">@L["Раскладка экранных кнопок"]</span>
+                        <span class="settings-sound-hint">
+                            @L["Двигайте кнопки и стики, меняйте их размер и применяйте изменения."]
+                        </span>
+                    </span>
+                    <span class="settings-sound-arrow" aria-hidden="true">›</span>
+                </button>
+            }
 
             <div class="settings-choice">
                 <p class="settings-choice-title">@L["Управление бипланом"]</p>
@@ -215,6 +218,7 @@
     private sealed record VolumeState(double Music, double Effects, bool MusicMuted, bool EffectsMuted);
 
     private bool _showDevInfo;
+    private bool _isTouchDevice;
     private string _biplaneControl = "modern";
     private bool _soundOpen;
     private int _musicPercent = 100;
@@ -241,6 +245,16 @@
         if (!firstRender)
         {
             return;
+        }
+
+        try
+        {
+            _isTouchDevice = await JS.InvokeAsync<bool>("myakControlLayout.isTouchDevice");
+            StateHasChanged();
+        }
+        catch (JSException)
+        {
+            // На ПК без модуля раскладка не нужна, поэтому пункт остаётся скрытым.
         }
 
         try

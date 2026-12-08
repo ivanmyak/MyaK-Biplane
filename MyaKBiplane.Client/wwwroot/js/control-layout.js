@@ -12,6 +12,11 @@
     const positionMin = 0.02;
     const positionMax = 0.98;
 
+    // Раскладка экранных кнопок нужна только там, где есть сенсорный ввод.
+    function isTouchDevice() {
+        return !!window.matchMedia?.("(pointer: coarse)").matches;
+    }
+
     const defaultPresets = {
         "biplane-modern": {
             kind: "biplane",
@@ -579,6 +584,7 @@
     }
 
     window.myakControlLayout = {
+        isTouchDevice,
         readPreset,
         savePreset,
         applyGame,

@@ -90,6 +90,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender && !await IsTouchDeviceAsync())
+        {
+            Navigation.NavigateTo($"{Navigation.BaseUri}settings");
+            return;
+        }
+
         if (!_needsInit)
         {
             return;
@@ -104,6 +110,19 @@
         catch (JSException)
         {
             // Без модуля редактора остаётся только предпросмотр.
+        }
+    }
+
+    // Экранная раскладка нужна только на сенсорных устройствах.
+    private async Task<bool> IsTouchDeviceAsync()
+    {
+        try
+        {
+            return await JS.InvokeAsync<bool>("myakControlLayout.isTouchDevice");
+        }
+        catch (JSException)
+        {
+            return true;
         }
     }
 
