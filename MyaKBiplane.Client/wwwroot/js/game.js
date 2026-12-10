@@ -63,6 +63,10 @@
         towerRight: "#d9302f",
         towerRightLight: "#ef5b56",
         towerBase: "#eaf3f7",
+        towerSteel: "#26405a",
+        towerSteelLight: "#41617f",
+        towerGlass: "#bfe9f7",
+        towerGlow: "#ffe6a3",
         beacon: "#f2fdff",
         slot0: "#1b7fc4",
         slot1: "#d9302f",
@@ -470,7 +474,7 @@
             }
 
             ctx.restore();
-            drawPlaneLabel(ctx, plane, state);
+            drawPlaneLabel(ctx, game, plane, state);
         }
 
         for (const pilot of state.pilots || []) {
@@ -756,6 +760,338 @@
         }
     }
 
+    function towerShaftPath(ctx, cx, top, base, halfTop, halfBase) {
+        ctx.beginPath();
+        ctx.moveTo(cx - halfBase, base);
+        ctx.lineTo(cx - halfTop, top);
+        ctx.lineTo(cx + halfTop, top);
+        ctx.lineTo(cx + halfBase, base);
+        ctx.closePath();
+    }
+
+    function drawTowerShaft(ctx, cx, top, base, halfTop, halfBase) {
+        // Левая и правая половины корпуса — два командных цвета.
+        ctx.fillStyle = palette.towerLeft;
+        ctx.beginPath();
+        ctx.moveTo(cx - halfBase, base);
+        ctx.lineTo(cx - halfTop, top);
+        ctx.lineTo(cx, top);
+        ctx.lineTo(cx, base);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = palette.towerRight;
+        ctx.beginPath();
+        ctx.moveTo(cx + halfBase, base);
+        ctx.lineTo(cx + halfTop, top);
+        ctx.lineTo(cx, top);
+        ctx.lineTo(cx, base);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.save();
+        towerShaftPath(ctx, cx, top, base, halfTop, halfBase);
+        ctx.clip();
+
+        // Узкие светлые грани по краям.
+        ctx.fillStyle = palette.towerLeftLight;
+        ctx.beginPath();
+        ctx.moveTo(cx - halfBase + 2, base);
+        ctx.lineTo(cx - halfTop + 2, top);
+        ctx.lineTo(cx - halfTop + 5, top);
+        ctx.lineTo(cx - halfBase + 6, base);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = palette.towerRightLight;
+        ctx.beginPath();
+        ctx.moveTo(cx + halfBase - 2, base);
+        ctx.lineTo(cx + halfTop - 2, top);
+        ctx.lineTo(cx + halfTop - 5, top);
+        ctx.lineTo(cx + halfBase - 6, base);
+        ctx.closePath();
+        ctx.fill();
+
+        // Горизонтальные пояса обшивки.
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+        ctx.lineWidth = 1;
+
+        for (let y = top + 24; y < base - 10; y += 30) {
+            ctx.beginPath();
+            ctx.moveTo(cx - halfBase, y);
+            ctx.lineTo(cx + halfBase, y);
+            ctx.stroke();
+        }
+
+        // Иллюминаторы: столбцы стоят на разной высоте, башня не симметрична.
+        for (const [offset, start] of [[-8, top + 40], [8, top + 70]]) {
+            for (let y = start; y < base - 50; y += 60) {
+                ctx.fillStyle = palette.towerGlow;
+                ctx.beginPath();
+                ctx.arc(cx + offset, y, 2.8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = "rgba(6, 22, 36, 0.55)";
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        }
+
+        // Арочная дверь у основания: тёмная рама с тёплым светом внутри.
+        const doorTop = base - 30;
+
+        ctx.fillStyle = palette.towerSteel;
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, base);
+        ctx.lineTo(cx - 8, doorTop + 7);
+        ctx.quadraticCurveTo(cx, doorTop - 4, cx + 8, doorTop + 7);
+        ctx.lineTo(cx + 8, base);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = palette.towerGlow;
+        ctx.beginPath();
+        ctx.moveTo(cx - 6, base);
+        ctx.lineTo(cx - 6, doorTop + 6);
+        ctx.quadraticCurveTo(cx, doorTop - 2, cx + 6, doorTop + 6);
+        ctx.lineTo(cx + 6, base);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(6, 22, 36, 0.6)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Порог.
+        ctx.fillStyle = palette.towerSteel;
+        ctx.fillRect(cx - 9, base - 3, 18, 3);
+
+        ctx.restore();
+
+        // Шов между половинами и внешний контур.
+        ctx.strokeStyle = "rgba(6, 22, 36, 0.3)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, top);
+        ctx.lineTo(cx, base);
+        ctx.stroke();
+
+        ctx.strokeStyle = palette.ink;
+        ctx.lineWidth = 2;
+        towerShaftPath(ctx, cx, top, base, halfTop, halfBase);
+        ctx.stroke();
+    }
+
+    function drawTowerGallery(ctx, cx, y) {
+        const half = 23;
+        const height = 8;
+
+        // Плита галереи светлее купола: иначе балкон, фонарь и обод
+        // сливаются в одно тёмное пятно.
+        ctx.fillStyle = palette.towerSteelLight;
+        pathRoundRect(ctx, cx - half, y, half * 2, height, 2);
+        ctx.fill();
+        ctx.strokeStyle = palette.ink;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
+        ctx.fillRect(cx - half + 2, y + 1, (half * 2) - 4, 2.5);
+
+        // Кронштейны под плитой.
+        ctx.fillStyle = palette.towerSteel;
+        for (const offset of [-14, 0, 14]) {
+            ctx.beginPath();
+            ctx.moveTo(cx + offset - 3.5, y + height);
+            ctx.lineTo(cx + offset + 3.5, y + height);
+            ctx.lineTo(cx + offset, y + height + 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = palette.ink;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+    }
+
+    function drawTowerDome(ctx, cx, y, halfWidth) {
+        const domeHeight = 20;
+
+        ctx.fillStyle = palette.towerSteelLight;
+        ctx.beginPath();
+        ctx.moveTo(cx - halfWidth, y);
+        ctx.quadraticCurveTo(cx - halfWidth, y - domeHeight, cx, y - domeHeight);
+        ctx.quadraticCurveTo(cx + halfWidth, y - domeHeight, cx + halfWidth, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = palette.ink;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Рёбра купола.
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+        ctx.lineWidth = 1;
+        for (const rib of [-0.6, 0, 0.6]) {
+            ctx.beginPath();
+            ctx.moveTo(cx + (halfWidth * rib), y);
+            ctx.quadraticCurveTo(
+                cx + (halfWidth * rib * 1.3),
+                y - (domeHeight * 0.75),
+                cx + (halfWidth * rib * 0.2),
+                y - domeHeight);
+            ctx.stroke();
+        }
+
+        // Поясок на стыке с фонарём.
+        ctx.fillStyle = palette.towerSteel;
+        ctx.fillRect(cx - halfWidth - 1, y - 2.5, (halfWidth * 2) + 2, 5);
+        ctx.strokeStyle = palette.ink;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cx - halfWidth - 1, y - 2.5, (halfWidth * 2) + 2, 5);
+
+        // Шпиль с шариком.
+        ctx.strokeStyle = palette.ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, y - domeHeight);
+        ctx.lineTo(cx, y - domeHeight - 11);
+        ctx.stroke();
+
+        ctx.fillStyle = palette.towerGlow;
+        ctx.beginPath();
+        ctx.arc(cx, y - domeHeight - 13, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = palette.ink;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+
+    function drawTowerEye(ctx, cx, cy, radius, pulse, elapsed) {
+        const bands = [
+            "#ff5a6e", "#ffd93d", "#7bdc7b",
+            "#4dc9e6", "#8b6bff", "#ff6fd8"
+        ];
+
+        // Тёплое свечение изнутри фонаря.
+        const glow = ctx.createRadialGradient(cx, cy, radius * 0.4, cx, cy, radius * 2.1);
+        glow.addColorStop(0, `rgba(255, 235, 170, ${0.5 + (pulse * 0.25)})`);
+        glow.addColorStop(1, "rgba(255, 235, 170, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Белок.
+        ctx.fillStyle = "#f9feff";
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Радужка: сектора медленно поворачиваются.
+        const inner = radius * 0.30;
+        const outer = radius * 0.86;
+        const spin = (elapsed || 0) * 0.35;
+        const step = (Math.PI * 2) / bands.length;
+
+        for (let i = 0; i < bands.length; i += 1) {
+            const start = spin + (i * step);
+            const end = start + step;
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, outer, start, end);
+            ctx.arc(cx, cy, inner, end, start, true);
+            ctx.closePath();
+            ctx.fillStyle = bands[i];
+            ctx.fill();
+        }
+
+        // Тонкий ободок радужки отделяет её от белка.
+        ctx.strokeStyle = "rgba(6, 22, 36, 0.4)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, outer, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Зрачок и блик.
+        ctx.fillStyle = "#161c2e";
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+        ctx.beginPath();
+        ctx.arc(cx - (radius * 0.3), cy - (radius * 0.34), radius * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(10, 28, 44, 0.8)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    function drawTowerLantern(ctx, cx, y, pulse, elapsed) {
+        const half = 14;
+        const bodyHeight = 34;
+
+        // Стекло фонаря.
+        ctx.fillStyle = "rgba(214, 243, 255, 0.5)";
+        ctx.fillRect(cx - half, y, half * 2, bodyHeight);
+
+        // Глаз и его свечение не должны вылезать за стекло и заливать
+        // стойки каркаса, поэтому рисуем их внутри клипа.
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(cx - half + 1, y + 1, (half * 2) - 2, bodyHeight - 2);
+        ctx.clip();
+        drawTowerEye(ctx, cx, y + (bodyHeight / 2), 9.5, pulse, elapsed);
+        ctx.restore();
+
+        // Каркас.
+        ctx.strokeStyle = palette.towerSteel;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx - half, y);
+        ctx.lineTo(cx - half, y + bodyHeight);
+        ctx.moveTo(cx + half, y);
+        ctx.lineTo(cx + half, y + bodyHeight);
+        ctx.stroke();
+
+        // Угловые стойки на стекле — фонарь читается как витраж.
+        ctx.strokeStyle = "rgba(38, 64, 90, 0.55)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 4, y + 1);
+        ctx.lineTo(cx - 4, y + bodyHeight - 1);
+        ctx.moveTo(cx + 4, y + 1);
+        ctx.lineTo(cx + 4, y + bodyHeight - 1);
+        ctx.stroke();
+
+        ctx.strokeStyle = palette.towerSteel;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx - half, y + bodyHeight - 1.5);
+        ctx.lineTo(cx + half, y + bodyHeight - 1.5);
+        ctx.stroke();
+    }
+
+    function drawTowerBeam(ctx, cx, cy, direction, length, alpha) {
+        const spread = 26;
+
+        // Мягкий градиент по длине луча: без него конец обрывается
+        // прямоугольной «планкой».
+        const beam = ctx.createLinearGradient(cx, cy, cx + (direction * length), cy);
+        beam.addColorStop(0, `rgba(242, 253, 255, ${alpha})`);
+        beam.addColorStop(0.5, `rgba(242, 253, 255, ${alpha * 0.5})`);
+        beam.addColorStop(1, "rgba(242, 253, 255, 0)");
+
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 3);
+        ctx.lineTo(cx + (direction * length), cy - spread);
+        ctx.lineTo(cx + (direction * length), cy + spread);
+        ctx.lineTo(cx, cy + 3);
+        ctx.closePath();
+        ctx.fill();
+    }
+
     function drawTower(ctx, state, view) {
         const tower = state.tower;
 
@@ -768,122 +1104,62 @@
         const height = tower.height || 250;
         const width = tower.width || 48;
         const top = base - height;
-        const shoulder = width * 0.32;
-        const pulse = 0.55 + (0.45 * Math.sin((state.elapsed || 0) * 2.6));
+        const elapsed = state.elapsed || 0;
+        const pulse = 0.55 + (0.45 * Math.sin(elapsed * 2.6));
+        const halfTop = width * 0.30;
+        const halfBase = width * 0.5;
+        const shaftTop = top + 48;
+        const shaftBase = base - 16;
 
         ctx.save();
 
-        ctx.globalAlpha = 0.12;
-        ctx.fillStyle = palette.beacon;
-        ctx.beginPath();
-        ctx.moveTo(cx - 8, top - 10);
-        ctx.lineTo(cx + 8, top - 10);
-        ctx.lineTo(cx + 42, base);
-        ctx.lineTo(cx - 42, base);
-        ctx.closePath();
-        ctx.fill();
-        ctx.globalAlpha = 1;
+        // Лучи из фонаря — позади башни, чтобы не закрывать корпус.
+        const sweep = Math.sin(elapsed * 0.9);
+        drawTowerBeam(ctx, cx, top + 26, -1, 150 + (sweep * 40), 0.09);
+        drawTowerBeam(ctx, cx, top + 26, 1, 150 - (sweep * 40), 0.09);
 
-        // Левая половина — цвет первого слота.
-        ctx.fillStyle = palette.towerLeft;
-        ctx.beginPath();
-        ctx.moveTo(cx - width / 2, base);
-        ctx.lineTo(cx - shoulder, top);
-        ctx.lineTo(cx, top);
-        ctx.lineTo(cx, base);
-        ctx.closePath();
-        ctx.fill();
-
-        // Правая половина — цвет второго слота.
-        ctx.fillStyle = palette.towerRight;
-        ctx.beginPath();
-        ctx.moveTo(cx + width / 2, base);
-        ctx.lineTo(cx + shoulder, top);
-        ctx.lineTo(cx, top);
-        ctx.lineTo(cx, base);
-        ctx.closePath();
-        ctx.fill();
-
-        // Светлые блики по краям, как на башне концепта.
-        ctx.fillStyle = palette.towerLeftLight;
-        ctx.beginPath();
-        ctx.moveTo(cx - width / 2 + 3, base);
-        ctx.lineTo(cx - shoulder + 3, top + 6);
-        ctx.lineTo(cx - shoulder + 8, top + 6);
-        ctx.lineTo(cx - width / 2 + 8, base);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = palette.towerRightLight;
-        ctx.beginPath();
-        ctx.moveTo(cx + width / 2 - 3, base);
-        ctx.lineTo(cx + shoulder - 3, top + 6);
-        ctx.lineTo(cx + shoulder - 8, top + 6);
-        ctx.lineTo(cx + width / 2 - 8, base);
-        ctx.closePath();
-        ctx.fill();
-
+        // Каменный цоколь: две ступени с расшивкой швов.
+        ctx.fillStyle = palette.towerBase;
+        ctx.fillRect(cx - halfBase - 10, base - 8, (halfBase * 2) + 20, 8);
         ctx.strokeStyle = palette.ink;
         ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx, top);
-        ctx.lineTo(cx, base);
-        ctx.stroke();
+        ctx.strokeRect(cx - halfBase - 10, base - 8, (halfBase * 2) + 20, 8);
 
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
+        ctx.fillStyle = "#f7fdff";
+        ctx.fillRect(cx - halfBase - 4, base - 16, (halfBase * 2) + 8, 8);
+        ctx.strokeRect(cx - halfBase - 4, base - 16, (halfBase * 2) + 8, 8);
+
+        // Расшивка камня и тень у подножия: иначе ступени выглядят
+        // пластиковым пьедесталом.
+        ctx.strokeStyle = "rgba(38, 64, 90, 0.3)";
         ctx.lineWidth = 1;
 
-        for (let y = top + 26; y < base - 10; y += 34) {
+        for (const sx of [-28, -10, 10, 28]) {
             ctx.beginPath();
-            ctx.moveTo(cx - width / 2 + 4, y);
-            ctx.lineTo(cx + width / 2 - 4, y);
+            ctx.moveTo(cx + sx, base - 8);
+            ctx.lineTo(cx + sx + 2, base);
             ctx.stroke();
         }
 
-        // Белый цоколь башни.
-        ctx.fillStyle = palette.towerBase;
-        ctx.fillRect(cx - width / 2 - 7, base - 12, width + 14, 12);
-        ctx.strokeStyle = palette.ink;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(cx - width / 2 - 7, base - 12, width + 14, 12);
+        ctx.fillStyle = "rgba(38, 64, 90, 0.2)";
+        ctx.fillRect(cx - halfBase - 10, base - 3, (halfBase * 2) + 20, 3);
 
-        ctx.shadowColor = "rgba(255, 255, 255, 0.85)";
-        ctx.shadowBlur = 24 * pulse;
-        ctx.fillStyle = `rgba(236, 252, 255, ${0.7 + pulse * 0.3})`;
-        ctx.beginPath();
-        ctx.arc(cx, top - 8, 10 + pulse * 2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(cx, top - 8, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Сетка на сфере маяка.
-        ctx.fillStyle = "rgba(24, 64, 92, 0.5)";
-        for (let dy = -4; dy <= 4; dy += 4) {
-            for (let dx = -4; dx <= 4; dx += 4) {
-                if (dx * dx + dy * dy > 16) {
-                    continue;
-                }
-
-                ctx.beginPath();
-                ctx.arc(cx + dx, top - 8 + dy, 0.9, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
+        drawTowerShaft(ctx, cx, shaftTop, shaftBase, halfTop, halfBase);
+        drawTowerGallery(ctx, cx, top + 41);
+        drawTowerLantern(ctx, cx, top + 8, pulse, elapsed);
+        drawTowerDome(ctx, cx, top + 8, 16);
 
         ctx.font = "700 11px 'Segoe UI', sans-serif";
         ctx.textAlign = "center";
         ctx.lineWidth = 3;
         ctx.strokeStyle = "rgba(6, 26, 40, 0.65)";
-        ctx.strokeText(t("МАЯК"), cx, top - 28);
+        ctx.strokeText(t("МАЯК"), cx, top - 38);
         ctx.fillStyle = "#f4fcff";
-        ctx.fillText(t("МАЯК"), cx, top - 28);
+        ctx.fillText(t("МАЯК"), cx, top - 38);
 
-        // Счёт матча — прямо на башне, а не отдельной плашкой в углу экрана.
-        drawTowerScore(ctx, state, cx, top + height * 0.34);
+        // Счёт матча — прямо на башне, ниже фонаря: у верхней трети он
+        // сливался с галереей в одно тёмное пятно.
+        drawTowerScore(ctx, state, cx, top + (height * 0.56));
 
         ctx.restore();
     }
@@ -1182,7 +1458,7 @@
         }
     }
 
-    function drawPlaneLabel(ctx, plane, state) {
+    function drawPlaneLabel(ctx, game, plane, state) {
         const yourSlot = state.yourSlot || 0;
         const width = 62;
         const healthRatio = Math.max(0, Math.min(1, plane.health / plane.maxHealth));
@@ -1191,25 +1467,42 @@
         const label = plane.isBot ? t("БОТ") : isLocal ? t("ВЫ") : t("СОПЕРНИК");
         const labelColor = isLocal ? "#bae6fd" : "#fecaca";
 
+        // Полоски живут в мировых единицах, поэтому на мелком звене они
+        // истончаются до пикселя. Компенсируем масштабом камеры, но в
+        // разумных пределах, иначе индикатор перестаёт влезать в силуэт.
+        const zoom = Math.min(1.8, Math.max(1, 1 / (game.view.scale || 1)));
+
         ctx.fillStyle = "rgba(2, 6, 23, 0.65)";
         ctx.fillRect(plane.x - width / 2, plane.y - 48, width, 7);
         ctx.fillStyle = barColor;
         ctx.fillRect(plane.x - width / 2 + 1, plane.y - 47, (width - 2) * healthRatio, 5);
 
+        // Перезарядка: между полосой здоровья и корпусом, чтобы её не
+        // перекрывал никнейм над аппаратом. Ширина и отступы совпадают
+        // с полосой здоровья, иначе трек читается как вторая «пустая» шкала.
         if (plane.kind === "biplane" && plane.reload > 0 && plane.reloadDuration > 0) {
-            const reloadWidth = 62;
-            const progress = Math.max(0, Math.min(1, 1 - plane.reload / plane.reloadDuration));
+            const reloadWidth = width;
+            const reloadHeight = Math.round(5 * Math.min(1.4, zoom));
+            const reloadTop = plane.y - 40;
+            const progress = Math.max(0, Math.min(1, 1 - (plane.reload / plane.reloadDuration)));
 
             ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
-            pathRoundRect(ctx, plane.x - reloadWidth / 2, plane.y - 59, reloadWidth, 5, 2);
+            pathRoundRect(
+                ctx,
+                plane.x - reloadWidth / 2,
+                reloadTop,
+                reloadWidth,
+                reloadHeight,
+                Math.min(2, reloadHeight / 2));
             ctx.fill();
-            ctx.fillStyle = "#facc15";
+
+            ctx.fillStyle = "#7dd3fc";
             pathRoundRect(
                 ctx,
                 plane.x - reloadWidth / 2 + 1,
-                plane.y - 58,
+                reloadTop + 1,
                 (reloadWidth - 2) * progress,
-                3,
+                Math.max(1, reloadHeight - 2),
                 1);
             ctx.fill();
         }
@@ -1279,7 +1572,8 @@
         const gap = 8.5;
         const total = plane.magazine;
         const startX = plane.x - ((total - 1) * gap) / 2;
-        const y = plane.y - 64;
+        // Выше никнейма: раньше горошины ложились прямо на буквы.
+        const y = plane.y - 70;
 
         for (let i = 0; i < total; i += 1) {
             ctx.beginPath();
