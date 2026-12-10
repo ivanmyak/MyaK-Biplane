@@ -371,6 +371,7 @@
             <canvas id="planeCanvas"></canvas>
             <div class="controls">
                 <button type="button" class="btn" id="planeModeBtn">Планирование</button>
+                <label>Винт <input type="range" id="propRate" min="0.5" max="8" step="0.5" value="4"><span id="propOut">4</span> Гц</label>
                 <label><input type="checkbox" id="showParts"> показать части и якоря</label>
             </div>
             <div class="legend" id="planeLegend" hidden>
@@ -394,8 +395,9 @@
             </div>
             <canvas id="pilotCanvas"></canvas>
             <div class="controls">
-                <label>Скорость <input type="range" id="fps" min="1" max="16" value="8"><span id="fpsOut">8</span> кадр/с</label>
+                <label>Цикл <input type="range" id="cycleRate" min="0.5" max="5" step="0.5" value="2"><span id="cycleOut">2</span> Гц</label>
                 <button type="button" class="btn" id="pauseBtn">Пауза</button>
+                <button type="button" class="btn" id="pilotModeBtn">Планирование</button>
             </div>
             <div class="sheet">
                 <img id="spriteFile" src="img/demo-pilot.png" alt="Спрайт-лист лётчика: три кадра по 16×16">
@@ -423,7 +425,7 @@
             <canvas id="pteroCanvas"></canvas>
             <div class="controls">
                 <button type="button" class="btn" id="pteroModeBtn">Планирование</button>
-                <label>Частота крыла <input type="range" id="flapRate" min="2" max="14" value="7"><span id="flapOut">7</span> Гц</label>
+                <label>Крыло <input type="range" id="flapRate" min="0.5" max="5" step="0.5" value="2.5"><span id="flapOut">2.5</span> Гц</label>
             </div>
             <div class="sheet">
                 <img class="sprite-wide" src="img/ptero-mask.png" alt="Слот-маска птеродактиля, 256×128">
@@ -497,15 +499,21 @@
         { id: "green", name: "Зелёный", body: "#2f9e63", hide: "#86d6ab", accent: "#dcfce7", ink: "#052e16" }
     ];
 
+    // Все частоты в демо — в герцах (циклов в секунду), чтобы ползунки
+    // биплана, лётчика и птеродактиля можно было сравнивать напрямую.
+    const TAU = Math.PI * 2;
+
     let palette = Palettes[0];
     let elapsed = 0;
     let paused = false;
-    let fps = 8;
+    let cycleRate = 2;
     let showParts = false;
     let tintedSheet = null;
     let pteroGlide = false;
     let planeGlide = false;
-    let flapRate = 7;
+    let pilotGlide = false;
+    let flapRate = 2.5;
+    let propRate = 4;
 
     const canvases = {
         plane: document.getElementById("planeCanvas"),
@@ -600,7 +608,7 @@
 
         ctx.save();
         ctx.translate(29, 0);
-        ctx.rotate(t * (glide ? 6 : 30));
+        ctx.rotate(t * TAU * propRate * (glide ? 0.2 : 1));
         ctx.strokeStyle = p.accent;
         ctx.lineWidth = 3;
         ctx.lineCap = "round";
@@ -735,23 +743,13 @@
         };
     }
 
-    // Птеродактиль — векторная модель: те же слоты палитры, но части
-    // двигаются независимо, как у биплана.
+
     // Птеродактиль — векторная модель: слоты палитры, независимые части.
     // Крылья мембранные, наездник на загривке, копьё ≈ хитбокс снаряда.
-    // Птеродактиль — векторная модель: слоты палитры, независимые части.
-    // Крылья мембранные, наездник на загривке, копьё ≈ хитбокс снаряда.
-    // Птеродактиль — векторная модель: слоты палитры, независимые части.
-    // Крылья мембранные, наездник на загривке, копьё ≈ хитбокс снаряда.
-    // Птеродактиль — векторная модель: слоты палитры, независимые части.
-    // Крылья мембранные, наездник на загривке, копьё ≈ хитбокс снаряда.
-    // Птеродактиль — векторная модель: слоты палитры, независимые части.
-    // Крылья мембранные, наездник на загривке, копьё ≈ хитбокс снаряда.
-    // Птеродактиль — векторная модель: слоты палитры, независимые части.
     // Габариты сопоставимы с бипланом: тонкий корпус, мембранные крылья.
     function drawPteroBody(ctx, t) {
         const p = palette;
-        const beat = Math.sin(t * Math.PI * 2 * flapRate * 0.12);
+        const beat = Math.sin(t * TAU * flapRate);
         const flap = pteroGlide ? 0 : beat;
         const pose = pteroGlide ? 1 : 0;
 
@@ -946,12 +944,18 @@
         ctx.lineWidth = 1.8;
         ctx.restore();
 
-        // Наездник-неандерталец.
+        // Наездник-неандерталец: покачивается в такт крыльям, нога болтается,
+        // рука с копьём делает короткий выпад. В планировании повязка
+        // натягивается парусом на древке.
         ctx.save();
-        ctx.translate(-8, -8);
-        ctx.rotate(pose ? 0.16 : beat * 0.04);
+        const riderPush = pteroGlide ? 0 : Math.sin(t * TAU * flapRate + 0.8) * 1.4;
+        const riderBob = pteroGlide ? Math.sin(t * 1.8) * 0.6 : beat * 0.9;
+        ctx.translate(-8, -8 + riderBob);
+        ctx.rotate(pose ? 0.16 : beat * 0.05);
 
-        // Нога по флангу.
+        // Нога по флангу — болтается в такт.
+        ctx.save();
+        ctx.rotate(pteroGlide ? 0.10 : Math.sin(t * TAU * flapRate + 1.2) * 0.12);
         ctx.strokeStyle = p.ink;
         ctx.lineWidth = 2.6;
         ctx.beginPath();
@@ -962,6 +966,35 @@
         ctx.strokeStyle = p.hide;
         ctx.lineWidth = 1.3;
         ctx.stroke();
+        ctx.restore();
+
+        // В планировании повязка натягивается парусом на копье.
+        if (pteroGlide) {
+            const billow = Math.sin(t * 3.2) * 1.2;
+            ctx.beginPath();
+            ctx.moveTo(-8 + riderPush, -14);
+            ctx.lineTo(26 + riderPush, -15);
+            ctx.quadraticCurveTo(18, -6 + billow, 6, -2.5);
+            ctx.quadraticCurveTo(-2, -6 + billow, -6, -12);
+            ctx.closePath();
+            ctx.fillStyle = p.hide;
+            ctx.fill();
+            ctx.strokeStyle = p.ink;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Полосы ткани — командный цвет.
+            ctx.strokeStyle = p.body;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(2, -13);
+            ctx.lineTo(9, -4.5);
+            ctx.moveTo(15, -13.6);
+            ctx.lineTo(14, -6);
+            ctx.stroke();
+            ctx.strokeStyle = p.ink;
+            ctx.lineWidth = 1.2;
+        }
 
         // Торс с наклоном вперёд.
         ctx.strokeStyle = p.ink;
@@ -988,12 +1021,12 @@
         ctx.fill();
         ctx.stroke();
 
-        // Рука к древку.
+        // Рука к древку — выпад на каждый взмах.
         ctx.strokeStyle = p.ink;
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.moveTo(2, -6);
-        ctx.lineTo(8, -11);
+        ctx.lineTo(8 + riderPush, -13);
         ctx.stroke();
         ctx.strokeStyle = p.accent;
         ctx.lineWidth = 1.2;
@@ -1027,17 +1060,17 @@
         ctx.strokeStyle = p.ink;
         ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.moveTo(-8, -14);
-        ctx.lineTo(26, -15);
+        ctx.moveTo(-8 + riderPush, -14);
+        ctx.lineTo(26 + riderPush, -15);
         ctx.stroke();
         ctx.strokeStyle = p.hide;
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.moveTo(25, -14);
-        ctx.lineTo(33, -16);
-        ctx.lineTo(27, -11);
+        ctx.moveTo(25 + riderPush, -14);
+        ctx.lineTo(33 + riderPush, -16);
+        ctx.lineTo(27 + riderPush, -11);
         ctx.closePath();
         ctx.fillStyle = p.accent;
         ctx.fill();
@@ -1059,7 +1092,7 @@
         const scale = Math.min(w / 150, h / 95);
         const bob = pteroGlide
             ? Math.sin(t * 1.6) * 2
-            : Math.sin(t * Math.PI * 2 * flapRate * 0.12) * 1.4;
+            : Math.sin(t * TAU * flapRate) * 1.4;
 
         ctx.save();
         ctx.translate(w / 2, h / 2 + bob + 6);
@@ -1080,6 +1113,54 @@
         tintedSheet = tintSprite(image, palette);
     }
 
+    // Купол парашюта: одна секция на кадр палитры, стропы к пилоту.
+    function drawCanopy(ctx, cx, y, rw, harnessY, t) {
+        const p = palette;
+        const billow = Math.sin(t * 2.4) * 1.5;
+
+        ctx.beginPath();
+        ctx.moveTo(cx - rw, y);
+        ctx.bezierCurveTo(
+            cx - rw * 0.55, y - rw * 0.68 - billow,
+            cx + rw * 0.55, y - rw * 0.68 - billow,
+            cx + rw, y);
+
+        const steps = 4;
+        for (let i = 1; i <= steps; i++) {
+            const x0 = cx + rw - (2 * rw) * (i - 1) / steps;
+            const x1 = cx + rw - (2 * rw) * i / steps;
+            ctx.quadraticCurveTo((x0 + x1) / 2, y - rw * 0.07, x1, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = p.body;
+        ctx.fill();
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Полосы купола.
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 2;
+        for (let i = 1; i < steps; i++) {
+            const x = cx - rw + (2 * rw) * i / steps;
+            ctx.beginPath();
+            ctx.moveTo(cx, y - rw * 0.62);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+        }
+
+        // Стропы.
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - rw, y);
+        ctx.lineTo(cx, harnessY);
+        ctx.lineTo(cx + rw, y);
+        ctx.moveTo(cx, y);
+        ctx.lineTo(cx, harnessY);
+        ctx.stroke();
+    }
+
     function drawPilot(t) {
         const view = views.pilot;
         if (!view) return;
@@ -1088,7 +1169,15 @@
         ctx.clearRect(0, 0, w, h);
         drawBackdrop(ctx, w, h);
 
+        const p = palette;
         const groundY = h * 0.76;
+        // Один цикл — три кадра. Частота в герцах общая с другими карточками.
+        const cycle = t * cycleRate * 3;
+        const frame = Math.floor(cycle) % 3;
+        const phase = cycle % 1;
+        const size = Math.max(3, Math.min(9, w / 65));
+        const spriteSize = 16 * size;
+
         ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -1096,36 +1185,52 @@
         ctx.lineTo(w * 0.92, groundY);
         ctx.stroke();
 
-        ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
-        ctx.font = "12px system-ui, sans-serif";
-        ctx.textAlign = "left";
+        if (!tintedSheet) {
+            ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
+            ctx.font = "12px system-ui, sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText("загрузка спрайта…", 14, 22);
+            return;
+        }
 
-        if (tintedSheet) {
-            const frame = Math.floor(t * fps) % 3;
-            const size = Math.max(3, Math.min(9, w / 65));
-            const spriteSize = 16 * size;
-            const phase = (t * fps) % 1;
+        // Тень на земле: под куполом она меньше и бледнее.
+        ctx.fillStyle = pilotGlide ? "rgba(2, 6, 23, 0.3)" : "rgba(2, 6, 23, 0.55)";
+        ctx.beginPath();
+        ctx.ellipse(w / 2, groundY + 2, spriteSize * (pilotGlide ? 0.18 : 0.3), 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (pilotGlide) {
+            const gsize = spriteSize * 0.72;
+            const sway = Math.sin(t * 1.4) * 6;
+            const cx = w / 2 + sway;
+            const baseY = h * 0.66 + Math.sin(t * 1.7) * 4;
+            const canopyY = baseY - gsize * 1.15;
+
+            drawCanopy(ctx, cx, canopyY, gsize * 1.28, baseY + gsize * 0.18, t);
+
+            ctx.save();
+            ctx.translate(cx, baseY + gsize * 0.5);
+            ctx.rotate(Math.sin(t * 1.1) * 0.05);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(tintedSheet, frame * 16, 0, 16, 16, -gsize / 2, -gsize / 2, gsize, gsize);
+            ctx.imageSmoothingEnabled = true;
+            ctx.restore();
+        } else {
             const bob = paused ? 0 : Math.sin(phase * Math.PI) * 2;
             const x = w / 2 - spriteSize / 2;
             const y = groundY - spriteSize - bob;
 
-            ctx.fillStyle = "rgba(2, 6, 23, 0.55)";
-            ctx.beginPath();
-            ctx.ellipse(w / 2, groundY + 2, spriteSize * 0.3, 4, 0, 0, Math.PI * 2);
-            ctx.fill();
-
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(tintedSheet, frame * 16, 0, 16, 16, x, y, spriteSize, spriteSize);
             ctx.imageSmoothingEnabled = true;
-
-            ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
-            ctx.fillText("кадр " + frame + " из 3", 14, 22);
-        } else {
-            ctx.fillText("загрузка спрайта…", 14, 22);
         }
 
+        ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText((pilotGlide ? "Планирование" : "Патруль") + " · кадр " + frame + " из 3", 14, 22);
         ctx.textAlign = "right";
-        ctx.fillText("Палитра: " + palette.name, w - 14, 22);
+        ctx.fillText("Палитра: " + p.name, w - 14, 22);
         ctx.textAlign = "left";
     }
 
@@ -1169,9 +1274,14 @@
         document.getElementById("planeLegend").hidden = !showParts;
     });
 
-    document.getElementById("fps").addEventListener("input", event => {
-        fps = Number(event.target.value);
-        document.getElementById("fpsOut").textContent = String(fps);
+    document.getElementById("cycleRate").addEventListener("input", event => {
+        cycleRate = Number(event.target.value);
+        document.getElementById("cycleOut").textContent = String(cycleRate);
+    });
+
+    document.getElementById("propRate").addEventListener("input", event => {
+        propRate = Number(event.target.value);
+        document.getElementById("propOut").textContent = String(propRate);
     });
 
     document.getElementById("pauseBtn").addEventListener("click", event => {
@@ -1194,6 +1304,11 @@
     document.getElementById("pteroModeBtn").addEventListener("click", event => {
         pteroGlide = !pteroGlide;
         event.currentTarget.textContent = pteroGlide ? "Полёт" : "Планирование";
+    });
+
+    document.getElementById("pilotModeBtn").addEventListener("click", event => {
+        pilotGlide = !pilotGlide;
+        event.currentTarget.textContent = pilotGlide ? "Патруль" : "Планирование";
     });
 
     document.getElementById("flapRate").addEventListener("input", event => {
