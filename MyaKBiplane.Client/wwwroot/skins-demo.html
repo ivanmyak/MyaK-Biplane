@@ -130,7 +130,7 @@
         width: 11px;
         height: 11px;
         border-radius: 3px;
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
     }
 
     .back {
@@ -262,6 +262,16 @@
         image-rendering: pixelated;
     }
 
+    .sheet img.sprite-wide,
+    .sheet canvas.sprite-wide {
+        width: 256px;
+        height: 128px;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 8px;
+        background: #020617;
+        image-rendering: pixelated;
+    }
+
     .sheet p { margin: 0; color: var(--muted); font-size: 13px; }
 
     .sheet strong { display: block; margin-bottom: 4px; color: var(--text); font-size: 13px; }
@@ -343,6 +353,7 @@
             <div class="palettes" id="palettes"></div>
             <div class="slots">
                 <span><i id="swBody"></i>корпус</span>
+                <span><i id="swHide"></i>шкура</span>
                 <span><i id="swAccent"></i>акцент</span>
                 <span><i id="swInk"></i>обводка</span>
             </div>
@@ -400,6 +411,36 @@
                 нужный кадр. Поэтому один файл работает для всех скинов.
             </p>
         </article>
+
+        <article class="card">
+            <div class="card-head">
+                <h2>Птеродактиль: спрайт</h2>
+                <span class="tag">кандидат</span>
+            </div>
+            <div class="sheet">
+                <canvas id="pteroCanvas" class="sprite-wide" width="256" height="128"></canvas>
+                <div>
+                    <strong>Маска 256×128</strong>
+                    <p>
+                        Мембранные крылья, наездник-неандерталец, копьё под хитбокс снаряда.
+                        Фон вырезан, кадр приведён к 2:1. Цвета мембран и шкуры — слоты палитры.
+                    </p>
+                    <div class="mask-key">
+                        <span><i style="background:#ff0000"></i>мембраны</span>
+                        <span><i style="background:#ff00ff"></i>шкура</span>
+                        <span><i style="background:#00ff00"></i>кость</span>
+                        <span><i style="background:#0000ff"></i>обводка</span>
+                    </div>
+                </div>
+            </div>
+            <p class="note">
+                Асимметрия: переднее крыло короче и выше заднего — по нему читается
+                направление полёта и сторона катапультирования. Исходник —
+                <a href="img/ptero-candidate.png">ptero-candidate.png</a>. Прошлый кандидат
+                (<a href="img/ptero-candidate-old.png">ptero-candidate-old.png</a>) отклонён:
+                прямоугольные крылья вместо мембран и копьё, перекрывающее голову.
+            </p>
+        </article>
     </section>
 
     <section class="grid three">
@@ -443,10 +484,10 @@
 
 <script>
     const Palettes = [
-        { id: "blue",  name: "Синий",   body: "#1b7fc4", accent: "#e2e8f0", ink: "#0f172a" },
-        { id: "red",   name: "Красный", body: "#d9302f", accent: "#fee2e2", ink: "#450a0a" },
-        { id: "gold",  name: "Золотой", body: "#d4a017", accent: "#fff4c2", ink: "#3b2a05" },
-        { id: "green", name: "Зелёный", body: "#2f9e63", accent: "#dcfce7", ink: "#052e16" }
+        { id: "blue",  name: "Синий",   body: "#1b7fc4", hide: "#7dd3fc", accent: "#e2e8f0", ink: "#0f172a" },
+        { id: "red",   name: "Красный", body: "#d9302f", hide: "#f7a3a0", accent: "#fee2e2", ink: "#450a0a" },
+        { id: "gold",  name: "Золотой", body: "#d4a017", hide: "#f3d37a", accent: "#fff4c2", ink: "#3b2a05" },
+        { id: "green", name: "Зелёный", body: "#2f9e63", hide: "#86d6ab", accent: "#dcfce7", ink: "#052e16" }
     ];
 
     let palette = Palettes[0];
@@ -653,6 +694,7 @@
         const bytes = data.data;
         const slots = [
             { r: 255, g: 0, b: 0, hex: p.body },
+            { r: 255, g: 0, b: 255, hex: p.hide },
             { r: 0, g: 255, b: 0, hex: p.accent },
             { r: 0, g: 0, b: 255, hex: p.ink }
         ].map(slot => ({ ...slot, ...hexToRgb(slot.hex) }));
@@ -683,6 +725,18 @@
         const image = document.getElementById("spriteFile");
         if (!image.complete || image.naturalWidth === 0) return;
         tintedSheet = tintSprite(image, palette);
+    }
+
+    // Птеродактиль — та же маска со слотами, только крупнее и без кадров.
+    function rebuildPtero() {
+        if (!pteroImage.complete || pteroImage.naturalWidth === 0) return;
+
+        const canvas = document.getElementById("pteroCanvas");
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(tintSprite(pteroImage, palette), 0, 0);
+        ctx.imageSmoothingEnabled = true;
     }
 
     function drawPilot(t) {
@@ -742,10 +796,12 @@
         }
 
         document.getElementById("swBody").style.background = palette.body;
+        document.getElementById("swHide").style.background = palette.hide;
         document.getElementById("swAccent").style.background = palette.accent;
         document.getElementById("swInk").style.background = palette.ink;
 
         rebuildTint();
+        rebuildPtero();
     }
 
     function buildPaletteButtons() {
@@ -788,6 +844,13 @@
         rebuildTint();
     } else {
         spriteFile.addEventListener("load", rebuildTint, { once: true });
+    }
+
+    const pteroImage = new Image();
+    pteroImage.src = "img/ptero-mask.png";
+    pteroImage.addEventListener("load", rebuildPtero, { once: true });
+    if (pteroImage.complete && pteroImage.naturalWidth > 0) {
+        rebuildPtero();
     }
 
     buildPaletteButtons();
