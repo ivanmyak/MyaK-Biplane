@@ -429,28 +429,22 @@
                 <button type="button" class="btn" id="pteroModeBtn">Планирование</button>
                 <button type="button" class="btn" id="pteroEjectBtn">Катапульта</button>
                 <label>Крыло <input type="range" id="flapRate" min="0.5" max="5" step="0.5" value="2.5"><span id="flapOut">2.5</span> Гц</label>
+                <label><input type="checkbox" id="showPteroParts"> показать части и якоря</label>
             </div>
-            <div class="sheet">
-                <img class="sprite-wide" src="img/ptero-mask.png" alt="Слот-маска птеродактиля, 256×128">
-                <div>
-                    <strong>Маска 256×128</strong>
-                    <p>
-                        Тот же силуэт, сведённый к слотам. Вектор — основной путь, маска —
-                        запасной: её можно подставить вместо модели без правок симуляции.
-                    </p>
-                    <div class="mask-key">
-                        <span><i style="background:#ff0000"></i>мембраны</span>
-                        <span><i style="background:#ff00ff"></i>шкура</span>
-                        <span><i style="background:#00ff00"></i>кость</span>
-                        <span><i style="background:#0000ff"></i>обводка</span>
-                    </div>
-                </div>
+            <div class="legend" id="pteroLegend" hidden>
+                <span><i style="background:#38bdf8"></i>корпус</span>
+                <span><i style="background:#fbbf24"></i>крылья</span>
+                <span><i style="background:#a78bfa"></i>хвост</span>
+                <span><i style="background:#34d399"></i>наездник</span>
+                <span><i style="background:#f87171"></i>якоря: клюв, копьё, пилот, хвост</span>
             </div>
             <p class="note">
                 Крылья машут в противофазе, корпус покачивается, наездник держит копьё.
                 В планировании крылья разводятся шире и замирают, аппарат чуть задирает нос.
                 Кнопка «Катапульта» показывает наездника отдельно: повязка натягивается
                 над ним куполом, ноги болтаются, попа и спина читаются в профиль.
+                «Показать части и якоря» раскрывает корпус, крылья, хвост и наездника,
+                а также точки клюва, копья, пилота и хвоста.
                 Асимметрия: заднее крыло короче переднего — по перекосу читается
                 направление полёта и сторона катапультирования.
             </p>
@@ -478,6 +472,31 @@
                 Части аппарата и якоря. Включи «показать части»: корпус, крылья, хвост и
                 кабина — узлы; винт, выстрел и пилот — точки, к которым крепятся эффекты.
             </p>
+        </article>
+    </section>
+
+    <section class="grid" style="grid-template-columns: 1fr; margin-top: 18px;">
+        <article class="card">
+            <div class="card-head">
+                <h3>Маска птеродактиля: запасной путь</h3>
+                <span class="tag">референс</span>
+            </div>
+            <div class="sheet">
+                <img class="sprite-wide" src="img/ptero-mask.png" alt="Слот-маска птеродактиля, 256×128">
+                <div>
+                    <strong>Маска 256×128</strong>
+                    <p>
+                        Тот же силуэт, сведённый к слотам. Вектор — основной путь, маска —
+                        запасной: её можно подставить вместо модели без правок симуляции.
+                    </p>
+                    <div class="mask-key">
+                        <span><i style="background:#ff0000"></i>мембраны</span>
+                        <span><i style="background:#ff00ff"></i>шкура</span>
+                        <span><i style="background:#00ff00"></i>кость</span>
+                        <span><i style="background:#0000ff"></i>обводка</span>
+                    </div>
+                </div>
+            </div>
         </article>
     </section>
 
@@ -513,6 +532,7 @@
     let paused = false;
     let cycleRate = 2;
     let showParts = false;
+    let showPteroParts = false;
     let tintedSheet = null;
     let pteroGlide = false;
     let pteroEject = false;
@@ -918,6 +938,93 @@
     // Птеродактиль — векторная модель: слоты палитры, независимые части.
     // Крылья мембранные, наездник на загривке, копьё ≈ хитбокс снаряда.
     // Габариты сопоставимы с бипланом: тонкий корпус, мембранные крылья.
+    // Скелет птеродактиля: те же части и якоря, что у биплана.
+    function drawPteroParts(ctx, t) {
+        const beat = Math.sin(t * TAU * flapRate);
+        const flap = pteroGlide ? 0 : beat;
+        const pose = pteroGlide ? 1 : 0;
+
+        const part = (x, y, w, h, r, c) => {
+            pathRoundRect(ctx, x, y, w, h, r);
+            ctx.globalAlpha = 0.16;
+            ctx.fillStyle = c;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.setLineDash([3, 2]);
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = c;
+            ctx.stroke();
+        };
+
+        ctx.save();
+
+        // Корпус.
+        part(-25, -9, 43, 18, 7, "#38bdf8");
+        // Хвост.
+        part(-46, -8, 22, 12, 4, "#a78bfa");
+        // Голова и шея.
+        part(13, -16, 16, 12, 5, "#34d399");
+
+        // Дальнее крыло — вдоль его оси.
+        ctx.save();
+        ctx.translate(2, -6);
+        ctx.rotate((pose ? -0.34 : -0.12) - flap * 0.18);
+        ctx.translate(-13, -13.5);
+        ctx.rotate(Math.atan2(-27, -26));
+        part(-19, -7, 38, 14, 5, "#fbbf24");
+        ctx.restore();
+
+        // Переднее крыло — вдоль его оси.
+        ctx.save();
+        ctx.translate(10, 1);
+        ctx.rotate((pose ? 0.46 : 0.14) + flap * 0.16);
+        ctx.translate(14.5, 8);
+        ctx.rotate(Math.atan2(16, 29));
+        part(-16.5, -6, 33, 12, 5, "#fbbf24");
+        ctx.restore();
+
+        // Наездник.
+        const riderBob = pteroGlide ? Math.sin(t * 1.8) * 0.6 : beat * 0.9;
+        ctx.save();
+        ctx.translate(-8, -8 + riderBob);
+        ctx.rotate(pose ? 0.16 : beat * 0.05);
+        part(-7, -17, 17, 25, 6, "#34d399");
+        ctx.restore();
+
+        ctx.restore();
+
+        // Якоря.
+        const anchors = [
+            { x: 41, y: -7, label: "клюв", dy: -4 },
+            { x: 25, y: -24, label: "копьё", dy: -3 },
+            { x: -8, y: -16, label: "пилот", dy: -4 },
+            { x: -45, y: -3, label: "хвост", dy: 8 }
+        ];
+
+        ctx.setLineDash([]);
+        ctx.font = "700 5px system-ui, sans-serif";
+        ctx.textAlign = "center";
+
+        for (const anchor of anchors) {
+            ctx.fillStyle = "#f87171";
+            ctx.beginPath();
+            ctx.arc(anchor.x, anchor.y, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(anchor.x - 1.4, anchor.y);
+            ctx.lineTo(anchor.x + 1.4, anchor.y);
+            ctx.moveTo(anchor.x, anchor.y - 1.4);
+            ctx.lineTo(anchor.x, anchor.y + 1.4);
+            ctx.stroke();
+
+            ctx.fillStyle = "#fecaca";
+            ctx.fillText(anchor.label, anchor.x, anchor.y + anchor.dy);
+        }
+    }
+
     function drawPteroBody(ctx, t) {
         const p = palette;
         const beat = Math.sin(t * TAU * flapRate);
@@ -1450,6 +1557,7 @@
             ctx.rotate((pteroGlide ? -0.06 : 0) + (Math.sin(t * 0.8) * 0.03));
             ctx.scale(scale, scale);
             drawPteroBody(ctx, t);
+            if (showPteroParts) drawPteroParts(ctx, t);
             ctx.restore();
         }
 
@@ -1625,6 +1733,11 @@
     document.getElementById("showParts").addEventListener("change", event => {
         showParts = event.target.checked;
         document.getElementById("planeLegend").hidden = !showParts;
+    });
+
+    document.getElementById("showPteroParts").addEventListener("change", event => {
+        showPteroParts = event.target.checked;
+        document.getElementById("pteroLegend").hidden = !showPteroParts;
     });
 
     document.getElementById("cycleRate").addEventListener("input", event => {
