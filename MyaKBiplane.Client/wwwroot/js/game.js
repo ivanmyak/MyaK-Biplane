@@ -1261,69 +1261,568 @@
         ctx.restore();
     }
 
-    function drawBiplane(ctx, plane, elapsed) {
-        const color = slotColor(plane.slot);
-        const fill = plane.hitFlash > 0 ? "#ffffff" : color;
+    // В игре у команды один слот, поэтому вторичные цвета выводим из него.
+    const planeSkins = {
+        0: { hide: "#7dd3fc", accent: "#e2e8f0" },
+        1: { hide: "#f7a3a0", accent: "#fee2e2" }
+    };
 
+    // Модели нарисованы в своих единицах (~80 длиной) и вписаны в хитбокс.
+    const planeModelScale = 0.66;
+
+    function planePalette(slot, hitFlash) {
+        if (hitFlash > 0) {
+            return {
+                body: "#ffffff",
+                hide: "#ffffff",
+                accent: "#ffffff",
+                ink: "rgba(4, 18, 31, 0.45)"
+            };
+        }
+
+        const skin = planeSkins[slot] || planeSkins[0];
+        return {
+            body: slotColor(slot),
+            hide: skin.hide,
+            accent: skin.accent,
+            ink: "rgba(4, 18, 31, 0.82)"
+        };
+    }
+
+    // Биплан в профиль, три четверти: нос справа, кабина на спине,
+    // крылья идут диагонально. Кабина сдвинута к хвосту, поэтому
+    // читается сторона катапультирования.
+    function drawBiplaneModel(ctx, p, elapsed, abandoned) {
         ctx.lineWidth = 2;
-        ctx.strokeStyle = "rgba(2, 6, 23, 0.65)";
-        ctx.fillStyle = fill;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
 
-        pathRoundRect(ctx, -27, -6, 54, 12, 6);
+        // Хвостовой стабилизатор.
+        ctx.fillStyle = p.hide;
+        ctx.strokeStyle = p.ink;
+        ctx.beginPath();
+        ctx.moveTo(-43, -1.5);
+        ctx.lineTo(-24, -3.5);
+        ctx.lineTo(-24, 0.5);
+        ctx.lineTo(-43, 3);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = fill;
-        ctx.fillRect(-8, -27, 16, 18);
-        ctx.fillRect(-8, 9, 16, 18);
-        ctx.strokeRect(-8, -27, 16, 18);
-        ctx.strokeRect(-8, 9, 16, 18);
+        // Киль.
+        ctx.fillStyle = p.body;
+        ctx.beginPath();
+        ctx.moveTo(-41, -2);
+        ctx.lineTo(-38, -18);
+        ctx.quadraticCurveTo(-32, -13, -28, -3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
 
-        ctx.fillRect(-27, -13, 7, 26);
-        ctx.strokeRect(-27, -13, 7, 26);
+        // Нижнее крыло.
+        ctx.beginPath();
+        ctx.moveTo(-19, 7);
+        ctx.lineTo(14, 8);
+        ctx.quadraticCurveTo(18, 8.4, 18, 11);
+        ctx.quadraticCurveTo(18, 14, 14, 14.6);
+        ctx.lineTo(-19, 13.4);
+        ctx.quadraticCurveTo(-22, 13, -22, 10.4);
+        ctx.quadraticCurveTo(-22, 8, -19, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
 
-        // Кабина пилота вместо стрелки катапульты: открытый проём,
-        // лобовое стекло, плечи и голова лётчика. Видно, откуда он выпрыгивает.
-        pathRoundRect(ctx, -6, -4.2, 13, 8.4, 3.4);
-        ctx.fillStyle = "rgba(2, 6, 23, 0.78)";
+        // Верхнее крыло: сдвинуто вперёд и приподнято.
+        ctx.beginPath();
+        ctx.moveTo(-16, -21);
+        ctx.lineTo(15, -19);
+        ctx.quadraticCurveTo(19, -18.5, 19, -16);
+        ctx.quadraticCurveTo(19, -13.5, 15, -13);
+        ctx.lineTo(-16, -15);
+        ctx.quadraticCurveTo(-19, -15.5, -19, -18);
+        ctx.quadraticCurveTo(-19, -20.5, -16, -21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Светлая нижняя кромка верхнего крыла.
+        ctx.strokeStyle = p.hide;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-15, -15.6);
+        ctx.lineTo(14, -13.6);
+        ctx.stroke();
+
+        // Межкрыльевые стойки у законцовок.
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(16, -13.4);
+        ctx.lineTo(17, 12.6);
+        ctx.moveTo(-17, -15.2);
+        ctx.lineTo(-19, 12);
+        ctx.stroke();
+
+        // Кабанные стойки от фюзеляжа к верхнему крылу.
+        ctx.strokeStyle = p.hide;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-6, -6);
+        ctx.lineTo(-6, -15);
+        ctx.moveTo(5, -6.6);
+        ctx.lineTo(5, -13.6);
+        ctx.stroke();
+
+        // Фюзеляж.
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 2;
+        ctx.fillStyle = p.body;
+        ctx.beginPath();
+        ctx.moveTo(26, -4);
+        ctx.bezierCurveTo(20, -7, 12, -7.4, 2, -7);
+        ctx.bezierCurveTo(-10, -6.4, -26, -6, -40, -3);
+        ctx.lineTo(-40, 1);
+        ctx.bezierCurveTo(-28, 3, -12, 4.8, 2, 5);
+        ctx.bezierCurveTo(12, 5.2, 22, 5, 26, 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Светлое брюхо.
+        ctx.beginPath();
+        ctx.moveTo(-38, 0.7);
+        ctx.bezierCurveTo(-26, 2.8, -10, 4.5, 2, 4.7);
+        ctx.bezierCurveTo(12, 4.9, 22, 4.6, 25, 2.6);
+        ctx.bezierCurveTo(20, 4, 10, 4.2, 2, 3.9);
+        ctx.bezierCurveTo(-10, 3.4, -26, 2, -38, 0.7);
+        ctx.closePath();
+        ctx.fillStyle = p.hide;
         ctx.fill();
 
-        // Лобовое стекло спереди.
-        ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
+        // Капот двигателя.
+        ctx.fillStyle = p.body;
+        ctx.strokeStyle = p.ink;
         ctx.beginPath();
-        ctx.moveTo(6, -3.2);
-        ctx.lineTo(8.6, 0);
-        ctx.lineTo(6, 3.2);
+        ctx.ellipse(26, -0.5, 6.4, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Передняя кромка капота.
+        ctx.strokeStyle = p.hide;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(28, -0.5, 3.2, 6.2, 0, -Math.PI / 2, Math.PI / 2);
+        ctx.stroke();
+
+        // Кабина: открытый проём на спине.
+        ctx.fillStyle = p.ink;
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(4, -6.4, 9, 3.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Козырёк кабины.
+        ctx.fillStyle = "rgba(226, 232, 240, 0.8)";
+        ctx.beginPath();
+        ctx.moveTo(12.4, -7.2);
+        ctx.lineTo(15, -14);
+        ctx.lineTo(13.4, -7);
         ctx.closePath();
         ctx.fill();
 
-        // Плечи и голова лётчика. В бесхозном аппарате кабина пустая.
-        if (!plane.abandoned) {
-            ctx.fillStyle = "rgba(203, 213, 225, 0.95)";
-            pathRoundRect(ctx, -4.6, -2.4, 4.6, 4.8, 1.8);
-            ctx.fill();
-
-            ctx.fillStyle = "rgba(241, 245, 249, 0.98)";
+        // Лётчик в профиль. В бесхозном аппарате кабина пустая.
+        if (!abandoned) {
+            // Шарф.
+            ctx.strokeStyle = p.accent;
+            ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.arc(-2.4, 0, 2.1, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(3, -7);
+            ctx.quadraticCurveTo(-5, -8.4, -13, -7.2);
+            ctx.stroke();
 
-            // Тёмный визор.
-            ctx.fillStyle = "rgba(2, 6, 23, 0.7)";
+            // Плечи и спина.
+            ctx.fillStyle = p.body;
+            ctx.strokeStyle = p.ink;
+            ctx.lineWidth = 1.3;
             ctx.beginPath();
-            ctx.ellipse(-1.6, 0, 1.3, 0.8, 0, 0, Math.PI * 2);
+            ctx.moveTo(0, -5.6);
+            ctx.lineTo(-0.6, -9.4);
+            ctx.quadraticCurveTo(3, -10.6, 6.6, -9.4);
+            ctx.lineTo(7, -5.4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Голова.
+            ctx.fillStyle = p.accent;
+            ctx.beginPath();
+            ctx.arc(3.4, -10.8, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Шлем.
+            ctx.fillStyle = p.body;
+            ctx.beginPath();
+            ctx.arc(3.4, -10.8, 3.3, Math.PI * 1.02, Math.PI * 1.98);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Очки.
+            ctx.fillStyle = p.ink;
+            ctx.beginPath();
+            ctx.ellipse(5.6, -10.8, 1.5, 1.05, 0, 0, Math.PI * 2);
             ctx.fill();
         }
 
-        ctx.save();
-        ctx.translate(29, 0);
-        ctx.rotate(elapsed * 38);
-        ctx.strokeStyle = "rgba(226, 232, 240, 0.75)";
-        ctx.lineWidth = 3;
+        // Шасси: стойка и колесо.
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(0, -11);
-        ctx.lineTo(0, 11);
+        ctx.moveTo(6, 5);
+        ctx.lineTo(8, 14);
         ctx.stroke();
+        ctx.fillStyle = p.ink;
+        ctx.beginPath();
+        ctx.arc(8, 16.4, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = p.hide;
+        ctx.beginPath();
+        ctx.arc(8, 16.4, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Винт сбоку — узкий вращающийся эллипс.
+        const a = elapsed * Math.PI * 2 * 4;
+        const spinX = Math.sin(a) * 2.6;
+        const spinY = Math.cos(a) * 12;
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(33 + spinX, -spinY - 0.5);
+        ctx.lineTo(33 - spinX, spinY - 0.5);
+        ctx.stroke();
+
+        // Кок винта.
+        ctx.fillStyle = p.ink;
+        ctx.beginPath();
+        ctx.arc(33, -0.5, 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Птеродактиль: мембранные крылья, тонкое тело, наездник на загривке.
+    // Крылья машут, поэтому модель остаётся анимированной, а не маской.
+    function drawPterodactylModel(ctx, p, elapsed, abandoned) {
+        const beat = Math.sin(elapsed * Math.PI * 2 * 2.5);
+        const flap = beat;
+
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.8;
+
+        // Дальнее крыло: от плеча назад и вверх, короче переднего.
+        ctx.save();
+        ctx.translate(2, -6);
+        ctx.rotate(-0.12 - flap * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(-6, -9, -16, -20, -26, -27);
+        ctx.bezierCurveTo(-24, -17, -19, -10, -13, -5);
+        ctx.bezierCurveTo(-8, -3, -4, -1, 0, 0);
+        ctx.closePath();
+        ctx.fillStyle = p.body;
+        ctx.fill();
+        ctx.stroke();
+
+        // Кость переднего края и рёбра мембраны.
+        ctx.strokeStyle = p.hide;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(-6, -9, -16, -20, -26, -27);
+        ctx.stroke();
+        ctx.globalAlpha = 0.35;
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-2, -1);
+        ctx.lineTo(-15, -12);
+        ctx.moveTo(-3, -2);
+        ctx.lineTo(-10, -6);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.8;
+        ctx.restore();
+
+        // Хвост с ромбовидной лопастью.
+        ctx.beginPath();
+        ctx.moveTo(-22, 1);
+        ctx.lineTo(-38, -2);
+        ctx.stroke();
+        ctx.strokeStyle = p.hide;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-45, -3);
+        ctx.lineTo(-42, -7);
+        ctx.lineTo(-39, -3);
+        ctx.lineTo(-42, 1);
+        ctx.closePath();
+        ctx.fillStyle = p.body;
+        ctx.fill();
+        ctx.stroke();
+        ctx.lineWidth = 1.8;
+
+        // Тело: спина командным цветом, брюхо светлым.
+        ctx.beginPath();
+        ctx.moveTo(-24, 0);
+        ctx.bezierCurveTo(-20, -5, -6, -8, 8, -6);
+        ctx.bezierCurveTo(14, -5, 17, -3, 18, 0);
+        ctx.lineTo(17, 3);
+        ctx.bezierCurveTo(12, 6, 0, 8, -10, 6);
+        ctx.bezierCurveTo(-20, 5, -24, 2, -24, 0);
+        ctx.closePath();
+        ctx.fillStyle = p.hide;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-24, 0);
+        ctx.bezierCurveTo(-20, -5, -6, -8, 8, -6);
+        ctx.bezierCurveTo(14, -5, 17, -3, 18, 0);
+        ctx.lineTo(4, 1);
+        ctx.bezierCurveTo(-8, 0, -18, 1, -24, 0);
+        ctx.closePath();
+        ctx.fillStyle = p.body;
+        ctx.fill();
+
+        // Задние лапы.
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-6, 6);
+        ctx.quadraticCurveTo(-11, 9, -15, 9);
+        ctx.moveTo(-2, 7);
+        ctx.quadraticCurveTo(-6, 10, -10, 10);
+        ctx.stroke();
+        ctx.strokeStyle = p.hide;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.8;
+
+        // Шея: короткая и тонкая, начинается внутри груди.
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(14, -2);
+        ctx.quadraticCurveTo(17, -7, 21, -9);
+        ctx.stroke();
+        ctx.strokeStyle = p.body;
+        ctx.lineWidth = 3.6;
+        ctx.stroke();
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.8;
+
+        // Череп.
+        ctx.beginPath();
+        ctx.moveTo(16, -12);
+        ctx.bezierCurveTo(18, -15, 24, -15, 26, -11);
+        ctx.lineTo(25, -6);
+        ctx.bezierCurveTo(21, -6, 17, -8, 16, -12);
+        ctx.closePath();
+        ctx.fillStyle = p.body;
+        ctx.fill();
+        ctx.stroke();
+
+        // Гребень.
+        ctx.beginPath();
+        ctx.moveTo(18, -13);
+        ctx.lineTo(11, -21);
+        ctx.lineTo(25, -13);
+        ctx.closePath();
+        ctx.fillStyle = p.body;
+        ctx.fill();
+        ctx.stroke();
+
+        // Клюв: кость, длинный и узкий.
+        ctx.beginPath();
+        ctx.moveTo(22, -12);
+        ctx.lineTo(41, -7);
+        ctx.lineTo(24, -7);
+        ctx.closePath();
+        ctx.fillStyle = p.accent;
+        ctx.fill();
+        ctx.stroke();
+
+        // Рот.
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(25, -9);
+        ctx.lineTo(36, -8);
+        ctx.stroke();
+        ctx.lineWidth = 1.8;
+
+        // Глаз.
+        ctx.fillStyle = p.ink;
+        ctx.beginPath();
+        ctx.arc(19, -11, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Переднее крыло: вперёд и вниз, длиннее заднего.
+        ctx.save();
+        ctx.translate(10, 1);
+        ctx.rotate(0.14 + flap * 0.16);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(9, 7, 19, 13, 29, 16);
+        ctx.bezierCurveTo(25, 9, 19, 5, 13, 4);
+        ctx.bezierCurveTo(8, 3, 3, 1, 0, 0);
+        ctx.closePath();
+        ctx.fillStyle = p.body;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = p.hide;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(9, 7, 19, 13, 29, 16);
+        ctx.stroke();
+
+        ctx.globalAlpha = 0.35;
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(1, 0);
+        ctx.lineTo(16, 5);
+        ctx.moveTo(1, 1);
+        ctx.lineTo(9, 3);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.8;
+        ctx.restore();
+
+        // Наездник-неандерталец: покачивается в такт крыльям, нога болтается,
+        // рука с копьём делает короткий выпад. В бесхозной машине его нет.
+        ctx.save();
+        const riderPush = Math.sin(elapsed * Math.PI * 2 * 2.5 + 0.8) * 1.4;
+        const riderBob = beat * 0.9;
+        ctx.translate(-8, -8 + riderBob);
+        ctx.rotate(beat * 0.05);
+
+        if (!abandoned) {
+            // Нога по флангу — болтается в такт.
+            ctx.save();
+            ctx.rotate(Math.sin(elapsed * Math.PI * 2 * 2.5 + 1.2) * 0.12);
+            ctx.strokeStyle = p.ink;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(4, 3);
+            ctx.lineTo(2, 7);
+            ctx.stroke();
+            ctx.strokeStyle = p.hide;
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
+            ctx.restore();
+
+            // Торс с наклоном вперёд.
+            ctx.strokeStyle = p.ink;
+            ctx.lineWidth = 1.2;
+            ctx.fillStyle = p.accent;
+            ctx.beginPath();
+            ctx.moveTo(-4, 0);
+            ctx.lineTo(-5, -6);
+            ctx.quadraticCurveTo(-1, -9, 2, -6);
+            ctx.lineTo(3, 0);
+            ctx.quadraticCurveTo(0, 2, -4, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Набедренная повязка — командный цвет.
+            ctx.beginPath();
+            ctx.moveTo(-4, -1);
+            ctx.lineTo(3, -3);
+            ctx.lineTo(3, 0);
+            ctx.lineTo(-3, 2);
+            ctx.closePath();
+            ctx.fillStyle = p.body;
+            ctx.fill();
+            ctx.stroke();
+
+            // Рука к древку — выпад на каждый взмах.
+            ctx.strokeStyle = p.ink;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(2, -6);
+            ctx.lineTo(8 + riderPush, -13);
+            ctx.stroke();
+            ctx.strokeStyle = p.accent;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Голова.
+            ctx.strokeStyle = p.ink;
+            ctx.lineWidth = 1.2;
+            ctx.fillStyle = p.accent;
+            ctx.beginPath();
+            ctx.arc(0, -11, 3.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Волосы.
+            ctx.fillStyle = p.ink;
+            ctx.beginPath();
+            ctx.arc(0, -12, 3.5, Math.PI * 0.95, Math.PI * 1.95);
+            ctx.closePath();
+            ctx.fill();
+
+            // Борода.
+            ctx.beginPath();
+            ctx.moveTo(2, -8);
+            ctx.lineTo(3, -4);
+            ctx.lineTo(0, -6);
+            ctx.closePath();
+            ctx.fill();
+
+            // Копьё над головой, наконечник впереди.
+            ctx.strokeStyle = p.ink;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(-8 + riderPush, -14);
+            ctx.lineTo(26 + riderPush, -15);
+            ctx.stroke();
+            ctx.strokeStyle = p.hide;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(25 + riderPush, -14);
+            ctx.lineTo(33 + riderPush, -16);
+            ctx.lineTo(27 + riderPush, -11);
+            ctx.closePath();
+            ctx.fillStyle = p.accent;
+            ctx.fill();
+            ctx.strokeStyle = p.ink;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    function drawBiplane(ctx, plane, elapsed) {
+        const p = planePalette(plane.slot, plane.hitFlash);
+
+        ctx.save();
+        ctx.scale(planeModelScale, planeModelScale);
+        drawBiplaneModel(ctx, p, elapsed, plane.abandoned);
         ctx.restore();
 
         if (plane.boost > 0) {
@@ -1338,101 +1837,12 @@
     }
 
     function drawPterodactyl(ctx, plane, elapsed) {
-        const color = slotColor(plane.slot);
-        const fill = plane.hitFlash > 0 ? "#ffffff" : color;
-        const flap = Math.sin(elapsed * 13) * 7;
+        const p = planePalette(plane.slot, plane.hitFlash);
 
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = "rgba(2, 6, 23, 0.65)";
-        ctx.fillStyle = fill;
-
-        ctx.beginPath();
-        ctx.moveTo(-2, -3);
-        ctx.lineTo(-18, -30 - flap);
-        ctx.lineTo(9, -11);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(-2, 3);
-        ctx.lineTo(-18, 30 + flap);
-        ctx.lineTo(9, 11);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.ellipse(-2, 0, 20, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(17, -5);
-        ctx.lineTo(31, 0);
-        ctx.lineTo(17, 5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(-22, -6);
-        ctx.lineTo(-36, 0);
-        ctx.lineTo(-22, 6);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "rgba(2, 6, 23, 0.7)";
-        ctx.beginPath();
-        ctx.arc(-1, -3, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Гребень и лётчик на спине: отсюда катапульта, вместо стрелки — моделька.
-        ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
-
-        for (let i = 0; i < 3; i += 1) {
-            const crestX = 6 - (i * 11);
-            ctx.beginPath();
-            ctx.moveTo(crestX, -8);
-            ctx.lineTo(crestX - 3, -16);
-            ctx.lineTo(crestX + 3, -8);
-            ctx.closePath();
-            ctx.fill();
-        }
-
-        // Маленький лётчик на спине. В бесхозном аппарате его уже нет.
-        if (!plane.abandoned) {
-            ctx.fillStyle = "rgba(248, 250, 252, 0.96)";
-            ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
-            ctx.lineWidth = 1.1;
-
-            ctx.beginPath();
-            ctx.arc(0, -21, 2.8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-
-            pathRoundRect(ctx, -2, -18.5, 4, 7, 1.5);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.moveTo(-2, -16);
-            ctx.lineTo(-5, -12.5);
-            ctx.moveTo(2, -16);
-            ctx.lineTo(5, -12.5);
-            ctx.moveTo(-1.5, -11.5);
-            ctx.lineTo(-4, -7.5);
-            ctx.moveTo(1.5, -11.5);
-            ctx.lineTo(4, -7.5);
-            ctx.stroke();
-
-            // Тёмный визор на голове.
-            ctx.fillStyle = "rgba(15, 23, 42, 0.6)";
-            ctx.beginPath();
-            ctx.ellipse(0, -21.2, 1.8, 0.9, 0, 0, Math.PI * 2);
-            ctx.fill();
-        }
+        ctx.save();
+        ctx.scale(planeModelScale, planeModelScale);
+        drawPterodactylModel(ctx, p, elapsed, plane.abandoned);
+        ctx.restore();
 
         if (plane.charge > 0) {
             ctx.strokeStyle = `rgba(250, 204, 21, ${0.25 + plane.charge * 0.65})`;
@@ -1450,12 +1860,181 @@
         if (plane.dashCooldown > 2.25) {
             ctx.fillStyle = "rgba(167, 243, 208, 0.7)";
             ctx.beginPath();
-            ctx.moveTo(-24, -5);
-            ctx.lineTo(-44, 0);
-            ctx.lineTo(-24, 5);
+            ctx.moveTo(-30, -5);
+            ctx.lineTo(-50, 0);
+            ctx.lineTo(-30, 5);
             ctx.closePath();
             ctx.fill();
         }
+    }
+
+    // Катапультировавшийся наездник: набедренная повязка натягивается над
+    // ним куполом. Видны спина, попа и болтающиеся ноги — тот же профиль,
+    // что у аппаратов.
+    function drawEjectedNative(ctx, p, elapsed) {
+        const sway = Math.sin(elapsed * 1.6) * 0.10;
+        const billow = Math.sin(elapsed * 2.2) * 1.6;
+        const legSwing = Math.sin(elapsed * 1.8 + 0.6) * 2.4;
+        ctx.save();
+        ctx.rotate(sway);
+
+        // Купол из повязки.
+        ctx.beginPath();
+        ctx.moveTo(-26, -14);
+        ctx.bezierCurveTo(-18, -34 - billow, 14, -36 - billow, 26, -16);
+        ctx.quadraticCurveTo(18, -10 + billow * 0.4, 8, -12);
+        ctx.quadraticCurveTo(0, -14 - billow * 0.3, -8, -11);
+        ctx.quadraticCurveTo(-18, -9 - billow * 0.4, -26, -14);
+        ctx.closePath();
+        ctx.fillStyle = p.body;
+        ctx.fill();
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Командные полосы на ткани.
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-14, -26);
+        ctx.lineTo(-9, -12.5);
+        ctx.moveTo(2, -30);
+        ctx.lineTo(1, -13);
+        ctx.moveTo(17, -26);
+        ctx.lineTo(13, -13);
+        ctx.stroke();
+
+        // Стропы к рукам.
+        ctx.strokeStyle = p.hide;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-26, -14);
+        ctx.lineTo(-6, -9);
+        ctx.moveTo(26, -16);
+        ctx.lineTo(8, -9);
+        ctx.stroke();
+
+        // Руки, поднятые к стропам.
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 3.4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-2, -2.5);
+        ctx.lineTo(-6, -9);
+        ctx.moveTo(4.5, -2);
+        ctx.lineTo(8, -9);
+        ctx.stroke();
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Кисти.
+        ctx.fillStyle = p.accent;
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1;
+        for (const hand of [[-6, -9], [8, -9]]) {
+            ctx.beginPath();
+            ctx.arc(hand[0], hand[1], 1.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // Торс в профиль.
+        ctx.fillStyle = p.accent;
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(0, -3);
+        ctx.bezierCurveTo(-4, -3, -7, 2, -8, 7);
+        ctx.bezierCurveTo(-9, 10, -7, 12.5, -3, 13);
+        ctx.bezierCurveTo(1, 13.5, 5, 11.5, 6, 8);
+        ctx.bezierCurveTo(7, 4, 6, 0, 4, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Попа ниже повязки — округлый выступ назад.
+        ctx.beginPath();
+        ctx.moveTo(-6, 10);
+        ctx.bezierCurveTo(-11, 11, -12.5, 15.5, -8, 17);
+        ctx.bezierCurveTo(-4.5, 18, -0.5, 16, 0.5, 13.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Набедренная повязка на поясе, поверх спины и попы.
+        ctx.beginPath();
+        ctx.moveTo(-8, 7);
+        ctx.lineTo(6, 8);
+        ctx.lineTo(5, 11.5);
+        ctx.lineTo(-8, 10.5);
+        ctx.closePath();
+        ctx.fillStyle = p.body;
+        ctx.fill();
+        ctx.stroke();
+
+        // Складка на попе.
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-8, 13.5);
+        ctx.quadraticCurveTo(-5, 15.4, -1.5, 14.2);
+        ctx.stroke();
+
+        // Ноги болтаются.
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-3, 15);
+        ctx.quadraticCurveTo(-7 + legSwing, 19.5, -9 + legSwing, 20.5);
+        ctx.moveTo(3.5, 13.5);
+        ctx.quadraticCurveTo(8 - legSwing, 19.5, 10 - legSwing, 19.5);
+        ctx.stroke();
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 1.7;
+        ctx.stroke();
+
+        // Ступни.
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-9 + legSwing, 20.5);
+        ctx.lineTo(-11.5 + legSwing, 21);
+        ctx.moveTo(10 - legSwing, 19.5);
+        ctx.lineTo(12 - legSwing, 19.8);
+        ctx.stroke();
+
+        // Голова.
+        ctx.fillStyle = p.accent;
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(2, -6.8, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Волосы.
+        ctx.fillStyle = p.ink;
+        ctx.beginPath();
+        ctx.arc(2, -7.8, 4.5, Math.PI * 0.88, Math.PI * 2.08);
+        ctx.closePath();
+        ctx.fill();
+
+        // Борода.
+        ctx.beginPath();
+        ctx.moveTo(5, -3.4);
+        ctx.quadraticCurveTo(6.6, -0.5, 3.4, -1.2);
+        ctx.lineTo(3.8, -4.2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Глаз.
+        ctx.beginPath();
+        ctx.arc(4.6, -7.2, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
     }
 
     function drawPlaneLabel(ctx, game, plane, state) {
@@ -1593,6 +2172,17 @@
         const facing = pilot.facing >= 0 ? 1 : -1;
         const x = pilot.x;
         const y = pilot.y;
+
+        // У птеродактиля катапультируется наездник: свой купол из повязки.
+        if (pilot.kind === "pterodactyl" && pilot.state === "parachuting") {
+            const nativePalette = planePalette(pilot.slot, 0);
+            ctx.save();
+            ctx.translate(x, y - 4);
+            ctx.scale(facing * 0.8, 0.8);
+            drawEjectedNative(ctx, nativePalette, state.elapsed || 0);
+            ctx.restore();
+            return;
+        }
 
         ctx.save();
 
