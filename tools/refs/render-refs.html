@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>MyaK refs</title>
+<style>
+    body { margin: 0; background: #0b1220; color: #e2e8f0; font: 14px system-ui, sans-serif; }
+    main { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 16px; }
+    figure { margin: 0; padding: 10px; border: 1px solid #1e3a5f; border-radius: 12px; background: #08101d; }
+    canvas { width: 100%; height: auto; background: #101a2b; border-radius: 8px; }
+    figcaption { margin-top: 8px; color: #94a3b8; }
+    .bar { padding: 16px; display: flex; gap: 12px; align-items: center; }
+    button { padding: 8px 12px; color: #e2e8f0; background: #12304d; border: 1px solid #2b5f8a; border-radius: 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="bar">
+    <button id="download">Скачать 4 PNG</button>
+    <span>1024×1024, прозрачный фон; lineart — чёрные линии на белом.</span>
+</div>
+<main>
+    <figure><canvas id="biplane" width="1024" height="1024"></canvas><figcaption>myak_biplane_ref.png</figcaption></figure>
+    <figure><canvas id="biplaneLine" width="1024" height="1024"></canvas><figcaption>myak_biplane_lineart.png</figcaption></figure>
+    <figure><canvas id="ptero" width="1024" height="1024"></canvas><figcaption>myak_ptero_ref.png</figcaption></figure>
+    <figure><canvas id="pteroLine" width="1024" height="1024"></canvas><figcaption>myak_ptero_lineart.png</figcaption></figure>
+</main>
+<script>
+    function roundRect(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+    }
+
+    function shape(ctx, fill, stroke, draw) {
+        draw();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+    }
+
+    function makeStyle(lineart) {
+        return lineart
+            ? { body: "#ffffff", accent: "#ffffff", hide: "#ffffff", cloth: "#ffffff", counter: "#ffffff", cockpit: "#ffffff", ink: "#000000", line: 0.9, detail: 0.65 }
+            : { body: "#1b7fc4", accent: "#e2e8f0", hide: "#5b2b4a", cloth: "#b91c1c", counter: "#22d3ee", cockpit: "#0f172a", ink: "#0f172a", line: 1.4, detail: 1.0 };
+    }
+
+    function drawBiplane(ctx, lineart) {
+        const s = makeStyle(lineart);
+        ctx.save();
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.lineWidth = s.line;
+
+        // Хвост и стабилизатор.
+        shape(ctx, s.body, s.ink, () => roundRect(ctx, -48, -20, 12, 22, 3));
+        shape(ctx, s.body, s.ink, () => roundRect(ctx, -52, -3, 24, 10, 4));
+        shape(ctx, s.body, s.ink, () => roundRect(ctx, -52, -12, 18, 7, 3));
+
+        // Фюзеляж: длинный нос, кабина смещена назад.
+        shape(ctx, s.body, s.ink, () => roundRect(ctx, -40, -10, 78, 20, 9));
+
+        // Капот и моторный отсек.
+        shape(ctx, s.body, s.ink, () => roundRect(ctx, 24, -12, 20, 24, 5));
+        ctx.lineWidth = s.detail;
+        for (let i = 0; i < 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(28 + i * 5, -10);
+            ctx.lineTo(28 + i * 5, 10);
+            ctx.strokeStyle = s.ink;
+            ctx.stroke();
+        }
+
+        // Верхнее крыло сдвинуто вперёд, нижнее — назад: силуэт несимметричен.
+        shape(ctx, s.body, s.ink, () => roundRect(ctx, -12, -44, 30, 22, 5));
+        shape(ctx, s.accent, s.ink, () => roundRect(ctx, -8, -40, 22, 5, 2));
+        shape(ctx, s.body, s.ink, () => roundRect(ctx, -20, 14, 30, 22, 5));
+        shape(ctx, s.accent, s.ink, () => roundRect(ctx, -16, 28, 22, 5, 2));
+
+        // Стойки между крыльями.
+        ctx.lineWidth = s.detail;
+        ctx.strokeStyle = s.ink;
+        for (const x of [-8, 6]) {
+            ctx.beginPath();
+            ctx.moveTo(x, -22);
+            ctx.lineTo(x, 14);
+            ctx.stroke();
+        }
+
+        // Открытая кабина: сиденье, спинка, лобовое стекло.
+        shape(ctx, s.cockpit, s.ink, () => roundRect(ctx, -28, -12, 20, 9, 4));
+        shape(ctx, s.accent, s.ink, () => roundRect(ctx, -30, -20, 5, 12, 2));
+        shape(ctx, s.accent, s.ink, () => {
+            ctx.beginPath();
+            ctx.moveTo(-8, -11);
+            ctx.lineTo(-3, -14);
+            ctx.lineTo(-3, -7);
+            ctx.closePath();
+        });
+
+        // Пилот сидит в задней части кабины — видно, откуда катапульта.
+        shape(ctx, s.counter, s.ink, () => {
+            ctx.beginPath();
+            ctx.arc(-17, -14, 4.5, 0, Math.PI * 2);
+        });
+        shape(ctx, s.accent, s.ink, () => roundRect(ctx, -23, -12, 12, 8, 4));
+
+        // Направляющая катапульты над кабиной.
+        ctx.lineWidth = s.detail;
+        ctx.strokeStyle = s.ink;
+        ctx.beginPath();
+        ctx.moveTo(-34, -22);
+        ctx.lineTo(-12, -22);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-16, -26);
+        ctx.lineTo(-12, -22);
+        ctx.lineTo(-16, -18);
+        ctx.stroke();
+
+        // Винт.
+        ctx.lineWidth = s.line;
+        ctx.strokeStyle = s.ink;
+        ctx.beginPath();
+        ctx.moveTo(46, -18);
+        ctx.lineTo(46, 18);
+        ctx.stroke();
+        ctx.lineWidth = s.detail;
+        ctx.beginPath();
+        ctx.moveTo(43, 0);
+        ctx.lineTo(49, 0);
+        ctx.stroke();
+
+        // Эмблема стороны.
+        shape(ctx, s.counter, s.ink, () => {
+            ctx.beginPath();
+            ctx.arc(8, 0, 4, 0, Math.PI * 2);
+        });
+
+        ctx.restore();
+    }
+
+    function drawPtero(ctx, lineart) {
+        const s = makeStyle(lineart);
+        ctx.save();
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.lineWidth = s.line;
+
+        // Хвост.
+        shape(ctx, s.hide, s.ink, () => {
+            ctx.beginPath();
+            ctx.moveTo(-30, -5);
+            ctx.lineTo(-62, 0);
+            ctx.lineTo(-30, 5);
+            ctx.closePath();
+        });
+
+        // Крылья: заднее чуть меньше и сдвинуто — асимметрия.
+        shape(ctx, s.cloth, s.ink, () => {
+            ctx.beginPath();
+            ctx.moveTo(-8, -4);
+            ctx.lineTo(-38, -48);
+            ctx.lineTo(10, -16);
+            ctx.closePath();
+        });
+        shape(ctx, s.cloth, s.ink, () => {
+            ctx.beginPath();
+            ctx.moveTo(-8, 4);
+            ctx.lineTo(-32, 44);
+            ctx.lineTo(10, 16);
+            ctx.closePath();
+        });
+        ctx.lineWidth = s.detail;
+        ctx.strokeStyle = s.ink;
+        ctx.beginPath();
+        ctx.moveTo(-6, -6);
+        ctx.lineTo(-12, 8);
+        ctx.stroke();
+
+        // Тело и шея.
+        shape(ctx, s.hide, s.ink, () => {
+            ctx.beginPath();
+            ctx.ellipse(-2, 0, 34, 13, 0, 0, Math.PI * 2);
+        });
+        shape(ctx, s.hide, s.ink, () => {
+            ctx.beginPath();
+            ctx.moveTo(18, -7);
+            ctx.lineTo(50, -2);
+            ctx.lineTo(52, 5);
+            ctx.lineTo(20, 7);
+            ctx.closePath();
+        });
+
+        // Голова и клюв.
+        shape(ctx, s.hide, s.ink, () => {
+            ctx.beginPath();
+            ctx.moveTo(48, -7);
+            ctx.lineTo(66, 0);
+            ctx.lineTo(48, 7);
+            ctx.closePath();
+        });
+
+        // Гребень.
+        ctx.lineWidth = s.detail;
+        for (let i = 0; i < 3; i++) {
+            const x = 12 - i * 10;
+            shape(ctx, s.accent, s.ink, () => {
+                ctx.beginPath();
+                ctx.moveTo(x, -10);
+                ctx.lineTo(x - 4, -20);
+                ctx.lineTo(x + 4, -10);
+                ctx.closePath();
+            });
+        }
+
+        // Седло и ремни: всадник сзади, катапульта — вверх.
+        shape(ctx, s.counter, s.ink, () => roundRect(ctx, -22, -19, 18, 7, 3));
+        ctx.lineWidth = s.detail;
+        ctx.strokeStyle = s.ink;
+        ctx.beginPath();
+        ctx.moveTo(-18, -12);
+        ctx.lineTo(-12, 8);
+        ctx.moveTo(-4, -12);
+        ctx.lineTo(-10, 8);
+        ctx.stroke();
+
+        // Неандерталец: сутулая спина, голова, повязка.
+        shape(ctx, s.hide, s.ink, () => roundRect(ctx, -20, -29, 13, 14, 5));
+        shape(ctx, s.hide, s.ink, () => {
+            ctx.beginPath();
+            ctx.arc(-8, -32, 6, 0, Math.PI * 2);
+        });
+        shape(ctx, s.cloth, s.ink, () => roundRect(ctx, -21, -18, 15, 6, 3));
+        shape(ctx, s.counter, s.ink, () => roundRect(ctx, -19, -17, 4, 4, 1));
+
+        // Копьё в руке.
+        ctx.lineWidth = s.detail;
+        ctx.strokeStyle = s.ink;
+        ctx.beginPath();
+        ctx.moveTo(-4, -38);
+        ctx.lineTo(24, -14);
+        ctx.stroke();
+        shape(ctx, s.accent, s.ink, () => {
+            ctx.beginPath();
+            ctx.moveTo(28, -10);
+            ctx.lineTo(22, -16);
+            ctx.lineTo(20, -9);
+            ctx.closePath();
+        });
+        shape(ctx, s.counter, s.ink, () => {
+            ctx.beginPath();
+            ctx.moveTo(-2, -36);
+            ctx.lineTo(-8, -42);
+            ctx.lineTo(-7, -34);
+            ctx.closePath();
+        });
+
+        ctx.restore();
+    }
+
+    function render(canvas, kind, lineart) {
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (lineart) {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.scale(7.2, 7.2);
+        if (kind === "biplane") drawBiplane(ctx, lineart);
+        else drawPtero(ctx, lineart);
+        ctx.restore();
+    }
+
+    const jobs = [
+        ["biplane", "biplaneLine", "myak_biplane"],
+        ["ptero", "pteroLine", "myak_ptero"]
+    ];
+
+    for (const [colorId, lineId, name] of jobs) {
+        render(document.getElementById(colorId), colorId === "biplane" ? "biplane" : "ptero", false);
+        render(document.getElementById(lineId), colorId === "biplane" ? "biplane" : "ptero", true);
+    }
+
+    function download(canvasId, name) {
+        const link = document.createElement("a");
+        link.download = name + ".png";
+        link.href = document.getElementById(canvasId).toDataURL("image/png");
+        link.click();
+    }
+
+    document.getElementById("download").addEventListener("click", () => {
+        download("biplane", "myak_biplane_ref");
+        download("biplaneLine", "myak_biplane_lineart");
+        download("ptero", "myak_ptero_ref");
+        download("pteroLine", "myak_ptero_lineart");
+    });
+
+    window.renderRef = (kind, lineart) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1024;
+        canvas.height = 1024;
+        render(canvas, kind, lineart);
+        return canvas.toDataURL("image/png");
+    };
+</script>
+</body>
+</html>

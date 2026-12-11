@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>MyaK blockout refs</title>
+<style>
+    body { margin: 0; background: #0b1220; color: #e2e8f0; font: 14px system-ui, sans-serif; }
+    main { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; }
+    figure { margin: 0; }
+    canvas { width: 100%; background: #fff; border-radius: 8px; }
+    figcaption { color: #94a3b8; margin-top: 6px; }
+    .bar { padding: 12px; }
+    button { padding: 8px 12px; color: #e2e8f0; background: #12304d; border: 1px solid #2b5f8a; border-radius: 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="bar">
+    <button id="go">Скачать блок-ауты</button>
+    <span> Только силуэт и границы частей, без мелких деталей.</span>
+</div>
+<main>
+    <figure><canvas id="biplaneColor" width="1200" height="800"></canvas><figcaption>myak_biplane_block.png</figcaption></figure>
+    <figure><canvas id="biplaneLine" width="1200" height="800"></canvas><figcaption>myak_biplane_block_line.png</figcaption></figure>
+    <figure><canvas id="pteroColor" width="1200" height="800"></canvas><figcaption>myak_ptero_block.png</figcaption></figure>
+    <figure><canvas id="pteroLine" width="1200" height="800"></canvas><figcaption>myak_ptero_block_line.png</figcaption></figure>
+</main>
+<script>
+    const COLORS = { body: "#1b7fc4", accent: "#e2e8f0", hide: "#6b3350", cloth: "#b91c1c", team: "#d9480f", counter: "#22d3ee", ink: "#101828" };
+    const WHITE = { body: "#fff", accent: "#fff", hide: "#fff", cloth: "#fff", team: "#fff", counter: "#fff", ink: "#000" };
+
+    function poly(ctx, pts) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+    }
+
+    function part(ctx, fill, pts) {
+        poly(ctx, pts);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.stroke();
+    }
+
+    function capsule(ctx, fill, x, y, w, h) {
+        const r = Math.min(h / 2, w / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.stroke();
+    }
+
+    function ell(ctx, fill, x, y, rx, ry) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.stroke();
+    }
+
+    function drawBiplane(ctx, c) {
+        ctx.lineWidth = 9;
+        ctx.strokeStyle = c.ink;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+
+        // Хвост: киль и стабилизатор.
+        part(ctx, c.body, [[-460, -30], [-505, -120], [-470, -120], [-430, -40]]);
+        part(ctx, c.body, [[-500, -10], [-560, -6], [-500, 26], [-440, 22]]);
+
+        // Фюзеляж: длинный нос справа, кабина в задней части.
+        capsule(ctx, c.body, -470, -60, 900, 120);
+
+        // Капот.
+        capsule(ctx, c.body, 250, -70, 200, 140);
+
+        // Верхнее крыло, сдвинуто вперёд.
+        part(ctx, c.body, [[-80, -250], [190, -250], [230, -170], [-40, -170]]);
+        // Нижнее крыло, сдвинуто назад.
+        part(ctx, c.body, [[-160, 170], [110, 170], [140, 240], [-120, 240]]);
+
+        // Стойки.
+        ctx.beginPath();
+        ctx.moveTo(-30, -170); ctx.lineTo(-90, 170);
+        ctx.moveTo(140, -170); ctx.lineTo(80, 170);
+        ctx.stroke();
+
+        // Открытая кабина: вырез и лётчик в задней части.
+        capsule(ctx, c.ink, -330, -92, 150, 64);
+        ell(ctx, c.hide, -300, -140, 34, 34);
+        capsule(ctx, c.accent, -330, -120, 76, 44);
+
+        // Винт.
+        ctx.beginPath();
+        ctx.moveTo(450, -130); ctx.lineTo(450, 130);
+        ctx.stroke();
+    }
+
+    function drawPtero(ctx, c) {
+        ctx.lineWidth = 9;
+        ctx.strokeStyle = c.ink;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+
+        // Хвост: тонкий, с лопастью.
+        part(ctx, c.hide, [[-240, -18], [-430, 4], [-240, 26]]);
+        part(ctx, c.hide, [[-400, 0], [-470, -46], [-360, -10]]);
+
+        // Заднее крыло: короче и ниже.
+        part(ctx, c.cloth, [[100, 24], [0, 66], [-180, 210], [-60, 56]]);
+        // Переднее крыло: длиннее и выше.
+        part(ctx, c.cloth, [[110, -34], [10, -74], [-290, -320], [-80, -96]]);
+
+        // Торс: сужается к хвосту.
+        part(ctx, c.hide, [[110, -70], [-250, -34], [-250, 34], [110, 70]]);
+
+        // Шея.
+        part(ctx, c.hide, [[80, -56], [300, -66], [316, 26], [80, 56]]);
+        // Череп.
+        part(ctx, c.hide, [[280, -78], [400, -60], [406, 4], [280, 34]]);
+        // Клюв с крючком.
+        part(ctx, c.accent, [[400, -58], [500, -34], [500, -18], [400, 22]]);
+
+        // Гребень назад.
+        part(ctx, c.cloth, [[300, -74], [232, -150], [356, -80]]);
+
+        // Седло на спине.
+        capsule(ctx, c.team, [-170, -78], 120, 40);
+
+        // Всадник: сутулая спина, голова, повязка.
+        part(ctx, c.hide, [[-166, -82], [-140, -196], [-46, -190], [-58, -82]]);
+        ell(ctx, c.hide, -66, -222, 36, 34);
+        capsule(ctx, c.cloth, [-160, -110], 112, 36);
+
+        // Копьё от руки вперёд.
+        ctx.beginPath();
+        ctx.moveTo(-70, -168); ctx.lineTo(300, -196);
+        ctx.stroke();
+        part(ctx, c.counter, [[352, -200], [292, -224], [298, -172]]);
+    }
+
+    function render(canvas, draw, colors) {
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        draw(ctx, colors);
+        ctx.restore();
+    }
+
+    const jobs = [
+        ["biplaneColor", drawBiplane, COLORS, "myak_biplane_block"],
+        ["biplaneLine", drawBiplane, WHITE, "myak_biplane_block_line"],
+        ["pteroColor", drawPtero, COLORS, "myak_ptero_block"],
+        ["pteroLine", drawPtero, WHITE, "myak_ptero_block_line"]
+    ];
+
+    for (const [id, draw, colors] of jobs) render(document.getElementById(id), draw, colors);
+
+    function save(id, name) {
+        const link = document.createElement("a");
+        link.download = name + ".png";
+        link.href = document.getElementById(id).toDataURL("image/png");
+        link.click();
+    }
+
+    document.getElementById("go").addEventListener("click", () => {
+        for (const [id, , , name] of jobs) save(id, name);
+    });
+</script>
+</body>
+</html>

@@ -262,5 +262,9 @@ internal static class AppStringsData
             ["Стик движения"] = "Movement stick",
             ["Руль"] = "Steering",
             ["Зона броска"] = "Throw zone",
+            ["Бета"] = "Beta",
+            ["Просмотр кастомизации"] = "Customization preview",
+            ["Векторные модели биплана, птеродактиля и лётчика: палитры, анимация и катапульта. Страница не влияет на бой."] = "Vector models of the biplane, pterodactyl and pilot: palettes, animation and ejection. The page does not affect the battle.",
+            ["Открыть бета-просмотр"] = "Open beta preview",
         };
 }
