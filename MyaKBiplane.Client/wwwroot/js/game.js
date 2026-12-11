@@ -1289,6 +1289,79 @@
         };
     }
 
+    // Спрайт-лист лётчика: 3 кадра по 16×16, служебные цвета перекрашиваются
+    // в палитру команды. Пока лист не загружен, drawPilot рисует запасную фигуру.
+    const pilotSprite = new Image();
+    const pilotTints = new Map();
+    pilotSprite.addEventListener("load", () => pilotTints.clear());
+    pilotSprite.src = "img/demo-pilot.png";
+
+    function hexToRgb(hex) {
+        const value = hex.replace("#", "");
+        return {
+            r2: parseInt(value.slice(0, 2), 16),
+            g2: parseInt(value.slice(2, 4), 16),
+            b2: parseInt(value.slice(4, 6), 16)
+        };
+    }
+
+    function pilotTint(slot) {
+        if (!pilotSprite.complete || pilotSprite.naturalWidth === 0) {
+            return null;
+        }
+
+        const cached = pilotTints.get(slot);
+        if (cached) {
+            return cached;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = pilotSprite.naturalWidth;
+        canvas.height = pilotSprite.naturalHeight;
+        const tctx = canvas.getContext("2d", { willReadFrequently: true });
+        tctx.drawImage(pilotSprite, 0, 0);
+
+        let data;
+        try {
+            data = tctx.getImageData(0, 0, canvas.width, canvas.height);
+        } catch {
+            return null;
+        }
+
+        const skin = planeSkins[slot] || planeSkins[0];
+        const slots = [
+            { r: 255, g: 0, b: 0, hex: slotColor(slot) },
+            { r: 255, g: 0, b: 255, hex: skin.hide },
+            { r: 0, g: 255, b: 0, hex: skin.accent },
+            { r: 0, g: 0, b: 255, hex: slot === 1 ? "#450a0a" : "#0f172a" }
+        ].map((entry) => ({ ...entry, ...hexToRgb(entry.hex) }));
+
+        const bytes = data.data;
+
+        for (let i = 0; i < bytes.length; i += 4) {
+            if (bytes[i + 3] === 0) {
+                continue;
+            }
+
+            const match = slots.find(
+                (entry) => entry.r === bytes[i]
+                    && entry.g === bytes[i + 1]
+                    && entry.b === bytes[i + 2]);
+
+            if (!match) {
+                continue;
+            }
+
+            bytes[i] = match.r2;
+            bytes[i + 1] = match.g2;
+            bytes[i + 2] = match.b2;
+        }
+
+        tctx.putImageData(data, 0, 0);
+        pilotTints.set(slot, canvas);
+        return canvas;
+    }
+
     // Биплан в профиль, три четверти: нос справа, кабина на спине,
     // крылья идут диагонально. Кабина сдвинута к хвосту, поэтому
     // читается сторона катапультирования.
@@ -2241,24 +2314,35 @@
         ctx.arc(0, -pilotRadius * 0.2, halo, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = "#f8fafc";
-        ctx.beginPath();
-        ctx.arc(0, -pilotRadius * 0.9, pilotRadius * 0.55, 0, Math.PI * 2);
-        ctx.fill();
+        const sheet = pilotTint(pilot.slot);
 
-        ctx.fillStyle = color;
-        pathRoundRect(ctx, -pilotRadius * 0.5, -pilotRadius * 0.35, pilotRadius, pilotRadius * 1.7, 3);
-        ctx.fill();
-
-        if (pilot.state === "onground") {
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 2;
+        if (sheet) {
+            const size = pilotRadius * 2.4;
+            const frame = Math.floor((state.elapsed || 0) * 6) % 3;
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(sheet, frame * 16, 0, 16, 16, -size / 2, -size / 2 + 1, size, size);
+            ctx.imageSmoothingEnabled = true;
+        } else {
+            // Запасная фигура до загрузки спрайт-листа.
+            ctx.fillStyle = "#f8fafc";
             ctx.beginPath();
-            ctx.moveTo(-2, pilotRadius * 1.25);
-            ctx.lineTo(-6, pilotRadius * 2.1);
-            ctx.moveTo(2, pilotRadius * 1.25);
-            ctx.lineTo(6, pilotRadius * 2.1);
-            ctx.stroke();
+            ctx.arc(0, -pilotRadius * 0.9, pilotRadius * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = color;
+            pathRoundRect(ctx, -pilotRadius * 0.5, -pilotRadius * 0.35, pilotRadius, pilotRadius * 1.7, 3);
+            ctx.fill();
+
+            if (pilot.state === "onground") {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-2, pilotRadius * 1.25);
+                ctx.lineTo(-6, pilotRadius * 2.1);
+                ctx.moveTo(2, pilotRadius * 1.25);
+                ctx.lineTo(6, pilotRadius * 2.1);
+                ctx.stroke();
+            }
         }
 
         ctx.restore();
