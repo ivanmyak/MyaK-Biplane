@@ -817,4 +817,16 @@
   <data name="Зона броска" xml:space="preserve">
     <value>Throw zone</value>
   </data>
+  <data name="Бета" xml:space="preserve">
+    <value>Beta</value>
+  </data>
+  <data name="Просмотр кастомизации" xml:space="preserve">
+    <value>Customization preview</value>
+  </data>
+  <data name="Векторные модели биплана, птеродактиля и лётчика: палитры, анимация и катапульта. Страница не влияет на бой." xml:space="preserve">
+    <value>Vector models of the biplane, pterodactyl and pilot: palettes, animation and ejection. The page does not affect the battle.</value>
+  </data>
+  <data name="Открыть бета-просмотр" xml:space="preserve">
+    <value>Open beta preview</value>
+  </data>
 </root>
