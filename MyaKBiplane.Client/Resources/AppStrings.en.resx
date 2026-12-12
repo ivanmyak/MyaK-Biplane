@@ -829,4 +829,19 @@
   <data name="Открыть бета-просмотр" xml:space="preserve">
     <value>Open beta preview</value>
   </data>
+  <data name="Медленная реакция, широкий разброс, огонь в упор." xml:space="preserve">
+    <value>Slow reaction, wide spread, fires at point-blank range.</value>
+  </data>
+  <data name="Средняя реакция, заметный разброс, редкое ускорение." xml:space="preserve">
+    <value>Average reaction, noticeable spread, occasional boost.</value>
+  </data>
+  <data name="Быстрая реакция, точный огонь, ускорение и рывок." xml:space="preserve">
+    <value>Fast reaction, accurate fire, boost and dash.</value>
+  </data>
+  <data name="Предельная точность, дальнее упреждение, частый рывок." xml:space="preserve">
+    <value>Top accuracy, long-range lead, frequent dash.</value>
+  </data>
+  <data name="Сложность сохраняется и применяется к матчу с ботом и тренировке в комнате." xml:space="preserve">
+    <value>Difficulty is saved and applies to bot matches and room training.</value>
+  </data>
 </root>

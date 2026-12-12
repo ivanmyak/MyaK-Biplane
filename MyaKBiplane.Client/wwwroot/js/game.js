@@ -1941,16 +1941,8 @@
         }
     }
 
-    // Катапультировавшийся наездник: набедренная повязка натягивается над
-    // ним куполом. Видны спина, попа и болтающиеся ноги — тот же профиль,
-    // что у аппаратов.
-    function drawEjectedNative(ctx, p, elapsed) {
-        const sway = Math.sin(elapsed * 1.6) * 0.10;
-        const billow = Math.sin(elapsed * 2.2) * 1.6;
-        const legSwing = Math.sin(elapsed * 1.8 + 0.6) * 2.4;
-        ctx.save();
-        ctx.rotate(sway);
-
+    // Купол из набедренной повязки, стропы и поднятые к ним руки.
+    function drawLoinclothCanopy(ctx, p, billow) {
         // Купол из повязки.
         ctx.beginPath();
         ctx.moveTo(-26, -14);
@@ -2010,6 +2002,64 @@
             ctx.arc(hand[0], hand[1], 1.6, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
+        }
+    }
+
+    // Наездник птеродактиля: под куполом из повязки, в свободном падении или
+    // бегом. Купол и стропы рисуются только в состоянии «парашют».
+    function drawEjectedNative(ctx, p, elapsed, canopy = true, running = false) {
+        const sway = canopy ? Math.sin(elapsed * 1.6) * 0.10 : Math.sin(elapsed * 3.2) * 0.16;
+        const billow = Math.sin(elapsed * 2.2) * 1.6;
+        const legSwing = Math.sin(elapsed * (running ? 11 : 1.8) + 0.6)
+            * (running ? 5.5 : 2.4);
+        ctx.save();
+        ctx.rotate(sway);
+
+        if (running) {
+            ctx.translate(0, -Math.abs(Math.sin(elapsed * 11)) * 2.2);
+        }
+
+        if (canopy) {
+            drawLoinclothCanopy(ctx, p, billow);
+        } else if (running) {
+            // На бегу руки согнуты и работают в такт ногам.
+            const armSwing = Math.sin(elapsed * 11 + 0.6) * 4;
+            ctx.strokeStyle = p.ink;
+            ctx.lineWidth = 3.4;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(-2, -2.5);
+            ctx.lineTo(-7 - armSwing, 1.5);
+            ctx.moveTo(4.5, -2);
+            ctx.lineTo(6 + armSwing, 2.5);
+            ctx.stroke();
+            ctx.strokeStyle = p.accent;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+        } else {
+            // В свободном падении руки разведены, строп и купола нет.
+            ctx.strokeStyle = p.ink;
+            ctx.lineWidth = 3.4;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(-2, -2.5);
+            ctx.lineTo(-13, -5);
+            ctx.moveTo(4.5, -2);
+            ctx.lineTo(15, -4.5);
+            ctx.stroke();
+            ctx.strokeStyle = p.accent;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            ctx.fillStyle = p.accent;
+            ctx.strokeStyle = p.ink;
+            ctx.lineWidth = 1;
+            for (const hand of [[-13, -5], [15, -4.5]]) {
+                ctx.beginPath();
+                ctx.arc(hand[0], hand[1], 1.6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
         }
 
         // Торс в профиль.
@@ -2235,56 +2285,84 @@
         }
     }
 
+    // Купол парашюта лётчика биплана: секции ткани и стропы к подвеске.
+    function drawPilotCanopy(ctx, p, elapsed, radius, edgeY, harnessY) {
+        const billow = Math.sin(elapsed * 2.4) * 1.5;
+
+        ctx.beginPath();
+        ctx.moveTo(-radius, edgeY);
+        ctx.bezierCurveTo(
+            -radius * 0.55, edgeY - radius * 0.68 - billow,
+            radius * 0.55, edgeY - radius * 0.68 - billow,
+            radius, edgeY);
+
+        const steps = 4;
+        for (let i = 1; i <= steps; i += 1) {
+            const x0 = radius - (2 * radius) * (i - 1) / steps;
+            const x1 = radius - (2 * radius) * i / steps;
+            ctx.quadraticCurveTo((x0 + x1) / 2, edgeY - radius * 0.07, x1, edgeY);
+        }
+
+        ctx.closePath();
+        ctx.fillStyle = p.body;
+        ctx.fill();
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Полосы купола.
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 2;
+        for (let i = 1; i < steps; i += 1) {
+            const x = -radius + (2 * radius) * i / steps;
+            ctx.beginPath();
+            ctx.moveTo(0, edgeY - radius * 0.62);
+            ctx.lineTo(x, edgeY);
+            ctx.stroke();
+        }
+
+        // Стропы к подвеске.
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-radius, edgeY);
+        ctx.lineTo(0, harnessY);
+        ctx.lineTo(radius, edgeY);
+        ctx.moveTo(0, edgeY);
+        ctx.lineTo(0, harnessY);
+        ctx.stroke();
+    }
+
     function drawPilot(ctx, game, pilot, state) {
         if (pilot.state === "inplane" || pilot.state === "waiting") {
             return;
         }
 
-        const yourSlot = state.yourSlot || 0;
-        const color = slotColor(pilot.slot);
+        const elapsed = state.elapsed || 0;
         const facing = pilot.facing >= 0 ? 1 : -1;
         const x = pilot.x;
         const y = pilot.y;
 
-        // У птеродактиля катапультируется наездник: свой купол из повязки.
-        if (pilot.kind === "pterodactyl" && pilot.state === "parachuting") {
+        // У птеродактиля катапультируется наездник: свободное падение,
+        // купол из повязки и бег по земле — три разных рисунка.
+        if (pilot.kind === "pterodactyl") {
             const nativePalette = planePalette(pilot.slot, 0);
+            const canopy = pilot.state === "parachuting";
+            const running = pilot.state === "onground";
+
             ctx.save();
             ctx.translate(x, y - 4);
-            ctx.scale(facing * 0.8, 0.8);
-            drawEjectedNative(ctx, nativePalette, state.elapsed || 0);
+            ctx.scale(facing * (running ? 0.9 : 0.8), 0.8);
+            drawEjectedNative(ctx, nativePalette, elapsed, canopy, running);
             ctx.restore();
             return;
         }
 
-        ctx.save();
+        const color = slotColor(pilot.slot);
+        const p = planePalette(pilot.slot, 0);
+        const size = pilotRadius * 2.4;
 
-        if (pilot.state === "parachuting") {
-            const sway = Math.sin((state.elapsed || 0) * 2.2 + pilot.slot) * 3;
-
-            ctx.strokeStyle = "rgba(226, 232, 240, 0.55)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(x - 16, y - 30);
-            ctx.lineTo(x - 4, y - 8);
-            ctx.moveTo(x + 16, y - 30);
-            ctx.lineTo(x + 4, y - 8);
-            ctx.stroke();
-
-            ctx.fillStyle = color;
-            ctx.globalAlpha = 0.92;
-            ctx.beginPath();
-            ctx.ellipse(x + sway, y - 33, 22, 10, 0, Math.PI, 0);
-            ctx.fill();
-            ctx.globalAlpha = 1;
-
-            ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.ellipse(x + sway, y - 33, 22, 10, 0, Math.PI, 0);
-            ctx.stroke();
-        }
-
+        // Свободное падение: полосы скорости над лётчиком.
         if (pilot.state === "falling") {
             const vy = pilot.vy || 0;
             const safe = state.safeLandingSpeed || 240;
@@ -2305,6 +2383,18 @@
             }
         }
 
+        // Бег по земле: пыль из-под ног.
+        if (pilot.state === "onground") {
+            ctx.fillStyle = "rgba(148, 163, 184, 0.35)";
+            for (let i = 0; i < 3; i += 1) {
+                const age = (elapsed * 3 + i / 3) % 1;
+                ctx.beginPath();
+                ctx.arc(x - facing * (5 + age * 18), y + 6 - age * 3, 1.5 + age * 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        ctx.save();
         ctx.translate(x, y);
         ctx.scale(facing, 1);
 
@@ -2314,11 +2404,34 @@
         ctx.arc(0, -pilotRadius * 0.2, halo, 0, Math.PI * 2);
         ctx.fill();
 
+        if (pilot.state === "parachuting") {
+            drawPilotCanopy(ctx, p, elapsed, size * 0.82, -size * 1.72, -size * 0.2);
+        }
+
+        // Поза лётчика: кувырок в падении, покачивание под куполом, наклон
+        // и подскок на бегу. Спрайт даёт тело, поворот — состояние.
+        let rotation = 0;
+        let lift = 0;
+        let frame = Math.floor(elapsed * 6) % 3;
+
+        if (pilot.state === "falling") {
+            rotation = Math.sin(elapsed * 6) * 0.7;
+            frame = Math.floor(elapsed * 14) % 3;
+        } else if (pilot.state === "parachuting") {
+            rotation = Math.sin(elapsed * 1.4) * 0.08;
+        } else if (pilot.state === "onground") {
+            rotation = 0.12;
+            lift = -Math.abs(Math.sin(elapsed * 11)) * 2.2;
+            frame = Math.floor(elapsed * 12) % 3;
+        }
+
+        ctx.save();
+        ctx.translate(0, lift);
+        ctx.rotate(rotation);
+
         const sheet = pilotTint(pilot.slot);
 
         if (sheet) {
-            const size = pilotRadius * 2.4;
-            const frame = Math.floor((state.elapsed || 0) * 6) % 3;
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(sheet, frame * 16, 0, 16, 16, -size / 2, -size / 2 + 1, size, size);
             ctx.imageSmoothingEnabled = true;
@@ -2334,17 +2447,19 @@
             ctx.fill();
 
             if (pilot.state === "onground") {
+                const stride = Math.sin(elapsed * 11) * 3;
                 ctx.strokeStyle = color;
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.moveTo(-2, pilotRadius * 1.25);
-                ctx.lineTo(-6, pilotRadius * 2.1);
+                ctx.lineTo(-5 + stride, pilotRadius * 2.1);
                 ctx.moveTo(2, pilotRadius * 1.25);
-                ctx.lineTo(6, pilotRadius * 2.1);
+                ctx.lineTo(5 - stride, pilotRadius * 2.1);
                 ctx.stroke();
             }
         }
 
+        ctx.restore();
         ctx.restore();
     }
 

@@ -402,6 +402,7 @@
     private IMatchClient? _client;
     private IManualMatchClient? _manual;
     private LocalMatchClient? _warmup;
+    private BotDifficulty _botDifficulty = BotDifficulty.Normal;
     private DotNetObjectReference<Play>? _dotNetRef;
     private RoomInfo? _room;
     private string? _error;
@@ -529,6 +530,7 @@
         var difficulty = System.Enum.TryParse<BotDifficulty>(Difficulty, ignoreCase: true, out var parsedDifficulty)
             ? parsedDifficulty
             : BotDifficulty.Normal;
+        _botDifficulty = difficulty;
 
         _client = Mode switch
         {
@@ -1088,7 +1090,7 @@
 
         try
         {
-            var warmup = new LocalMatchClient(_kind, _room.Settings);
+            var warmup = new LocalMatchClient(_kind, _room.Settings, difficulty: _botDifficulty);
             await warmup.CreateBotRoomAsync(PlaneKindNames.ToName(_kind));
 
             warmup.SnapshotReceived += OnWarmupSnapshot;

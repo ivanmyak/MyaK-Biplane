@@ -802,6 +802,53 @@ html.has-gamepad .help-touch {
     box-shadow: var(--selected-shadow);
 }
 
+.difficulty-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 0.75rem;
+}
+
+.difficulty-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.85rem 0.95rem;
+    border: 1px solid var(--surface-border-strong);
+    border-radius: 0.9rem;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 120ms ease, background 120ms ease, transform 120ms ease;
+}
+
+.difficulty-card:hover {
+    transform: translateY(-1px);
+    border-color: var(--cyan-soft-border);
+}
+
+.difficulty-card.selected {
+    border-color: var(--cyan);
+    background: var(--cyan-soft);
+    box-shadow: var(--selected-shadow);
+}
+
+.difficulty-card strong {
+    font-size: 0.98rem;
+}
+
+.difficulty-desc {
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+.difficulty-hint {
+    grid-column: 1 / -1;
+    margin-top: 0.15rem;
+}
+
 .aircraft-badge {
     display: inline-flex;
     align-items: center;
