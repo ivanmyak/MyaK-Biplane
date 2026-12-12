@@ -266,5 +266,10 @@ internal static class AppStringsData
             ["Просмотр кастомизации"] = "Customization preview",
             ["Векторные модели биплана, птеродактиля и лётчика: палитры, анимация и катапульта. Страница не влияет на бой."] = "Vector models of the biplane, pterodactyl and pilot: palettes, animation and ejection. The page does not affect the battle.",
             ["Открыть бета-просмотр"] = "Open beta preview",
+            ["Медленная реакция, широкий разброс, огонь в упор."] = "Slow reaction, wide spread, fires at point-blank range.",
+            ["Средняя реакция, заметный разброс, редкое ускорение."] = "Average reaction, noticeable spread, occasional boost.",
+            ["Быстрая реакция, точный огонь, ускорение и рывок."] = "Fast reaction, accurate fire, boost and dash.",
+            ["Предельная точность, дальнее упреждение, частый рывок."] = "Top accuracy, long-range lead, frequent dash.",
+            ["Сложность сохраняется и применяется к матчу с ботом и тренировке в комнате."] = "Difficulty is saved and applies to bot matches and room training.",
         };
 }

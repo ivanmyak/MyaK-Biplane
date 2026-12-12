@@ -41,29 +41,13 @@ public sealed class BotController
 
     private BotProfile Profile => BotProfiles.Get(_difficulty);
 
-    // ag в оригинале — делитель вероятности прицеливания: 0/1 — всегда, 8 — редко.
-    private float AimJitter => Profile.Ag * 0.02f;
-
-    // Чем ниже ag, тем точнее бот держит нос на цели перед выстрелом.
-    private float FireAngle => Profile.Ag >= 8 ? 0.26f : Profile.Ag >= 4 ? 0.18f : 0.1f;
-
-    private float FireRange => 600f + (9 - Profile.Ag) * 50f;
+    private BotSkill Skill => BotSkills.Get(_difficulty);
 
     // ai original'a расширяет зону обнаружения снарядов.
     private float ThreatRadius => 90f + Profile.Ai;
 
     // ah original'a расширяет зону избегания краёв и земли.
     private float AvoidanceScale => 1f + Profile.Ah / 300f;
-
-    private float DecisionMin => Profile.Ag >= 8 ? 0.16f : Profile.Ag >= 4 ? 0.08f : 0.04f;
-
-    private float DecisionRange => DecisionMin * 0.5f;
-
-    private double DashChance => Profile.Ag >= 8 ? 0.03d : Profile.Ag >= 4 ? 0.08d : 0.16d;
-
-    private float BoostRange => Profile.Ag <= 2 ? 600f : 680f;
-
-    private bool CanBoost => Profile.Ag < 8;
 
     // am original'a — делитель проверки угрозы: 0 означает «каждый кадр».
     private bool ThreatCheckPassed =>
@@ -122,7 +106,7 @@ public sealed class BotController
             return _cachedInput;
         }
 
-        _decisionTimer = DecisionMin + ((float)_random.NextDouble() * DecisionRange);
+        _decisionTimer = Skill.ReactionSeconds * (1f + ((float)_random.NextDouble() * 0.5f));
 
         // Лётчик вне аппарата — такая же цель, как и сам аппарат.
         var targetPosition = targetPlane?.Position ?? targetPilot.Position;
@@ -134,8 +118,8 @@ public sealed class BotController
             && !bot.IsProtected
             && ThreatCheckPassed
             && (IsIncomingThreat(world, bot)
-                || bot.Health < 30f
-                || (bot.Health < 60f
+                || bot.Health < Skill.EjectHealth
+                || (bot.Health < Skill.EjectHealth * 2f
                     && bot.Position.Y > GameBalance.GroundY - 150f
                     && bot.Velocity.Y > 80f));
 
@@ -283,12 +267,7 @@ public sealed class BotController
         Vector2 targetVelocity,
         bool canShoot)
     {
-        var leadTime = _difficulty switch
-        {
-            BotDifficulty.Easy => 0.06f,
-            BotDifficulty.Hard => 0.18f,
-            _ => 0.12f
-        };
+        var leadTime = Skill.LeadSeconds;
 
         // Цель у самой земли не должна затягивать биплан в пикирование.
         // Выходим из опасной зоны пологим набором высоты: в свечке биплан
@@ -332,7 +311,7 @@ public sealed class BotController
 
         var distance = Vector2.Distance(bot.Position, targetPosition);
         var desiredAngle = MathF.Atan2(steering.Y, steering.X);
-        desiredAngle += ((float)_random.NextDouble() - 0.5f) * AimJitter;
+        desiredAngle += ((float)_random.NextDouble() - 0.5f) * Skill.AimErrorRadians;
 
         var angleDelta = GameMath.AngleDelta(bot.Rotation, desiredAngle);
         var turn = GameMath.Clamp(angleDelta * 2.3f, -1f, 1f);
@@ -342,12 +321,12 @@ public sealed class BotController
             && !bot.IsProtected
             && !bot.IsReloading
             && bot.Ammo > 0
-            && MathF.Abs(angleDelta) < FireAngle
-            && distance < FireRange;
+            && MathF.Abs(angleDelta) < Skill.FireConeRadians
+            && distance < Skill.FireRange;
         var reload = !bot.IsReloading
-            && (bot.Ammo == 0 || (bot.Ammo <= 2 && distance > 420f && MathF.Abs(angleDelta) > 0.5f));
-        var useBoost = CanBoost
-            && distance > BoostRange
+            && (bot.Ammo == 0 || (bot.Ammo <= Skill.ReloadAt && distance > 420f && MathF.Abs(angleDelta) > 0.5f));
+        var useBoost = Skill.BoostRange > 0f
+            && distance > Skill.BoostRange
             && bot.BoostCooldownRemaining <= 0f
             && !bot.IsProtected;
 
@@ -379,7 +358,7 @@ public sealed class BotController
         var leadTime = GameMath.Clamp(distance / spearSpeed, 0.15f, 1.1f);
         var predicted = targetPosition + (targetVelocity * leadTime);
         predicted.Y -= 0.5f * _balance.EffectiveSpearGravity * leadTime * leadTime;
-        var aimJitter = ((float)_random.NextDouble() - 0.5f) * AimJitter * 1.3f;
+        var aimJitter = ((float)_random.NextDouble() - 0.5f) * Skill.AimErrorRadians * 1.3f;
         var aim = predicted + (new Vector2(MathF.Cos(aimJitter), MathF.Sin(aimJitter)) * distance * 0.08f);
 
         var toTarget = predicted - bot.Position;
@@ -428,7 +407,7 @@ public sealed class BotController
 
         var dash = distance < 240f
             && bot.DashCooldownRemaining <= 0f
-            && _random.NextDouble() < DashChance;
+            && _random.NextDouble() < Skill.DashChance;
 
         return new PlayerInput
         {

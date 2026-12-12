@@ -172,24 +172,7 @@
             </div>
 
             <h2 class="step-title">@L["Сложность бота"]</h2>
-            <div class="menu-actions">
-                <button class="button @(_difficulty == BotDifficulty.Easy ? "button-primary" : "button-secondary")"
-                        @onclick="() => _difficulty = BotDifficulty.Easy">
-                    @L["Лёгкая"]
-                </button>
-                <button class="button @(_difficulty == BotDifficulty.Normal ? "button-primary" : "button-secondary")"
-                        @onclick="() => _difficulty = BotDifficulty.Normal">
-                    @L["Обычная"]
-                </button>
-                <button class="button @(_difficulty == BotDifficulty.Hard ? "button-primary" : "button-secondary")"
-                        @onclick="() => _difficulty = BotDifficulty.Hard">
-                    @L["Сложная"]
-                </button>
-                <button class="button @(_difficulty == BotDifficulty.Expert ? "button-primary" : "button-secondary")"
-                        @onclick="() => _difficulty = BotDifficulty.Expert">
-                    @L["Эксперт"]
-                </button>
-            </div>
+            @DifficultyPicker()
 
             <div class="menu-actions">
                 <button class="button button-ghost" disabled>@L["Кастомизация бота"] · @L["Скоро"]</button>
@@ -237,6 +220,9 @@
             <p class="step-hint">
                 @L["После создания комнаты игра покажет код приглашения — передайте его сопернику."]
             </p>
+
+            <h2 class="step-title">@L["Сложность бота"]</h2>
+            @DifficultyPicker()
 
             <label class="check-row">
                 <input type="checkbox" @bind="_customSettings" />
@@ -345,6 +331,33 @@
     ];
 
     private sealed record LanguageOption(string Code, string Name, bool Enabled);
+
+    private sealed record DifficultyOption(
+        BotDifficulty Value,
+        string Title,
+        string Description);
+
+    private static readonly DifficultyOption[] Difficulties =
+    [
+        new(
+            BotDifficulty.Easy,
+            "Лёгкая",
+            "Медленная реакция, широкий разброс, огонь в упор."),
+        new(
+            BotDifficulty.Normal,
+            "Обычная",
+            "Средняя реакция, заметный разброс, редкое ускорение."),
+        new(
+            BotDifficulty.Hard,
+            "Сложная",
+            "Быстрая реакция, точный огонь, ускорение и рывок."),
+        new(
+            BotDifficulty.Expert,
+            "Эксперт",
+            "Предельная точность, дальнее упреждение, частый рывок.")
+    ];
+
+    private const string DifficultyKey = "myakBotDifficulty";
 
     private static readonly LanguageOption[] Languages =
     [
@@ -468,6 +481,8 @@
         {
             StateHasChanged();
         }
+
+        await RestoreDifficultyAsync();
 
         // Первичный фокус — на «Игре с ботом», чтобы меню работало с клавиатуры/ДПУ.
         await JS.InvokeVoidAsync("myakUi.focus", MainMenuButtonIds[0]);
@@ -700,6 +715,7 @@
             $"{Navigation.BaseUri}play?mode=host&kind={KindName(_kind)}" +
             $"&nick={NickQuery}" +
             $"&limit={settings.ScoreToWin}" +
+            $"&difficulty={_difficulty}" +
             $"&gravity={FormatGravity(settings.GravityScale)}" +
             $"&sameKind={(settings.AllowSameKind ? "true" : "false")}" +
             $"&eject={(settings.AllowEjection ? "true" : "false")}");
@@ -772,6 +788,56 @@
                 </span>
             </button>
         </div>;
+
+    // Сложность — не украшение меню: выбранный профиль уходит в бой и
+    // сохраняется, чтобы не выбирать его заново перед каждым матчем.
+    private RenderFragment DifficultyPicker() =>
+        @<div class="difficulty-grid">
+            @foreach (var option in Difficulties)
+            {
+                <button class="difficulty-card @(_difficulty == option.Value ? "selected" : string.Empty)"
+                        aria-pressed="@(_difficulty == option.Value ? "true" : "false")"
+                        @onclick="() => SelectDifficultyAsync(option.Value)">
+                    <strong>@L[option.Title]</strong>
+                    <span class="difficulty-desc">@L[option.Description]</span>
+                </button>
+            }
+            <p class="step-hint difficulty-hint">
+                @L["Сложность сохраняется и применяется к матчу с ботом и тренировке в комнате."]
+            </p>
+        </div>;
+
+    private async Task SelectDifficultyAsync(BotDifficulty difficulty)
+    {
+        _difficulty = difficulty;
+
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", DifficultyKey, difficulty.ToString());
+        }
+        catch (JSException)
+        {
+            // Без localStorage выбор останется только на этой странице.
+        }
+    }
+
+    private async Task RestoreDifficultyAsync()
+    {
+        try
+        {
+            var saved = await JS.InvokeAsync<string?>("localStorage.getItem", DifficultyKey);
+
+            if (Enum.TryParse<BotDifficulty>(saved, ignoreCase: true, out var parsed))
+            {
+                _difficulty = parsed;
+                StateHasChanged();
+            }
+        }
+        catch (JSException)
+        {
+            // Вне браузера с localStorage остаётся «Обычная».
+        }
+    }
 
     private static string KindName(PlaneKind kind) =>
         kind == PlaneKind.Biplane ? "biplane" : "pterodactyl";
