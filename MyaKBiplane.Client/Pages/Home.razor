@@ -309,6 +309,20 @@
                     @L["Открыть бета-просмотр"]
                 </a>
             </section>
+            <section class="beta-preview">
+                <div class="beta-preview-copy">
+                    <h2 class="step-title">@L["PNG-атласы моделей"]</h2>
+                    <p class="step-hint">
+                        @L["Кадры, якоря и анимации в JSON: тот же формат, что и у встроенных аппаратов. Свою модель можно добавить, не меняя код."]
+                    </p>
+                </div>
+                <a class="button button-secondary"
+                   href="@($"{Navigation.BaseUri}tools/model-preview.html")"
+                   target="_blank"
+                   rel="noopener">
+                    @L["Просмотр моделей"]
+                </a>
+            </section>
             <div class="menu-actions">
                 <button class="button button-primary" @onclick="BackToMain">@L["Назад"]</button>
             </div>
