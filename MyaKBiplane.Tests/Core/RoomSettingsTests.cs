@@ -158,6 +158,52 @@ public sealed class RoomSettingsTests
     }
 
     /// <summary>
+    /// Свой цвет команды сохраняется в настройках и переопределяет стандартный.
+    /// </summary>
+    [Fact]
+    public void TeamColor_Preset_IsPreserved()
+    {
+        var color = TeamColors.Presets[2];
+        var settings = new RoomSettings { TeamColor = color.ToUpperInvariant() }.Normalized();
+
+        Assert.Equal(color, settings.TeamColor);
+        Assert.False(settings.IsDefault);
+    }
+
+    /// <summary>
+    /// Неизвестный цвет команды сбрасывается к стандартному, чтобы в разметку
+    /// не попал произвольный ввод.
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("#123456")]
+    [InlineData("red")]
+    public void Normalized_ResetsUnknownTeamColor(string? requested)
+    {
+        var settings = new RoomSettings { TeamColor = requested! }.Normalized();
+
+        Assert.Equal(TeamColors.Default, settings.TeamColor);
+        Assert.True(settings.IsDefault);
+    }
+
+    /// <summary>
+    /// Все пресеты — корректные шестизначные цвета и не повторяются.
+    /// </summary>
+    [Fact]
+    public void Presets_AreUniqueHexColors()
+    {
+        Assert.All(TeamColors.Presets, preset =>
+        {
+            Assert.Matches("^#[0-9a-f]{6}$", preset);
+            Assert.Equal(preset, TeamColors.Normalize(preset));
+        });
+        Assert.Equal(
+            TeamColors.Presets.Count,
+            TeamColors.Presets.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    /// <summary>
     /// Хост P2P-матча передаёт настройки комнаты в состояние матча.
     /// </summary>
     [Fact]
@@ -188,6 +234,24 @@ public sealed class RoomSettingsTests
         Assert.False(hostInfo.Settings.AllowSameKind);
         Assert.False(guestInfo.Settings.AllowEjection);
         Assert.Equal(0.5f, guestInfo.Settings.GravityScale);
+    }
+
+    /// <summary>
+    /// Цвет команды доезжает до гостя через информацию о комнате.
+    /// </summary>
+    [Fact]
+    public void HostSession_PublishesTeamColor()
+    {
+        var color = TeamColors.Presets[4];
+        var session = new HostGameSession(
+            PlaneKind.Biplane,
+            PlaneKind.Pterodactyl,
+            seed: 7,
+            settings: new RoomSettings { TeamColor = color });
+
+        var guestInfo = session.BuildInfo("ABC123", 1);
+
+        Assert.Equal(color, guestInfo.Settings.TeamColor);
     }
 
     /// <summary>
