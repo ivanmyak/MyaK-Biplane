@@ -58,7 +58,9 @@
         только запасной вариант; основной путь — PNG + JSON.
     </p>
     <p>
-        Нажмите кнопку, затем скачайте PNG-файлы и положите их рядом с <code>model.json</code>.
+        Нажмите кнопку, затем скачайте PNG-файл и положите рядом с <code>model.json</code>.
+        Мастер печётся служебными цветами (<code>#ff0000</code>, <code>#ff00ff</code>,
+        <code>#00ff00</code>, <code>#0000ff</code>), а игра красит его в цвет команды.
         JSON показывается ниже — его можно скопировать в тот же каталог.
     </p>
 
@@ -102,20 +104,18 @@
                 json.textContent = JSON.stringify(result.meta, null, 2);
                 preview.replaceChildren();
 
-                for (const [slot, dataUrl] of Object.entries(result.images)) {
-                    const filename = result.meta.variants[slot];
-                    download(dataUrl, filename);
+                const filename = result.meta.image;
+                download(result.image, filename);
 
-                    const figure = document.createElement("figure");
-                    const image = document.createElement("img");
-                    image.src = dataUrl;
-                    image.width = 480;
-                    image.alt = `${kind.id} слот ${slot}`;
-                    const caption = document.createElement("figcaption");
-                    caption.textContent = filename;
-                    figure.append(image, caption);
-                    preview.append(figure);
-                }
+                const figure = document.createElement("figure");
+                const image = document.createElement("img");
+                image.src = result.image;
+                image.width = 480;
+                image.alt = kind.id;
+                const caption = document.createElement("figcaption");
+                caption.textContent = filename;
+                figure.append(image, caption);
+                preview.append(figure);
             });
             buttons.append(button);
         }

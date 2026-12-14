@@ -1275,14 +1275,118 @@
         ctx.restore();
     }
 
-    // В игре у команды один слот, поэтому вторичные цвета выводим из него.
-    const planeSkins = {
+    // Цвет команды приходит из настроек комнаты. Из него выводятся вторичные
+    // тона аппарата и лётчика, поэтому отдельного скина на каждый цвет не нужно.
+    const defaultTeamColors = ["#1b7fc4", "#d9302f"];
+
+    let teamSkins = {
         0: { hide: "#7dd3fc", accent: "#e2e8f0" },
         1: { hide: "#f7a3a0", accent: "#fee2e2" }
     };
 
     // Модели нарисованы в своих единицах (~80 длиной) и вписаны в хитбокс.
     const planeModelScale = 0.66;
+
+    function parseHexColor(value) {
+        const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(value || "").trim());
+
+        if (!match) {
+            return null;
+        }
+
+        let digits = match[1];
+
+        if (digits.length === 3) {
+            digits = digits.split("").map((part) => part + part).join("");
+        }
+
+        return {
+            r: parseInt(digits.slice(0, 2), 16),
+            g: parseInt(digits.slice(2, 4), 16),
+            b: parseInt(digits.slice(4, 6), 16)
+        };
+    }
+
+    function mixColor(value, target, amount) {
+        const rgb = parseHexColor(value);
+
+        if (!rgb) {
+            return value;
+        }
+
+        const blend = (channel, goal) => Math.round(channel + (goal - channel) * amount);
+
+        return `rgb(${blend(rgb.r, target.r)}, ${blend(rgb.g, target.g)}, ${blend(rgb.b, target.b)})`;
+    }
+
+    function lightenColor(value, amount) {
+        return mixColor(value, { r: 255, g: 255, b: 255 }, amount);
+    }
+
+    function darkenColor(value, amount) {
+        return mixColor(value, { r: 4, g: 18, b: 31 }, amount);
+    }
+
+    function pickOpponentColor(host, presets) {
+        const hostRgb = parseHexColor(host);
+        let best = presets[0];
+        let bestDistance = -1;
+
+        for (const preset of presets) {
+            if (preset.toLowerCase() === host.toLowerCase()) {
+                continue;
+            }
+
+            const rgb = parseHexColor(preset);
+
+            if (!rgb || !hostRgb) {
+                continue;
+            }
+
+            const distance = (rgb.r - hostRgb.r) ** 2
+                + (rgb.g - hostRgb.g) ** 2
+                + (rgb.b - hostRgb.b) ** 2;
+
+            if (distance > bestDistance) {
+                best = preset;
+                bestDistance = distance;
+            }
+        }
+
+        return best;
+    }
+
+    function applyTeamColors(colors) {
+        const host = colors[0];
+        const guest = colors[1];
+
+        palette.slot0 = host;
+        palette.slot1 = guest;
+        palette.towerLeft = host;
+        palette.towerRight = guest;
+        palette.towerLeftLight = lightenColor(host, 0.3);
+        palette.towerRightLight = lightenColor(guest, 0.3);
+
+        teamSkins = {
+            0: { hide: lightenColor(host, 0.55), accent: lightenColor(host, 0.85) },
+            1: { hide: lightenColor(guest, 0.55), accent: lightenColor(guest, 0.85) }
+        };
+    }
+
+    function configureTeamColors(hostColor, presets) {
+        const list = Array.isArray(presets)
+            ? presets.filter((value) => parseHexColor(value))
+            : [];
+        const available = list.length >= 2 ? list : defaultTeamColors;
+        const wanted = String(hostColor || "").trim().toLowerCase();
+        const host = available.find((value) => value.toLowerCase() === wanted) || available[0];
+        const guest = pickOpponentColor(host, available);
+
+        applyTeamColors([host, guest]);
+        return [host, guest];
+    }
+
+    applyTeamColors(defaultTeamColors);
 
     function planePalette(slot, hitFlash) {
         if (hitFlash > 0) {
@@ -1294,7 +1398,7 @@
             };
         }
 
-        const skin = planeSkins[slot] || planeSkins[0];
+        const skin = teamSkins[slot] || teamSkins[0];
         return {
             body: slotColor(slot),
             hide: skin.hide,
@@ -1305,12 +1409,12 @@
 
     // Палитра лётчика: контур непрозрачный, иначе пиксельный спрайт «сереет».
     function pilotPalette(slot) {
-        const skin = planeSkins[slot] || planeSkins[0];
+        const skin = teamSkins[slot] || teamSkins[0];
         return {
             body: slotColor(slot),
             hide: skin.hide,
             accent: skin.accent,
-            ink: slot === 1 ? "#450a0a" : "#0f172a"
+            ink: darkenColor(slotColor(slot), 0.72)
         };
     }
 
@@ -3219,9 +3323,10 @@
         canvas.removeEventListener("contextmenu", handler.onContextMenu);
     }
 
-    function start(dotNetRef, canvasId, uiStrings) {
+    function start(dotNetRef, canvasId, uiStrings, session) {
         stop(canvasId);
         strings = uiStrings || {};
+        const teamColors = configureTeamColors(session?.teamColor, session?.teamColors);
         ensureAtlas();
 
         const canvas = document.getElementById(canvasId);
@@ -3247,6 +3352,7 @@
                 thrust: 0
             },
             biplaneControl: readBiplaneControl(),
+            teamColors,
             view: { worldWidth: 1600, worldHeight: 900, scale: 1, offsetX: 0, offsetY: 0 },
             cssWidth: 1,
             cssHeight: 1,
@@ -3280,6 +3386,18 @@
         detachInput(game);
         game.detachTouchControls?.();
         games.delete(canvasId);
+    }
+
+    // Гость узнаёт цвет хозяина только после входа в комнату, поэтому цвет
+    // можно обновить уже запущенному бою.
+    function setTeamColors(canvasId, teamColor, presets) {
+        const colors = configureTeamColors(teamColor, presets);
+
+        for (const game of games.values()) {
+            game.teamColors = colors;
+        }
+
+        return colors;
     }
 
     async function copyText(text) {
@@ -3343,7 +3461,23 @@
         }
     };
 
-    function bakeModelAtlas(kind, slots = [0, 1]) {
+    // Атлас-мастер печётся служебными цветами, а не цветами команды:
+    // так один PNG подходит для любого цвета из настроек комнаты.
+    const keyPalette = {
+        body: "#ff0000",
+        hide: "#ff00ff",
+        accent: "#00ff00",
+        ink: "#0000ff"
+    };
+
+    const keyTint = {
+        "#ff0000": "body",
+        "#ff00ff": "hide",
+        "#00ff00": "accent",
+        "#0000ff": "ink"
+    };
+
+    function bakeModelAtlas(kind) {
         const spec = bakeSpecs[kind];
 
         if (!spec) {
@@ -3384,44 +3518,36 @@
             }
         }
 
-        const variants = {};
-        const images = {};
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        let position = 0;
 
-        for (const slot of slots) {
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d");
-            const palette = planePalette(slot, 0);
-            let position = 0;
+        for (const state of spec.states) {
+            for (let i = 0; i < state.frames; i += 1) {
+                const x = (position % columns) * spec.width;
+                const y = Math.floor(position / columns) * spec.height;
 
-            for (const state of spec.states) {
-                for (let i = 0; i < state.frames; i += 1) {
-                    const x = (position % columns) * spec.width;
-                    const y = Math.floor(position / columns) * spec.height;
-
-                    ctx.save();
-                    ctx.translate(x + spec.anchor.x, y + spec.anchor.y);
-                    state.draw(ctx, palette, i / state.fps);
-                    ctx.restore();
-                    position += 1;
-                }
+                ctx.save();
+                ctx.translate(x + spec.anchor.x, y + spec.anchor.y);
+                state.draw(ctx, keyPalette, i / state.fps);
+                ctx.restore();
+                position += 1;
             }
-
-            variants[String(slot)] = `${kind}-${slot}.png`;
-            images[String(slot)] = canvas.toDataURL("image/png");
         }
 
         return {
             meta: {
                 id: kind,
-                variants,
+                image: `${kind}.png`,
+                tint: keyTint,
                 anchor: spec.anchor,
                 smooth: spec.smooth !== false,
                 frames,
                 animations
             },
-            images
+            image: canvas.toDataURL("image/png")
         };
     }
 
@@ -3429,6 +3555,7 @@
         start,
         stop,
         copyText,
+        setTeamColors,
         bakeModelAtlas,
         getState: (canvasId) => {
             const game = games.get(canvasId);

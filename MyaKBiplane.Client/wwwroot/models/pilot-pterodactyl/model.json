@@ -1,8 +1,11 @@
 {
   "id": "pilot-pterodactyl",
-  "variants": {
-    "0": "pilot-pterodactyl-0.png",
-    "1": "pilot-pterodactyl-1.png"
+  "image": "pilot-pterodactyl.png",
+  "tint": {
+    "#ff0000": "body",
+    "#ff00ff": "hide",
+    "#00ff00": "accent",
+    "#0000ff": "ink"
   },
   "anchor": { "x": 64, "y": 80 },
   "smooth": true,

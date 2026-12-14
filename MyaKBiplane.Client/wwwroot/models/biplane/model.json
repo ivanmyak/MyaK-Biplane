@@ -1,8 +1,11 @@
 {
   "id": "biplane",
-  "variants": {
-    "0": "biplane-0.png",
-    "1": "biplane-1.png"
+  "image": "biplane.png",
+  "tint": {
+    "#ff0000": "body",
+    "#ff00ff": "hide",
+    "#00ff00": "accent",
+    "#0000ff": "ink"
   },
   "anchor": { "x": 96, "y": 64 },
   "smooth": true,

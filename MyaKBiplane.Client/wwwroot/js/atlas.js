@@ -95,8 +95,21 @@
         return promise;
     }
 
+    function luminance(color) {
+        return 0.299 * color.r + 0.587 * color.g + 0.114 * color.b;
+    }
+
+    function clampByte(value) {
+        return Math.max(0, Math.min(255, Math.round(value)));
+    }
+
     // Перекрашивает служебные цвета PNG в палитру команды. Кэш на палитру,
     // чтобы не перебирать пиксели каждый кадр.
+    //
+    // Сравнение идёт по ближайшему ключу, а не по точному совпадению: у
+    // сглаженных моделей края и полупрозрачные тени дают промежуточные цвета.
+    // Яркость пикселя относительно ключа сохраняется как коэффициент, поэтому
+    // тень на крыле не исчезает после перекраски в другой цвет.
     function tintImage(image, mapping, palette) {
         const signature = [
             image.src,
@@ -122,10 +135,15 @@
             return image;
         }
 
-        const keys = Object.entries(mapping).map(([from, role]) => ({
-            from: parseColor(from),
-            to: parseColor(palette?.[role] || from)
-        }));
+        const keys = Object.entries(mapping).map(([from, role]) => {
+            const source = parseColor(from);
+
+            return {
+                source,
+                target: parseColor(palette?.[role] || from),
+                luminance: Math.max(4, luminance(source))
+            };
+        });
 
         const bytes = data.data;
 
@@ -134,21 +152,37 @@
                 continue;
             }
 
-            const entry = keys.find((candidate) =>
-                candidate.from.r === bytes[i]
-                && candidate.from.g === bytes[i + 1]
-                && candidate.from.b === bytes[i + 2]);
+            let entry = keys[0];
+            let best = Infinity;
 
-            if (!entry) {
-                continue;
+            for (const candidate of keys) {
+                const dr = bytes[i] - candidate.source.r;
+                const dg = bytes[i + 1] - candidate.source.g;
+                const db = bytes[i + 2] - candidate.source.b;
+                const distance = dr * dr + dg * dg + db * db;
+
+                if (distance < best) {
+                    best = distance;
+                    entry = candidate;
+                }
             }
 
-            bytes[i] = entry.to.r;
-            bytes[i + 1] = entry.to.g;
-            bytes[i + 2] = entry.to.b;
+            const value = luminance({
+                r: bytes[i],
+                g: bytes[i + 1],
+                b: bytes[i + 2]
+            });
 
-            if (entry.to.a !== 255) {
-                bytes[i + 3] = entry.to.a;
+            const shade = Math.max(0.45, Math.min(1.35, value / entry.luminance));
+
+            bytes[i] = clampByte(entry.target.r * shade);
+            bytes[i + 1] = clampByte(entry.target.g * shade);
+            bytes[i + 2] = clampByte(entry.target.b * shade);
+
+            if (entry.target.a !== 255) {
+                // Полупрозрачные тени должны остаться тенями: масштабируем
+                // исходную альфу, а не заменяем её альфой палитры.
+                bytes[i + 3] = Math.round(bytes[i + 3] * entry.target.a / 255);
             }
         }
 

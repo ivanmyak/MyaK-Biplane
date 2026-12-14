@@ -49,13 +49,21 @@ public sealed record RoomSettings
     public bool AllowEjection { get; init; } = true;
 
     /// <summary>
+    /// Возвращает или задаёт цвет команды хозяина: один из пресетов
+    /// <see cref="TeamColors.Presets"/>. Соперник получает контрастный цвет
+    /// автоматически.
+    /// </summary>
+    public string TeamColor { get; init; } = TeamColors.Default;
+
+    /// <summary>
     /// Возвращает значение, указывающее, отличаются ли настройки от стандартных.
     /// </summary>
     public bool IsDefault =>
         ScoreToWin == DefaultScoreToWin
         && AllowSameKind
         && AllowEjection
-        && MathF.Abs(GravityScale - DefaultGravityScale) < 0.0001f;
+        && MathF.Abs(GravityScale - DefaultGravityScale) < 0.0001f
+        && string.Equals(TeamColor, TeamColors.Default, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Приводит значения к допустимым границам.</summary>
     /// <returns>Нормализованные настройки.</returns>
@@ -64,6 +72,7 @@ public sealed record RoomSettings
         ScoreToWin = Math.Clamp(ScoreToWin, MinScoreToWin, MaxScoreToWin),
         GravityScale = float.IsFinite(GravityScale)
             ? Math.Clamp(GravityScale, MinGravityScale, MaxGravityScale)
-            : DefaultGravityScale
+            : DefaultGravityScale,
+        TeamColor = TeamColors.Normalize(TeamColor)
     };
 }
