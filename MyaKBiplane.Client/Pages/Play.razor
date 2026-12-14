@@ -376,6 +376,12 @@
     private string CanvasPlayerName =>
         string.IsNullOrWhiteSpace(_playerName) ? L["ВЫ"] : _playerName;
 
+    private Dictionary<string, object> CanvasSession => new(StringComparer.Ordinal)
+    {
+        ["teamColor"] = _hostSettings.TeamColor,
+        ["teamColors"] = TeamColors.Presets
+    };
+
     private Dictionary<string, string> CanvasStrings => new(StringComparer.Ordinal)
     {
         ["МАЯК"] = L["МАЯК"],
@@ -478,6 +484,9 @@
     [SupplyParameterFromQuery(Name = "gravity")]
     public float? Gravity { get; set; }
 
+    [SupplyParameterFromQuery(Name = "color")]
+    public string? TeamColor { get; set; }
+
     private string ModeLabel => Mode switch
     {
         "host" => L["Сетевая игра · хозяин комнаты"],
@@ -519,7 +528,8 @@
                 RoomSettings.MaxScoreToWin),
             AllowSameKind = SameKind ?? true,
             AllowEjection = Eject ?? true,
-            GravityScale = Gravity ?? RoomSettings.DefaultGravityScale
+            GravityScale = Gravity ?? RoomSettings.DefaultGravityScale,
+            TeamColor = TeamColors.Normalize(TeamColor)
         }.Normalized();
 
         // Матч с ботом считается локально; сетевой матч идёт напрямую между игроками.
@@ -575,7 +585,7 @@
         _playerName = string.IsNullOrWhiteSpace(_telegramName)
             ? Nickname ?? string.Empty
             : _telegramName;
-        await JS.InvokeVoidAsync("myakBiplane.start", _dotNetRef, CanvasId, CanvasStrings);
+        await JS.InvokeVoidAsync("myakBiplane.start", _dotNetRef, CanvasId, CanvasStrings, CanvasSession);
         await SetTelegramModeAsync(true);
         await SetScrollLockedAsync(true);
 
@@ -1193,6 +1203,17 @@
             _room = info;
             ApplyKindFromRoom(info);
             UpdateKindNotice(info);
+
+            // Гость узнаёт цвет хозяина только из комнаты: перекрашиваем бой
+            // после входа, не перезапуская канвас.
+            if (info.Settings is not null)
+            {
+                await JS.InvokeVoidAsync(
+                    "myakBiplane.setTeamColors",
+                    CanvasId,
+                    info.Settings.TeamColor,
+                    TeamColors.Presets);
+            }
 
             // Соперник подключился — локальная тренировка больше не нужна.
             if (_warmupActive && (info.OpponentConnected || info.Status != "waiting"))

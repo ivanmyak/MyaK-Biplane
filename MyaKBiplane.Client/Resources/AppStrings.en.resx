@@ -841,6 +841,15 @@
   <data name="Медленная реакция, широкий разброс, огонь в упор." xml:space="preserve">
     <value>Slow reaction, wide spread, fires at point-blank range.</value>
   </data>
+  <data name="Цвет команды" xml:space="preserve">
+    <value>Team color</value>
+  </data>
+  <data name="Соперник получит контрастный цвет автоматически." xml:space="preserve">
+    <value>The opponent gets a contrasting color automatically.</value>
+  </data>
+  <data name="Соперник получит контрастный цвет автоматически. Цвет виден на аппаратах, лётчиках и башне." xml:space="preserve">
+    <value>The opponent gets a contrasting color automatically. The color is visible on aircraft, pilots and the tower.</value>
+  </data>
   <data name="Средняя реакция, заметный разброс, редкое ускорение." xml:space="preserve">
     <value>Average reaction, noticeable spread, occasional boost.</value>
   </data>

@@ -178,6 +178,12 @@
                 <button class="button button-ghost" disabled>@L["Кастомизация бота"] · @L["Скоро"]</button>
             </div>
 
+            <h2 class="step-title">@L["Цвет команды"]</h2>
+            @TeamColorPicker()
+            <p class="step-hint">
+                @L["Соперник получит контрастный цвет автоматически."]
+            </p>
+
             <label class="check-row">
                 <input type="checkbox" @bind="_botCustomSettings" />
                 <span>@L["Свои настройки"]</span>
@@ -223,6 +229,12 @@
 
             <h2 class="step-title">@L["Сложность бота"]</h2>
             @DifficultyPicker()
+
+            <h2 class="step-title">@L["Цвет команды"]</h2>
+            @TeamColorPicker()
+            <p class="step-hint">
+                @L["Соперник получит контрастный цвет автоматически. Цвет виден на аппаратах, лётчиках и башне."]
+            </p>
 
             <label class="check-row">
                 <input type="checkbox" @bind="_customSettings" />
@@ -401,6 +413,7 @@
     private int _gravityPercent = 100;
     private bool _allowSameKind = true;
     private bool _allowEjection = true;
+    private string _teamColor = TeamColors.Default;
 
     private string Version => Configuration["App:Version"] ?? "0.0.0";
 
@@ -695,14 +708,15 @@
             return;
         }
 
-        var settings = _botCustomSettings
+        var settings = (_botCustomSettings
             ? new RoomSettings { GravityScale = GravityScale }
-            : RoomSettings.Default;
+            : RoomSettings.Default) with { TeamColor = _teamColor };
 
         Navigation.NavigateTo(
             $"{Navigation.BaseUri}play?mode=bot&kind={KindName(_kind)}" +
             $"&botKind={KindName(_botKind)}&difficulty={_difficulty}&nick={NickQuery}" +
-            $"&gravity={FormatGravity(settings.GravityScale)}");
+            $"&gravity={FormatGravity(settings.GravityScale)}" +
+            $"&color={Uri.EscapeDataString(settings.TeamColor)}");
     }
 
     private void StartHost()
@@ -712,7 +726,7 @@
             return;
         }
 
-        var settings = _customSettings
+        var settings = (_customSettings
             ? new RoomSettings
             {
                 ScoreToWin = System.Math.Clamp(
@@ -723,7 +737,7 @@
                 AllowSameKind = _allowSameKind,
                 AllowEjection = _allowEjection
             }
-            : RoomSettings.Default;
+            : RoomSettings.Default) with { TeamColor = _teamColor };
 
         Navigation.NavigateTo(
             $"{Navigation.BaseUri}play?mode=host&kind={KindName(_kind)}" +
@@ -732,7 +746,8 @@
             $"&difficulty={_difficulty}" +
             $"&gravity={FormatGravity(settings.GravityScale)}" +
             $"&sameKind={(settings.AllowSameKind ? "true" : "false")}" +
-            $"&eject={(settings.AllowEjection ? "true" : "false")}");
+            $"&eject={(settings.AllowEjection ? "true" : "false")}" +
+            $"&color={Uri.EscapeDataString(settings.TeamColor)}");
     }
 
     private async Task StartJoin()
@@ -819,6 +834,21 @@
             <p class="step-hint difficulty-hint">
                 @L["Сложность сохраняется и применяется к матчу с ботом и тренировке в комнате."]
             </p>
+        </div>;
+
+    private RenderFragment TeamColorPicker() =>
+        @<div class="color-swatches" role="group" aria-label="@L["Цвет команды"]">
+            @foreach (var color in TeamColors.Presets)
+            {
+                var selected = string.Equals(_teamColor, color, StringComparison.OrdinalIgnoreCase);
+                <button type="button"
+                        class="color-swatch @(selected ? "selected" : string.Empty)"
+                        style="background-color: @color"
+                        title="@color"
+                        aria-label="@color"
+                        aria-pressed="@(selected ? "true" : "false")"
+                        @onclick="() => _teamColor = color"></button>
+            }
         </div>;
 
     private async Task SelectDifficultyAsync(BotDifficulty difficulty)
