@@ -1,0 +1,8 @@
+{
+  "models": {
+    "biplane": "models/biplane/model.json",
+    "pterodactyl": "models/pterodactyl/model.json",
+    "pilot-biplane": "models/pilot-biplane/model.json",
+    "pilot-pterodactyl": "models/pilot-pterodactyl/model.json"
+  }
+}

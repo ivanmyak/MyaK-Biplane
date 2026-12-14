@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="../" />
+    <title>MyaK Biplane — просмотр моделей</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 24px;
+            background: #07111f;
+            color: #e2e8f0;
+            font: 15px/1.5 system-ui, sans-serif;
+        }
+
+        h1 { margin-top: 0; }
+        p { max-width: 760px; color: #94a3b8; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+        .card {
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            background: #0b1526;
+            padding: 12px;
+        }
+        .card h2 { margin: 0 0 8px; font-size: 15px; }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 220px;
+            border-radius: 8px;
+            background: repeating-conic-gradient(#111827 0 25%, #1f2937 0 50%) 50% / 20px 20px;
+        }
+        select {
+            margin-top: 8px;
+            width: 100%;
+            padding: 6px;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+        .error { color: #fca5a5; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>Просмотр моделей</h1>
+    <p>
+        Страница читает <code>models/manifest.json</code> и рисует каждый атлас тем же
+        кодом, что и игра. Удобно проверять новые PNG + JSON без запуска боя.
+        Анимация идёт от игрового времени, звуки здесь не играют.
+    </p>
+    <div class="grid" id="grid"></div>
+
+    <script src="js/atlas.js"></script>
+    <script>
+        const palette = {
+            body: "#1b7fc4",
+            hide: "#7dd3fc",
+            accent: "#e2e8f0",
+            ink: "#0f172a"
+        };
+
+        const grid = document.getElementById("grid");
+        const cards = [];
+
+        function createCard(model) {
+            const card = document.createElement("section");
+            card.className = "card";
+
+            const title = document.createElement("h2");
+            title.textContent = model.id;
+
+            const canvas = document.createElement("canvas");
+            const select = document.createElement("select");
+
+            for (const name of Object.keys(model.data.animations)) {
+                const option = document.createElement("option");
+                option.value = name;
+                option.textContent = name;
+                select.append(option);
+            }
+
+            card.append(title, canvas, select);
+            grid.append(card);
+
+            const state = {
+                model,
+                canvas,
+                ctx: canvas.getContext("2d"),
+                animation: select.value,
+                startedAt: performance.now()
+            };
+
+            select.addEventListener("change", () => {
+                state.animation = select.value;
+                state.startedAt = performance.now();
+            });
+
+            cards.push(state);
+        }
+
+        function resize() {
+            for (const card of cards) {
+                const rect = card.canvas.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                card.canvas.width = Math.max(1, Math.round(rect.width * dpr));
+                card.canvas.height = Math.max(1, Math.round(rect.height * dpr));
+            }
+        }
+
+        function frame(now) {
+            for (const card of cards) {
+                const { ctx, canvas, model } = card;
+                const dpr = window.devicePixelRatio || 1;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+
+                const elapsed = (now - card.startedAt) / 1000;
+                const width = canvas.width / dpr;
+                const height = canvas.height / dpr;
+
+                // Вписываем кадр в карточку с полями.
+                const animation = model.data.animations[card.animation];
+                const firstFrame = model.data.frames[animation.frames[0]];
+                const source = model.data.variants
+                    ? model.data.variants["0"]
+                    : model.data.image;
+                const image = model.images.get(source);
+                const scale = image
+                    ? Math.min((width - 32) / firstFrame.w, (height - 32) / firstFrame.h)
+                    : 1;
+
+                card.ctx.save();
+                card.ctx.translate(width / 2, height / 2);
+                window.myakAtlas.draw(ctx, model.id, card.animation, elapsed, {
+                    slot: 0,
+                    palette,
+                    scale,
+                    events: false
+                });
+                card.ctx.restore();
+            }
+
+            requestAnimationFrame(frame);
+        }
+
+        window.myakAtlas.loadManifest("models/manifest.json")
+            .then((models) => {
+                for (const model of models.values()) {
+                    createCard(model);
+                }
+
+                resize();
+                requestAnimationFrame(frame);
+            })
+            .catch((error) => {
+                grid.innerHTML = `<pre class="error">${error}</pre>`;
+            });
+
+        window.addEventListener("resize", resize);
+    </script>
+</body>
+</html>
