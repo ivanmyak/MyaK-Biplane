@@ -26,11 +26,12 @@
         spearCharged: "spear-charge.wav",
         spearThrown: "spear-throw.wav",
         planeCrash: "plane-crash.wav",
-        pilotCrash: "pilot-crash.wav"
+        pilotCrash: "pilot-crash.wav",
+        wingFlap: "wing-flap.wav"
     };
 
     // Записанные крики при натяжении и броске заметно громче остальных эффектов.
-    const EFFECT_VOLUME = { spearCharged: 0.65, spearThrown: 0.65 };
+    const EFFECT_VOLUME = { spearCharged: 0.65, spearThrown: 0.65, wingFlap: 0.4 };
 
     const TIMBRES = {
         keys: { type: "triangle", attack: 0.006, release: 0.22, sustain: 0.3, decay: 2.4, cutoff: 4200 },
@@ -91,6 +92,7 @@
         hit: 0.12, explosion: 0.08, eject: 0.25,
         shot: 0.05, spearCharged: 0.2, spearThrown: 0.15,
         planeCrash: 0.2, pilotCrash: 0.2,
+        wingFlap: 0.34,
         result: 30 // итоговая тема длиннее любого интервала между кадрами
     };
 
