@@ -586,6 +586,12 @@
   <data name="Реванш" xml:space="preserve">
     <value>Rematch</value>
   </data>
+  <data name="Аппарат на реванш" xml:space="preserve">
+    <value>Rematch aircraft</value>
+  </data>
+  <data name="Текущий бой не изменится: новый аппарат появится после реванша." xml:space="preserve">
+    <value>The current match stays as is: the new aircraft appears after the rematch.</value>
+  </data>
   <data name="Принять реванш" xml:space="preserve">
     <value>Accept rematch</value>
   </data>

@@ -30,9 +30,15 @@ public sealed class PeerMessage
 
     /// <summary>
     /// Возвращает или задаёт действие для сообщений <c>control</c>:
-    /// pause, offer-rematch, respond-rematch.
+    /// pause, offer-rematch, respond-rematch, choose-kind.
     /// </summary>
     public string? Action { get; set; }
+
+    /// <summary>
+    /// Возвращает или задаёт класс аппарата для реванша в сообщениях
+    /// <c>control</c>. Необязательное поле: старые клиенты его игнорируют.
+    /// </summary>
+    public string? Kind { get; set; }
 
     /// <summary>Возвращает или задаёт слот инициатора действия.</summary>
     public int Slot { get; set; }

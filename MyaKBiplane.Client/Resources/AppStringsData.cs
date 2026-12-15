@@ -184,6 +184,8 @@ internal static class AppStringsData
             ["Код"] = "Code",
             ["уничтожение"] = "kill",
             ["Реванш"] = "Rematch",
+            ["Аппарат на реванш"] = "Rematch aircraft",
+            ["Текущий бой не изменится: новый аппарат появится после реванша."] = "The current match stays as is: the new aircraft appears after the rematch.",
             ["Принять реванш"] = "Accept rematch",
             ["Шаг 1 · хост"] = "Step 1 - host",
             ["Код приглашения"] = "Invite code",

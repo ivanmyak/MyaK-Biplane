@@ -273,6 +273,21 @@
                     <p class="overlay-text">
                         @(_opponentIsBot ? L["Счёт против бота"] : L["Счёт по уничтожениям"])
                     </p>
+                    <p class="overlay-text">@L["Аппарат на реванш"]</p>
+                    <div class="invite-kind-grid">
+                        @foreach (var kind in new[] { PlaneKind.Biplane, PlaneKind.Pterodactyl })
+                        {
+                            <button type="button"
+                                    class="button @(_kind == kind ? "button-primary" : "button-secondary")"
+                                    disabled="@_busy"
+                                    @onclick="() => ChooseRematchKindAsync(kind)">
+                                @KindTitle(kind)
+                            </button>
+                        }
+                    </div>
+                    <p class="step-hint">
+                        @L["Текущий бой не изменится: новый аппарат появится после реванша."]
+                    </p>
                 }
                 else
                 {
@@ -859,6 +874,9 @@
 
     private Task OfferRematchAsync() =>
         _client is null ? Task.CompletedTask : RunAsync(() => _client.OfferRematchAsync());
+
+    private Task ChooseRematchKindAsync(PlaneKind kind) =>
+        _client is null ? Task.CompletedTask : RunAsync(() => _client.ChooseRematchKindAsync(kind));
 
     private Task RespondRematchAsync(bool accept) =>
         _client is null ? Task.CompletedTask : RunAsync(() => _client.RespondRematchAsync(accept));

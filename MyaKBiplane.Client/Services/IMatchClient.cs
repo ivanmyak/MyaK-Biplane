@@ -1,3 +1,4 @@
+using MyaKBiplane.Core.Simulation;
 using MyaKBiplane.Shared.Contracts;
 
 namespace MyaKBiplane.Client.Services;
@@ -50,6 +51,12 @@ public interface IMatchClient : IAsyncDisposable
 
     /// <summary>Предлагает реванш.</summary>
     Task OfferRematchAsync();
+
+    /// <summary>
+    /// Выбирает аппарат для следующего реванша, не меняя текущий бой.
+    /// </summary>
+    /// <param name="kind">Класс аппарата.</param>
+    Task ChooseRematchKindAsync(PlaneKind kind);
 
     /// <summary>Отвечает на предложение реванша.</summary>
     /// <param name="accept">Принять ли реванш.</param>

@@ -226,7 +226,26 @@ public sealed class P2pMatchClient : IManualMatchClient
             return Task.CompletedTask;
         }
 
-        return SendControlAsync("offer-rematch");
+        return SendControlAsync("offer-rematch", kind: _guestKind);
+    }
+
+    /// <inheritdoc />
+    public Task ChooseRematchKindAsync(PlaneKind kind)
+    {
+        if (_isHost)
+        {
+            if (_session is not null && _session.SetKind(_yourSlot, kind))
+            {
+                PublishSessionState();
+            }
+
+            return Task.CompletedTask;
+        }
+
+        _guestKind = kind;
+        _roomInfo = _roomInfo with { GuestKind = SnapshotFactory.ToKindName(kind) };
+        Publish();
+        return SendControlAsync("choose-kind", kind: kind);
     }
 
     /// <inheritdoc />
@@ -242,7 +261,7 @@ public sealed class P2pMatchClient : IManualMatchClient
             return Task.CompletedTask;
         }
 
-        return SendControlAsync("respond-rematch", accept);
+        return SendControlAsync("respond-rematch", accept, _guestKind);
     }
 
     /// <inheritdoc />
@@ -525,6 +544,18 @@ public sealed class P2pMatchClient : IManualMatchClient
             : info.RematchOfferedByOpponent ? 1 - info.YourSlot : null;
         _notice = info.Notice;
         _settings = info.Settings.Normalized();
+
+        if (PlaneKindNames.TryParse(info.HostKind, out var hostKind))
+        {
+            _hostKind = hostKind;
+        }
+
+        if (!string.IsNullOrWhiteSpace(info.GuestKind)
+            && PlaneKindNames.TryParse(info.GuestKind, out var guestKind))
+        {
+            _guestKind = guestKind;
+        }
+
         _roomInfo = info;
 
         Publish();
@@ -576,7 +607,17 @@ public sealed class P2pMatchClient : IManualMatchClient
             return;
         }
 
-        var changed = message.Action switch
+        var changed = false;
+
+        // Класс аппарата приходит с выбором для реванша и перед предложением:
+        // так хост узнаёт выбор гостя даже если сообщение о смене потерялось.
+        if (!string.IsNullOrWhiteSpace(message.Kind)
+            && PlaneKindNames.TryParse(message.Kind, out var kind))
+        {
+            changed = _session.SetKind(message.Slot, kind);
+        }
+
+        changed |= message.Action switch
         {
             "pause" => _session.TogglePause(message.Slot),
             "offer-rematch" => _session.OfferRematch(message.Slot),
@@ -590,14 +631,18 @@ public sealed class P2pMatchClient : IManualMatchClient
         }
     }
 
-    private Task SendControlAsync(string action, bool accept = false)
+    private Task SendControlAsync(
+        string action,
+        bool accept = false,
+        PlaneKind? kind = null)
     {
         SendPeer(new PeerMessage
         {
             Type = "control",
             Action = action,
             Slot = _yourSlot,
-            Accept = accept
+            Accept = accept,
+            Kind = kind is null ? null : SnapshotFactory.ToKindName(kind.Value)
         });
 
         return Task.CompletedTask;

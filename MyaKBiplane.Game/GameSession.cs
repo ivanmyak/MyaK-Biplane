@@ -68,9 +68,11 @@ public sealed class GameSession
     /// Начинает новый матч.
     /// </summary>
     /// <param name="playerKind">Класс аппарата игрока. Если не задан, используется текущий.</param>
-    public void Reset(PlaneKind? playerKind = null)
+    /// <param name="opponentKind">Класс аппарата бота. Если не задан, используется текущий.</param>
+    public void Reset(PlaneKind? playerKind = null, PlaneKind? opponentKind = null)
     {
         PlayerKind = playerKind ?? PlayerKind;
+        BotKind = opponentKind ?? BotKind;
         _world.Reset(PlayerKind, BotKind, secondIsBot: true);
         _bot.Reset();
         _pendingEvents.Clear();

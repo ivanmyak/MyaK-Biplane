@@ -15,7 +15,7 @@ public sealed class LocalMatchClient : IMatchClient
 {
     private const double SnapshotIntervalMs = 33d;
 
-    private readonly PlaneKind _playerKind;
+    private PlaneKind _playerKind;
     private readonly PlaneKind? _opponentKind;
     private readonly BotDifficulty _difficulty;
     private readonly RoomSettings _settings;
@@ -58,11 +58,12 @@ public sealed class LocalMatchClient : IMatchClient
     /// <inheritdoc />
     public Task<RoomInfo> CreateBotRoomAsync(string kind)
     {
+        _playerKind = ParseKind(kind);
         _session = new GameSession(
-            ParseKind(kind),
+            _playerKind,
             seed: Environment.TickCount,
             settings: _settings,
-            opponentKind: _opponentKind,
+            opponentKind: ResolveBotKind(),
             difficulty: _difficulty);
         _snapshotJson = _session.CreateSnapshotJson();
         _room = BuildRoom("playing");
@@ -147,7 +148,7 @@ public sealed class LocalMatchClient : IMatchClient
             return Task.CompletedTask;
         }
 
-        _session.Reset(_playerKind);
+        _session.Reset(_playerKind, ResolveBotKind());
         _snapshotJson = _session.CreateSnapshotJson();
         _room = BuildRoom("playing");
         _lastTimestamp = double.NaN;
@@ -155,6 +156,20 @@ public sealed class LocalMatchClient : IMatchClient
 
         RoomUpdated?.Invoke(_room);
         SnapshotReceived?.Invoke(_snapshotJson);
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task ChooseRematchKindAsync(PlaneKind kind)
+    {
+        if (_playerKind == kind)
+        {
+            return Task.CompletedTask;
+        }
+
+        _playerKind = kind;
+        _room = BuildRoom(_room.Status);
+        RoomUpdated?.Invoke(_room);
         return Task.CompletedTask;
     }
 
@@ -172,8 +187,6 @@ public sealed class LocalMatchClient : IMatchClient
 
     private RoomInfo BuildRoom(string status)
     {
-        var playerKind = _session?.PlayerKind ?? _playerKind;
-
         return new RoomInfo
         {
             Code = string.Empty,
@@ -181,12 +194,21 @@ public sealed class LocalMatchClient : IMatchClient
             Status = status,
             YourSlot = 0,
             IsHost = true,
-            HostKind = SnapshotFactory.ToKindName(playerKind),
-            GuestKind = SnapshotFactory.ToKindName(GameWorld.Opposite(playerKind)),
+            HostKind = SnapshotFactory.ToKindName(_playerKind),
+            GuestKind = SnapshotFactory.ToKindName(ResolveBotKind()),
             Settings = _settings,
             OpponentConnected = true,
             PausedBySlot = status == "paused" ? 0 : -1
         };
+    }
+
+    private PlaneKind ResolveBotKind()
+    {
+        var botKind = _opponentKind ?? GameWorld.Opposite(_playerKind);
+
+        return !_settings.AllowSameKind && botKind == _playerKind
+            ? GameWorld.Opposite(_playerKind)
+            : botKind;
     }
 
     private static PlaneKind ParseKind(string kindName) =>
