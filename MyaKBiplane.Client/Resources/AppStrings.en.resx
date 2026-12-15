@@ -820,20 +820,11 @@
   <data name="Бета" xml:space="preserve">
     <value>Beta</value>
   </data>
-  <data name="Просмотр кастомизации" xml:space="preserve">
-    <value>Customization preview</value>
+  <data name="PNG-атласы биплана, птеродактиля и лётчиков: состояния, палитра команды, способности и общая скорость анимации. Страница не влияет на бой." xml:space="preserve">
+    <value>PNG atlases of the biplane, pterodactyl and pilots: states, team palette, abilities and a shared animation speed. The page does not affect the battle.</value>
   </data>
-  <data name="Векторные модели биплана, птеродактиля и лётчика: палитры, анимация и катапульта. Страница не влияет на бой." xml:space="preserve">
-    <value>Vector models of the biplane, pterodactyl and pilot: palettes, animation and ejection. The page does not affect the battle.</value>
-  </data>
-  <data name="Открыть бета-просмотр" xml:space="preserve">
-    <value>Open beta preview</value>
-  </data>
-  <data name="PNG-атласы моделей" xml:space="preserve">
-    <value>PNG model atlases</value>
-  </data>
-  <data name="Кадры, якоря и анимации в JSON: тот же формат, что и у встроенных аппаратов. Свою модель можно добавить, не меняя код." xml:space="preserve">
-    <value>Frames, anchors and animations in JSON: the same format as the built-in aircraft. Add your own model without touching the code.</value>
+  <data name="Открыть просмотр" xml:space="preserve">
+    <value>Open preview</value>
   </data>
   <data name="Просмотр моделей" xml:space="preserve">
     <value>Model preview</value>
