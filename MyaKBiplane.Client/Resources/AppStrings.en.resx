@@ -883,4 +883,49 @@
   <data name="Сложность сохраняется и применяется к матчу с ботом и тренировке в комнате." xml:space="preserve">
     <value>Difficulty is saved and applies to bot matches and room training.</value>
   </data>
+  <data name="Кто мы" xml:space="preserve">
+    <value>Who we are</value>
+  </data>
+  <data name="Независимый проект одного разработчика: за игрой не стоит компания, а связаться можно на GitHub." xml:space="preserve">
+    <value>A one-developer independent project: there is no company behind the game, and GitHub is the way to get in touch.</value>
+  </data>
+  <data name="Открыть" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Технологии проекта" xml:space="preserve">
+    <value>Project technologies</value>
+  </data>
+  <data name="Коротко о том, из чего собрана игра: .NET, Blazor, Canvas, WebRTC и детерминированная симуляция." xml:space="preserve">
+    <value>A short look at what the game is built from: .NET, Blazor, Canvas, WebRTC and a deterministic simulation.</value>
+  </data>
+  <data name="Автор и единственный разработчик — Ivan Miakenki (GitHub @ivanmyak). MyaK Biplane — личный проект: у игры нет компании, издателя и команды, а код, модели и баланс делает один человек в свободное время." xml:space="preserve">
+    <value>The author and only developer is Ivan Miakenki (GitHub @ivanmyak). MyaK Biplane is a personal project: there is no company, publisher or team behind it, and one person writes the code and makes the models and balance in their free time.</value>
+  </data>
+  <data name="Игра выросла из интереса к детерминированной симуляции и желания сделать быстрый браузерный догфайт, в который можно играть вдвоём без игрового сервера." xml:space="preserve">
+    <value>The game grew out of an interest in deterministic simulation and the wish to build a fast browser dogfight for two players without a game server.</value>
+  </data>
+  <data name="Связаться" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="Код, история изменений, ошибки и предложения — на GitHub. Это же и основной канал связи с автором." xml:space="preserve">
+    <value>The code, change history, bug reports and ideas live on GitHub. It is also the main way to reach the author.</value>
+  </data>
+  <data name="Открыть GitHub" xml:space="preserve">
+    <value>Open GitHub</value>
+  </data>
+  <data name="Клиент — Blazor WebAssembly на .NET 10 и C# 14. Вся игровая логика живёт в отдельном проекте Core и не знает про UI и сеть." xml:space="preserve">
+    <value>The client is Blazor WebAssembly on .NET 10 and C# 14. All game logic lives in a separate Core project that knows nothing about UI or networking.</value>
+  </data>
+  <data name="Симуляция детерминированная: фиксированный шаг 60 Гц, без Random и DateTime. Матч с ботом считается в браузере, сетевой — на авторитетном хосте." xml:space="preserve">
+    <value>The simulation is deterministic: a fixed 60 Hz step, no Random or DateTime. Bot matches run in the browser, network matches on the authoritative host.</value>
+  </data>
+  <data name="Сеть — WebRTC DataChannel напрямую между игроками. Сервер на ASP.NET Core и SignalR нужны только для реестра комнат, а не для самого боя." xml:space="preserve">
+    <value>Networking is a WebRTC DataChannel directly between players. The ASP.NET Core server and SignalR are only used for the room registry, not for the battle itself.</value>
+  </data>
+  <data name="Графика — HTML5 Canvas и PNG-атласы, звук — Web Audio и MIDI-синтез. Тесты — xUnit, сборка и публикация — GitHub Actions и GitHub Pages." xml:space="preserve">
+    <value>Graphics use HTML5 Canvas and PNG atlases, sound uses Web Audio and MIDI synthesis. Tests run on xUnit, builds and publishing on GitHub Actions and GitHub Pages.</value>
+  </data>
+  <data name="Отдельно поддерживается Telegram Mini App: та же сборка открывается внутри Telegram на телефоне." xml:space="preserve">
+    <value>A Telegram Mini App is supported as well: the same build opens inside Telegram on a phone.</value>
+  </data>
 </root>

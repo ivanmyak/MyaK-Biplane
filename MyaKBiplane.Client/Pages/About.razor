@@ -8,30 +8,103 @@
 <main class="menu-shell">
     <section class="menu-card">
         <div class="menu-head">
-            <p class="eyebrow">@L["О проекте"]</p>
+            <p class="eyebrow">@L["О нас"]</p>
             <div class="menu-head-actions">
+                @if (_section is not null)
+                {
+                    <button type="button" class="button button-ghost button-small" @onclick="ShowHub">
+                        @L["Назад"]
+                    </button>
+                }
                 <button type="button" class="button button-ghost button-small" @onclick="BackToMenu">
-                    @L["Назад"]
+                    @L["В меню"]
                 </button>
             </div>
         </div>
 
-        <h1>@GameInfo.Title</h1>
-        <p class="subtitle">
-            @L["Небольшая 2D-игра про воздушный бой биплана и птеродактиля. Симуляция детерминированная, матч с ботом считается прямо в браузере, а сетевой матч идёт напрямую между игроками через WebRTC DataChannel."]
-        </p>
+        @if (_section is null)
+        {
+            <h1>@GameInfo.Title</h1>
+            <p class="subtitle">
+                @L["Небольшая 2D-игра про воздушный бой биплана и птеродактиля. Симуляция детерминированная, матч с ботом считается прямо в браузере, а сетевой матч идёт напрямую между игроками через WebRTC DataChannel."]
+            </p>
 
-        <h2 class="step-title">@L["Как играть"]</h2>
-        <p class="step-hint">
-            @L["Выберите аппарат, сбейте противника до нужного счёта. Лётчик может катапультироваться, раскрыть парашют и вернуться к башне-маяку за новым аппаратом."]
-        </p>
+            <section class="beta-preview">
+                <div class="beta-preview-copy">
+                    <h2 class="step-title">@L["Кто мы"]</h2>
+                    <p class="step-hint">
+                        @L["Независимый проект одного разработчика: за игрой не стоит компания, а связаться можно на GitHub."]
+                    </p>
+                </div>
+                <button type="button" class="button button-secondary" @onclick="ShowWho">
+                    @L["Открыть"]
+                </button>
+            </section>
 
-        <HelpLegend />
+            <section class="beta-preview">
+                <div class="beta-preview-copy">
+                    <h2 class="step-title">@L["Технологии проекта"]</h2>
+                    <p class="step-hint">
+                        @L["Коротко о том, из чего собрана игра: .NET, Blazor, Canvas, WebRTC и детерминированная симуляция."]
+                    </p>
+                </div>
+                <button type="button" class="button button-secondary" @onclick="ShowTech">
+                    @L["Открыть"]
+                </button>
+            </section>
+        }
+        else if (_section == "who")
+        {
+            <h1>@L["Кто мы"]</h1>
+            <p class="step-hint">
+                @L["Автор и единственный разработчик — Ivan Miakenki (GitHub @ivanmyak). MyaK Biplane — личный проект: у игры нет компании, издателя и команды, а код, модели и баланс делает один человек в свободное время."]
+            </p>
+            <p class="step-hint">
+                @L["Игра выросла из интереса к детерминированной симуляции и желания сделать быстрый браузерный догфайт, в который можно играть вдвоём без игрового сервера."]
+            </p>
+            <h2 class="step-title">@L["Связаться"]</h2>
+            <p class="step-hint">
+                @L["Код, история изменений, ошибки и предложения — на GitHub. Это же и основной канал связи с автором."]
+            </p>
+            <div class="menu-actions">
+                <a class="button button-secondary"
+                   href="https://github.com/ivanmyak/MyaK-Biplane"
+                   target="_blank"
+                   rel="noopener noreferrer">@L["Открыть GitHub"]</a>
+            </div>
+        }
+        else
+        {
+            <h1>@L["Технологии проекта"]</h1>
+            <p class="step-hint">
+                @L["Клиент — Blazor WebAssembly на .NET 10 и C# 14. Вся игровая логика живёт в отдельном проекте Core и не знает про UI и сеть."]
+            </p>
+            <p class="step-hint">
+                @L["Симуляция детерминированная: фиксированный шаг 60 Гц, без Random и DateTime. Матч с ботом считается в браузере, сетевой — на авторитетном хосте."]
+            </p>
+            <p class="step-hint">
+                @L["Сеть — WebRTC DataChannel напрямую между игроками. Сервер на ASP.NET Core и SignalR нужны только для реестра комнат, а не для самого боя."]
+            </p>
+            <p class="step-hint">
+                @L["Графика — HTML5 Canvas и PNG-атласы, звук — Web Audio и MIDI-синтез. Тесты — xUnit, сборка и публикация — GitHub Actions и GitHub Pages."]
+            </p>
+            <p class="step-hint">
+                @L["Отдельно поддерживается Telegram Mini App: та же сборка открывается внутри Telegram на телефоне."]
+            </p>
+        }
 
         <p class="version-badge">@GameInfo.Title · v@(Configuration["App:Version"] ?? "0.0.0")</p>
     </section>
 </main>
 
 @code {
+    private string? _section;
+
+    private void ShowHub() => _section = null;
+
+    private void ShowWho() => _section = "who";
+
+    private void ShowTech() => _section = "tech";
+
     private void BackToMenu() => Navigation.NavigateTo(Navigation.BaseUri);
 }
