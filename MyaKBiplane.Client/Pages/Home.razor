@@ -314,12 +314,9 @@
                         @L["PNG-атласы биплана, птеродактиля и лётчиков: состояния, палитра команды, способности и общая скорость анимации. Страница не влияет на бой."]
                     </p>
                 </div>
-                <a class="button button-secondary"
-                   href="@($"{Navigation.BaseUri}tools/model-preview.html")"
-                   target="_blank"
-                   rel="noopener">
+                <button type="button" class="button button-secondary" @onclick="ShowModelPreview">
                     @L["Открыть просмотр"]
-                </a>
+                </button>
             </section>
             <div class="menu-actions">
                 <button class="button button-primary" @onclick="BackToMain">@L["Назад"]</button>
@@ -646,6 +643,11 @@
     private void ShowAbout()
     {
         Navigation.NavigateTo($"{Navigation.BaseUri}about");
+    }
+
+    private void ShowModelPreview()
+    {
+        Navigation.NavigateTo($"{Navigation.BaseUri}models");
     }
 
     private void ShowProfile()

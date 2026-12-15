@@ -158,6 +158,40 @@ kbd {
     overscroll-behavior-y: contain;
 }
 
+/* Просмотр моделей занимает весь экран: внутри фрейма живёт статическая
+   страница, чтобы не открывать внешнюю вкладку в Telegram Mini App. */
+.models-shell {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+}
+
+.models-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--panel-border);
+    background: var(--panel);
+}
+
+.models-title {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.models-frame {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    background: var(--bg);
+}
+
 .menu-card {
     /* auto-отступы центрируют карточку, когда места достаточно, и не
        обрезают её верх при вертикальной прокрутке. */

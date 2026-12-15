@@ -1,0 +1,26 @@
+@page "/models"
+@inject NavigationManager Navigation
+@inject AppLocalizer L
+
+<PageTitle>@L["Просмотр моделей"] · @GameInfo.Title</PageTitle>
+
+@* Просмотр моделей живёт отдельной статической страницей. Встраиваем её во фрейм,
+   чтобы в Telegram Mini App не открывалась внешняя вкладка браузера. *@
+<main class="models-shell">
+    <div class="models-bar">
+        <button type="button" class="button button-ghost button-small" @onclick="BackToMenu">
+            @L["В меню"]
+        </button>
+        <p class="models-title">@L["Просмотр моделей"]</p>
+    </div>
+    <iframe class="models-frame"
+            src="@FrameSource"
+            title="@L["Просмотр моделей"]"
+            loading="eager"></iframe>
+</main>
+
+@code {
+    private string FrameSource => $"{Navigation.BaseUri}tools/model-preview.html";
+
+    private void BackToMenu() => Navigation.NavigateTo(Navigation.BaseUri);
+}

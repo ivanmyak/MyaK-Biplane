@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="../" />
     <title>MyaK Biplane — просмотр моделей</title>
+    <script>
+        // Страница работает и сама по себе, и внутри iframe на маршруте /models.
+        if (window.self !== window.top) {
+            document.documentElement.classList.add("embedded");
+        }
+    </script>
     <style>
         :root {
             --bg: #07111f;
@@ -81,6 +87,10 @@
         }
 
         .home-link:hover { border-color: var(--cyan); }
+
+        /* Внутри приложения страница открывается во фрейме: ссылку на главную
+           заменяет кнопка «В меню» в оболочке Blazor. */
+        .embedded .home-link { display: none; }
 
         .toolbar {
             display: grid;
