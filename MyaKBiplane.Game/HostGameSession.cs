@@ -27,8 +27,8 @@ public sealed class HostGameSession
     };
 
     private readonly GameWorld _world;
-    private readonly PlaneKind _hostKind;
-    private readonly PlaneKind _guestKind;
+    private PlaneKind _hostKind;
+    private PlaneKind _guestKind;
     private readonly InputState _hostInput = new();
     private readonly InputState _guestInput = new();
     private readonly List<GameEvent> _events = new(128);
@@ -80,9 +80,14 @@ public sealed class HostGameSession
     /// <summary>Правила комнаты.</summary>
     public RoomSettings Settings { get; }
 
-    /// <summary>Начинает матч с реальными классами обоих игроков.</summary>
+    /// <summary>Начинает матч с выбранными классами обоих игроков.</summary>
     public void Start()
     {
+        if (!Settings.AllowSameKind && _hostKind == _guestKind)
+        {
+            _guestKind = GameWorld.Opposite(_hostKind);
+        }
+
         _world.Reset(_hostKind, _guestKind, secondIsBot: false);
         ClearInput(_hostInput);
         ClearInput(_guestInput);
@@ -93,6 +98,52 @@ public sealed class HostGameSession
         RematchOfferSlot = null;
         Notice = null;
         NoticeSlot = null;
+    }
+
+    /// <summary>
+    /// Меняет класс аппарата слота перед реваншем.
+    /// </summary>
+    /// <param name="slot">Слот игрока: 0 — хост, 1 — гость.</param>
+    /// <param name="kind">Новый класс аппарата.</param>
+    /// <returns>Изменился ли класс аппарата.</returns>
+    /// <remarks>
+    /// Доступно на паузе и после окончания матча. На текущий бой выбор не влияет:
+    /// новые классы применяются при следующем <see cref="Start"/>. Если комната
+    /// запрещает одинаковые аппараты, выбор хоста важнее, а гостю при совпадении
+    /// достаётся противоположный класс.
+    /// </remarks>
+    public bool SetKind(int slot, PlaneKind kind)
+    {
+        if (slot is not (0 or 1) || Status is not ("paused" or "finished"))
+        {
+            return false;
+        }
+
+        var host = _hostKind;
+        var guest = _guestKind;
+
+        if (slot == 0)
+        {
+            host = kind;
+
+            if (!Settings.AllowSameKind && host == guest)
+            {
+                guest = GameWorld.Opposite(host);
+            }
+        }
+        else
+        {
+            guest = Settings.ResolveGuestKind(host, kind);
+        }
+
+        if (host == _hostKind && guest == _guestKind)
+        {
+            return false;
+        }
+
+        _hostKind = host;
+        _guestKind = guest;
+        return true;
     }
 
     /// <summary>Сохраняет ввод указанного слота.</summary>

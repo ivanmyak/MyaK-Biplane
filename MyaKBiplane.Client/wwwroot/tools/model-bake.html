@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="../" />
+    <title>MyaK Biplane — запекание атласов</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 24px;
+            background: #07111f;
+            color: #e2e8f0;
+            font: 15px/1.5 system-ui, sans-serif;
+        }
+
+        h1 { margin-top: 0; }
+        p { max-width: 760px; color: #94a3b8; }
+        button {
+            margin: 4px 8px 4px 0;
+            padding: 8px 14px;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            background: #0f172a;
+            color: #e2e8f0;
+            cursor: pointer;
+        }
+        button:hover { background: #1e293b; }
+        pre {
+            overflow: auto;
+            padding: 16px;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            background: #020617;
+            color: #93c5fd;
+        }
+        .preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .preview figure { margin: 0; }
+        .preview img {
+            image-rendering: pixelated;
+            border: 1px solid #1e293b;
+            border-radius: 6px;
+            background: repeating-conic-gradient(#111827 0 25%, #1f2937 0 50%) 50% / 20px 20px;
+        }
+        .preview figcaption { color: #94a3b8; font-size: 12px; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <h1>Запекание атласов</h1>
+    <p>
+        Инструмент разработчика: берёт процедурные модели из <code>js/game.js</code> и
+        сохраняет PNG-атласы для <code>models/*</code>. В самой игре процедурный код —
+        только запасной вариант; основной путь — PNG + JSON.
+    </p>
+    <p>
+        Нажмите кнопку, затем скачайте PNG-файл и положите рядом с <code>model.json</code>.
+        Мастер печётся служебными цветами (<code>#ff0000</code>, <code>#ff00ff</code>,
+        <code>#00ff00</code>, <code>#0000ff</code>), а игра красит его в цвет команды.
+        JSON показывается ниже — его можно скопировать в тот же каталог.
+    </p>
+
+    <div id="buttons"></div>
+    <pre id="json">Выберите модель.</pre>
+    <div class="preview" id="preview"></div>
+
+    <script src="js/team-colors.js"></script>
+    <script src="js/game.js"></script>
+    <script>
+        const kinds = [
+            { id: "biplane", title: "Биплан" },
+            { id: "pterodactyl", title: "Птеродактиль" },
+            { id: "pilot-pterodactyl", title: "Наездник птеродактиля" }
+        ];
+
+        const buttons = document.getElementById("buttons");
+        const json = document.getElementById("json");
+        const preview = document.getElementById("preview");
+
+        function download(dataUrl, filename) {
+            const link = document.createElement("a");
+            link.href = dataUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        }
+
+        for (const kind of kinds) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = kind.title;
+            button.addEventListener("click", () => {
+                const result = window.myakBiplane.bakeModelAtlas(kind.id);
+
+                if (!result) {
+                    json.textContent = `Нет спецификации для ${kind.id}`;
+                    return;
+                }
+
+                json.textContent = JSON.stringify(result.meta, null, 2);
+                preview.replaceChildren();
+
+                const filename = result.meta.image;
+                download(result.image, filename);
+
+                const figure = document.createElement("figure");
+                const image = document.createElement("img");
+                image.src = result.image;
+                image.width = 480;
+                image.alt = kind.id;
+                const caption = document.createElement("figcaption");
+                caption.textContent = filename;
+                figure.append(image, caption);
+                preview.append(figure);
+            });
+            buttons.append(button);
+        }
+    </script>
+</body>
+</html>

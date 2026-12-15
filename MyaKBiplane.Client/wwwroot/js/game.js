@@ -5,6 +5,20 @@
     const pilotRadius = 9.5;
     const biplaneControlKey = "myakBiplaneControl";
     let strings = {};
+    let atlasRequested = false;
+
+    // Атласы грузятся один раз на страницу. Пока их нет, draw* рисуют
+    // процедурный запасной вариант — бой не ломается.
+    function ensureAtlas() {
+        if (atlasRequested || !window.myakAtlas) {
+            return;
+        }
+
+        atlasRequested = true;
+        window.myakAtlas.loadManifest("models/manifest.json").catch((error) => {
+            console.warn("MyaKBiplane: атласы моделей не загружены", error);
+        });
+    }
 
     function t(key) {
         return strings[key] ?? key;
@@ -1261,14 +1275,44 @@
         ctx.restore();
     }
 
-    // В игре у команды один слот, поэтому вторичные цвета выводим из него.
-    const planeSkins = {
+    // Цвет команды приходит из настроек комнаты. Из него выводятся вторичные
+    // тона аппарата и лётчика, поэтому отдельного скина на каждый цвет не нужно.
+    const teamColorTools = window.myakTeamColors;
+    const defaultTeamColors = teamColorTools.defaultPresets;
+
+    let teamSkins = {
         0: { hide: "#7dd3fc", accent: "#e2e8f0" },
         1: { hide: "#f7a3a0", accent: "#fee2e2" }
     };
 
     // Модели нарисованы в своих единицах (~80 длиной) и вписаны в хитбокс.
     const planeModelScale = 0.66;
+
+    function applyTeamColors(colors) {
+        const host = colors[0];
+        const guest = colors[1];
+
+        palette.slot0 = host;
+        palette.slot1 = guest;
+        palette.towerLeft = host;
+        palette.towerRight = guest;
+        palette.towerLeftLight = teamColorTools.lift(host, 0.3);
+        palette.towerRightLight = teamColorTools.lift(guest, 0.3);
+
+        teamSkins = {
+            0: teamColorTools.tones(host),
+            1: teamColorTools.tones(guest)
+        };
+    }
+
+    function configureTeamColors(hostColor, presets) {
+        const pair = teamColorTools.configure(hostColor, presets);
+
+        applyTeamColors([pair.host, pair.guest]);
+        return [pair.host, pair.guest];
+    }
+
+    applyTeamColors(defaultTeamColors);
 
     function planePalette(slot, hitFlash) {
         if (hitFlash > 0) {
@@ -1280,7 +1324,7 @@
             };
         }
 
-        const skin = planeSkins[slot] || planeSkins[0];
+        const skin = teamSkins[slot] || teamSkins[0];
         return {
             body: slotColor(slot),
             hide: skin.hide,
@@ -1289,77 +1333,15 @@
         };
     }
 
-    // Спрайт-лист лётчика: 3 кадра по 16×16, служебные цвета перекрашиваются
-    // в палитру команды. Пока лист не загружен, drawPilot рисует запасную фигуру.
-    const pilotSprite = new Image();
-    const pilotTints = new Map();
-    pilotSprite.addEventListener("load", () => pilotTints.clear());
-    pilotSprite.src = "img/demo-pilot.png";
-
-    function hexToRgb(hex) {
-        const value = hex.replace("#", "");
+    // Палитра лётчика: контур непрозрачный, иначе пиксельный спрайт «сереет».
+    function pilotPalette(slot) {
+        const skin = teamSkins[slot] || teamSkins[0];
         return {
-            r2: parseInt(value.slice(0, 2), 16),
-            g2: parseInt(value.slice(2, 4), 16),
-            b2: parseInt(value.slice(4, 6), 16)
+            body: slotColor(slot),
+            hide: skin.hide,
+            accent: skin.accent,
+            ink: teamColorTools.darken(slotColor(slot), 0.72)
         };
-    }
-
-    function pilotTint(slot) {
-        if (!pilotSprite.complete || pilotSprite.naturalWidth === 0) {
-            return null;
-        }
-
-        const cached = pilotTints.get(slot);
-        if (cached) {
-            return cached;
-        }
-
-        const canvas = document.createElement("canvas");
-        canvas.width = pilotSprite.naturalWidth;
-        canvas.height = pilotSprite.naturalHeight;
-        const tctx = canvas.getContext("2d", { willReadFrequently: true });
-        tctx.drawImage(pilotSprite, 0, 0);
-
-        let data;
-        try {
-            data = tctx.getImageData(0, 0, canvas.width, canvas.height);
-        } catch {
-            return null;
-        }
-
-        const skin = planeSkins[slot] || planeSkins[0];
-        const slots = [
-            { r: 255, g: 0, b: 0, hex: slotColor(slot) },
-            { r: 255, g: 0, b: 255, hex: skin.hide },
-            { r: 0, g: 255, b: 0, hex: skin.accent },
-            { r: 0, g: 0, b: 255, hex: slot === 1 ? "#450a0a" : "#0f172a" }
-        ].map((entry) => ({ ...entry, ...hexToRgb(entry.hex) }));
-
-        const bytes = data.data;
-
-        for (let i = 0; i < bytes.length; i += 4) {
-            if (bytes[i + 3] === 0) {
-                continue;
-            }
-
-            const match = slots.find(
-                (entry) => entry.r === bytes[i]
-                    && entry.g === bytes[i + 1]
-                    && entry.b === bytes[i + 2]);
-
-            if (!match) {
-                continue;
-            }
-
-            bytes[i] = match.r2;
-            bytes[i + 1] = match.g2;
-            bytes[i + 2] = match.b2;
-        }
-
-        tctx.putImageData(data, 0, 0);
-        pilotTints.set(slot, canvas);
-        return canvas;
     }
 
     // Биплан в профиль, три четверти: нос справа, кабина на спине,
@@ -1891,12 +1873,24 @@
     }
 
     function drawBiplane(ctx, plane, elapsed) {
-        const p = planePalette(plane.slot, plane.hitFlash);
+        const state = plane.abandoned ? "abandoned" : "flying";
+        const drawn = window.myakAtlas?.draw(ctx, "biplane", state, elapsed, {
+            slot: plane.slot,
+            palette: planePalette(plane.slot, 0),
+            scale: planeModelScale,
+            flash: plane.hitFlash > 0,
+            instance: plane,
+            key: `plane:${plane.id}`
+        });
 
-        ctx.save();
-        ctx.scale(planeModelScale, planeModelScale);
-        drawBiplaneModel(ctx, p, elapsed, plane.abandoned);
-        ctx.restore();
+        if (!drawn) {
+            const p = planePalette(plane.slot, plane.hitFlash);
+
+            ctx.save();
+            ctx.scale(planeModelScale, planeModelScale);
+            drawBiplaneModel(ctx, p, elapsed, plane.abandoned);
+            ctx.restore();
+        }
 
         if (plane.boost > 0) {
             ctx.fillStyle = "rgba(251, 146, 60, 0.85)";
@@ -1910,12 +1904,24 @@
     }
 
     function drawPterodactyl(ctx, plane, elapsed) {
-        const p = planePalette(plane.slot, plane.hitFlash);
+        const state = plane.abandoned ? "abandoned" : "flying";
+        const drawn = window.myakAtlas?.draw(ctx, "pterodactyl", state, elapsed, {
+            slot: plane.slot,
+            palette: planePalette(plane.slot, 0),
+            scale: planeModelScale,
+            flash: plane.hitFlash > 0,
+            instance: plane,
+            key: `plane:${plane.id}`
+        });
 
-        ctx.save();
-        ctx.scale(planeModelScale, planeModelScale);
-        drawPterodactylModel(ctx, p, elapsed, plane.abandoned);
-        ctx.restore();
+        if (!drawn) {
+            const p = planePalette(plane.slot, plane.hitFlash);
+
+            ctx.save();
+            ctx.scale(planeModelScale, planeModelScale);
+            drawPterodactylModel(ctx, p, elapsed, plane.abandoned);
+            ctx.restore();
+        }
 
         if (plane.charge > 0) {
             ctx.strokeStyle = `rgba(250, 204, 21, ${0.25 + plane.charge * 0.65})`;
@@ -2346,9 +2352,25 @@
         // У птеродактиля катапультируется наездник: свободное падение,
         // купол из повязки и бег по земле — три разных рисунка.
         if (pilot.kind === "pterodactyl") {
+            const running = pilot.state === "onground";
+            const drawn = window.myakAtlas?.draw(ctx, "pilot-pterodactyl", pilot.state, elapsed, {
+                slot: pilot.slot,
+                palette: planePalette(pilot.slot, 0),
+                x,
+                y: y - 4,
+                scale: running ? 0.9 : 0.8,
+                scaleY: 0.8,
+                facing,
+                instance: pilot,
+                key: `pilot:${pilot.slot}:${pilot.kind}`
+            });
+
+            if (drawn) {
+                return;
+            }
+
             const nativePalette = planePalette(pilot.slot, 0);
             const canopy = pilot.state === "parachuting";
-            const running = pilot.state === "onground";
 
             ctx.save();
             ctx.translate(x, y - 4);
@@ -2359,7 +2381,7 @@
         }
 
         const color = slotColor(pilot.slot);
-        const p = planePalette(pilot.slot, 0);
+        const p = pilotPalette(pilot.slot);
         const size = pilotRadius * 2.4;
 
         // Свободное падение: полосы скорости над лётчиком.
@@ -2412,31 +2434,30 @@
         // и подскок на бегу. Спрайт даёт тело, поворот — состояние.
         let rotation = 0;
         let lift = 0;
-        let frame = Math.floor(elapsed * 6) % 3;
 
         if (pilot.state === "falling") {
             rotation = Math.sin(elapsed * 6) * 0.7;
-            frame = Math.floor(elapsed * 14) % 3;
         } else if (pilot.state === "parachuting") {
             rotation = Math.sin(elapsed * 1.4) * 0.08;
         } else if (pilot.state === "onground") {
             rotation = 0.12;
             lift = -Math.abs(Math.sin(elapsed * 11)) * 2.2;
-            frame = Math.floor(elapsed * 12) % 3;
         }
 
         ctx.save();
         ctx.translate(0, lift);
         ctx.rotate(rotation);
 
-        const sheet = pilotTint(pilot.slot);
+        const drawn = window.myakAtlas?.draw(ctx, "pilot-biplane", pilot.state, elapsed, {
+            slot: pilot.slot,
+            palette: p,
+            scale: size / 16,
+            instance: pilot,
+            key: `pilot:${pilot.slot}:${pilot.kind}`
+        });
 
-        if (sheet) {
-            ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(sheet, frame * 16, 0, 16, 16, -size / 2, -size / 2 + 1, size, size);
-            ctx.imageSmoothingEnabled = true;
-        } else {
-            // Запасная фигура до загрузки спрайт-листа.
+        if (!drawn) {
+            // Запасная фигура, если атлас лётчика не загрузился.
             ctx.fillStyle = "#f8fafc";
             ctx.beginPath();
             ctx.arc(0, -pilotRadius * 0.9, pilotRadius * 0.55, 0, Math.PI * 2);
@@ -3228,9 +3249,11 @@
         canvas.removeEventListener("contextmenu", handler.onContextMenu);
     }
 
-    function start(dotNetRef, canvasId, uiStrings) {
+    function start(dotNetRef, canvasId, uiStrings, session) {
         stop(canvasId);
         strings = uiStrings || {};
+        const teamColors = configureTeamColors(session?.teamColor, session?.teamColors);
+        ensureAtlas();
 
         const canvas = document.getElementById(canvasId);
         if (!canvas) {
@@ -3255,6 +3278,7 @@
                 thrust: 0
             },
             biplaneControl: readBiplaneControl(),
+            teamColors,
             view: { worldWidth: 1600, worldHeight: 900, scale: 1, offsetX: 0, offsetY: 0 },
             cssWidth: 1,
             cssHeight: 1,
@@ -3290,6 +3314,18 @@
         games.delete(canvasId);
     }
 
+    // Гость узнаёт цвет хозяина только после входа в комнату, поэтому цвет
+    // можно обновить уже запущенному бою.
+    function setTeamColors(canvasId, teamColor, presets) {
+        const colors = configureTeamColors(teamColor, presets);
+
+        for (const game of games.values()) {
+            game.teamColors = colors;
+        }
+
+        return colors;
+    }
+
     async function copyText(text) {
         if (!text) {
             return;
@@ -3314,10 +3350,139 @@
         document.body.removeChild(area);
     }
 
+    // Спецификации для tools/model-bake.html: процедурные модели запекаются
+    // в PNG-атлас, который затем читает atlas.js. Это только инструмент
+    // разработчика; сама игра всегда ходит через атлас.
+    const bakeSpecs = {
+        biplane: {
+            width: 192,
+            height: 128,
+            anchor: { x: 96, y: 64 },
+            smooth: true,
+            states: [
+                { name: "flying", frames: 8, fps: 32, draw: (ctx, p, t) => drawBiplaneModel(ctx, p, t, false) },
+                { name: "abandoned", frames: 8, fps: 32, draw: (ctx, p, t) => drawBiplaneModel(ctx, p, t, true) }
+            ]
+        },
+        pterodactyl: {
+            width: 192,
+            height: 160,
+            anchor: { x: 96, y: 80 },
+            smooth: true,
+            states: [
+                { name: "flying", frames: 10, fps: 25, draw: (ctx, p, t) => drawPterodactylModel(ctx, p, t, false) },
+                { name: "abandoned", frames: 10, fps: 25, draw: (ctx, p, t) => drawPterodactylModel(ctx, p, t, true) }
+            ]
+        },
+        "pilot-pterodactyl": {
+            width: 128,
+            height: 128,
+            anchor: { x: 64, y: 80 },
+            smooth: true,
+            states: [
+                { name: "falling", frames: 10, fps: 14, draw: (ctx, p, t) => drawEjectedNative(ctx, p, t, false, false) },
+                { name: "parachuting", frames: 10, fps: 12, draw: (ctx, p, t) => drawEjectedNative(ctx, p, t, true, false) },
+                { name: "onground", frames: 12, fps: 12, draw: (ctx, p, t) => drawEjectedNative(ctx, p, t, false, true) }
+            ]
+        }
+    };
+
+    // Атлас-мастер печётся служебными цветами, а не цветами команды:
+    // так один PNG подходит для любого цвета из настроек комнаты.
+    const keyPalette = {
+        body: "#ff0000",
+        hide: "#ff00ff",
+        accent: "#00ff00",
+        ink: "#0000ff"
+    };
+
+    const keyTint = {
+        "#ff0000": "body",
+        "#ff00ff": "hide",
+        "#00ff00": "accent",
+        "#0000ff": "ink"
+    };
+
+    function bakeModelAtlas(kind) {
+        const spec = bakeSpecs[kind];
+
+        if (!spec) {
+            return null;
+        }
+
+        const columns = spec.columns || 4;
+        const total = spec.states.reduce((sum, state) => sum + state.frames, 0);
+        const rows = Math.ceil(total / columns);
+        const width = spec.width * columns;
+        const height = spec.height * rows;
+        const frames = [];
+        const animations = {};
+        let index = 0;
+
+        for (const state of spec.states) {
+            const indices = [];
+
+            for (let i = 0; i < state.frames; i += 1) {
+                frames.push({
+                    x: (index % columns) * spec.width,
+                    y: Math.floor(index / columns) * spec.height,
+                    w: spec.width,
+                    h: spec.height
+                });
+                indices.push(index);
+                index += 1;
+            }
+
+            animations[state.name] = { frames: indices, fps: state.fps };
+
+            if (state.loop === false) {
+                animations[state.name].loop = false;
+            }
+
+            if (state.anchor) {
+                animations[state.name].anchor = state.anchor;
+            }
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        let position = 0;
+
+        for (const state of spec.states) {
+            for (let i = 0; i < state.frames; i += 1) {
+                const x = (position % columns) * spec.width;
+                const y = Math.floor(position / columns) * spec.height;
+
+                ctx.save();
+                ctx.translate(x + spec.anchor.x, y + spec.anchor.y);
+                state.draw(ctx, keyPalette, i / state.fps);
+                ctx.restore();
+                position += 1;
+            }
+        }
+
+        return {
+            meta: {
+                id: kind,
+                image: `${kind}.png`,
+                tint: keyTint,
+                anchor: spec.anchor,
+                smooth: spec.smooth !== false,
+                frames,
+                animations
+            },
+            image: canvas.toDataURL("image/png")
+        };
+    }
+
     window.myakBiplane = {
         start,
         stop,
         copyText,
+        setTeamColors,
+        bakeModelAtlas,
         getState: (canvasId) => {
             const game = games.get(canvasId);
             return game && game.state ? game.state : null;

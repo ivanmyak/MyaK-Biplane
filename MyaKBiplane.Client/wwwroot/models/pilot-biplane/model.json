@@ -1,0 +1,22 @@
+{
+  "id": "pilot-biplane",
+  "image": "pilot.png",
+  "anchor": { "x": 8, "y": 8 },
+  "smooth": false,
+  "frames": [
+    { "x": 0, "y": 0, "w": 16, "h": 16 },
+    { "x": 16, "y": 0, "w": 16, "h": 16 },
+    { "x": 32, "y": 0, "w": 16, "h": 16 }
+  ],
+  "tint": {
+    "#ff0000": "body",
+    "#ff00ff": "hide",
+    "#00ff00": "accent",
+    "#0000ff": "ink"
+  },
+  "animations": {
+    "falling": { "frames": [0, 1, 2], "fps": 14 },
+    "parachuting": { "frames": [0, 1, 2], "fps": 6 },
+    "onground": { "frames": [0, 1, 2], "fps": 12 }
+  }
+}

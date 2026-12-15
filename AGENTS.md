@@ -47,6 +47,8 @@ SignalR) нужен только для реестра комнат и реле�
 | Формат снимка и версия протокола | `Shared/Contracts/GameSnapshot.cs`, `Shared/GameInfo.cs` |
 | WebRTC, коды `MYAK1:…`, ICE | `Client/Services/P2pMatchClient.cs` + `wwwroot/js/webrtc.js` |
 | Отрисовка, HUD, частицы, ввод мыши и клавиатуры | `Client/wwwroot/js/game.js` |
+| PNG-атласы моделей, кадры, якоря, анимации, звуки моделей | `docs/models.md`, `Client/wwwroot/js/atlas.js`, `Client/wwwroot/models/` |
+| Цвет команды, пресеты и перекраска аппаратов, лётчиков, башни | `Shared/Contracts/TeamColors.cs`, `Client/wwwroot/js/game.js` |
 | Меню, пауза, реванш, выбор аппарата | `Client/Pages/Play.razor`, `Client/Pages/Home.razor` |
 
 ## Правила

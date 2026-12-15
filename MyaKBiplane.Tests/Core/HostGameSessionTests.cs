@@ -38,6 +38,59 @@ public sealed class HostGameSessionTests
     }
 
     [Fact]
+    public void Rematch_can_start_with_new_aircraft_kinds()
+    {
+        var session = new HostGameSession(PlaneKind.Biplane, PlaneKind.Pterodactyl, seed: 13);
+        session.Start();
+
+        Assert.True(session.TogglePause(slot: 0));
+        Assert.True(session.SetKind(0, PlaneKind.Pterodactyl));
+        Assert.Equal(PlaneKind.Pterodactyl, session.HostKind);
+        Assert.Equal(PlaneKind.Pterodactyl, session.GuestKind);
+
+        Assert.True(session.TogglePause(slot: 0));
+        Assert.True(session.OfferRematch(slot: 0));
+        Assert.True(session.OfferRematch(slot: 1));
+        Assert.Equal("playing", session.Status);
+
+        using var snapshot = JsonDocument.Parse(session.CreateSnapshotJson(0));
+        var planes = snapshot.RootElement.GetProperty("planes").EnumerateArray().ToArray();
+        Assert.All(planes, plane =>
+            Assert.Equal(PlaneKindNames.ToName(PlaneKind.Pterodactyl),
+                plane.GetProperty("kind").GetString()));
+    }
+
+    [Fact]
+    public void Rematch_kind_change_respects_same_kind_restriction()
+    {
+        var session = new HostGameSession(
+            PlaneKind.Biplane,
+            PlaneKind.Pterodactyl,
+            seed: 17,
+            settings: new RoomSettings { AllowSameKind = false });
+        session.Start();
+
+        Assert.True(session.TogglePause(slot: 0));
+        Assert.True(session.SetKind(0, PlaneKind.Pterodactyl));
+        Assert.Equal(PlaneKind.Pterodactyl, session.HostKind);
+        Assert.Equal(PlaneKind.Biplane, session.GuestKind);
+
+        Assert.False(session.SetKind(0, PlaneKind.Pterodactyl));
+        Assert.False(session.SetKind(1, PlaneKind.Pterodactyl));
+        Assert.Equal(PlaneKind.Biplane, session.GuestKind);
+    }
+
+    [Fact]
+    public void Kind_change_is_ignored_during_play()
+    {
+        var session = new HostGameSession(PlaneKind.Biplane, PlaneKind.Pterodactyl, seed: 19);
+        session.Start();
+
+        Assert.False(session.SetKind(0, PlaneKind.Pterodactyl));
+        Assert.Equal(PlaneKind.Biplane, session.HostKind);
+    }
+
+    [Fact]
     public void Pause_stops_simulation_until_resumed()
     {
         var session = new HostGameSession(PlaneKind.Biplane, PlaneKind.Pterodactyl, seed: 7);
