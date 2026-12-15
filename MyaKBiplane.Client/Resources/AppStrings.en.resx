@@ -838,6 +838,30 @@
   <data name="Медленная реакция, широкий разброс, огонь в упор." xml:space="preserve">
     <value>Slow reaction, wide spread, fires at point-blank range.</value>
   </data>
+  <data name="Синий" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="Красный" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="Зелёный" xml:space="preserve">
+    <value>Green</value>
+  </data>
+  <data name="Жёлтый" xml:space="preserve">
+    <value>Yellow</value>
+  </data>
+  <data name="Голубой" xml:space="preserve">
+    <value>Cyan</value>
+  </data>
+  <data name="Фиолетовый" xml:space="preserve">
+    <value>Purple</value>
+  </data>
+  <data name="Чёрный" xml:space="preserve">
+    <value>Black</value>
+  </data>
+  <data name="Белый" xml:space="preserve">
+    <value>White</value>
+  </data>
   <data name="Цвет команды" xml:space="preserve">
     <value>Team color</value>
   </data>

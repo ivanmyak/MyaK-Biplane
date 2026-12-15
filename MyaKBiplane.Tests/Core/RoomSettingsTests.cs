@@ -188,6 +188,21 @@ public sealed class RoomSettingsTests
     }
 
     /// <summary>
+    /// Цвета первой версии выбора открываются в новых комнатах без ошибки.
+    /// </summary>
+    [Theory]
+    [InlineData("#e8a33d", TeamColors.Yellow)]
+    [InlineData("#e64980", TeamColors.Red)]
+    [InlineData("#0ca678", TeamColors.Cyan)]
+    [InlineData("#64748b", TeamColors.Black)]
+    public void Legacy_TeamColor_IsMappedToPreset(string legacy, string expected)
+    {
+        var settings = new RoomSettings { TeamColor = legacy }.Normalized();
+
+        Assert.Equal(expected, settings.TeamColor);
+    }
+
+    /// <summary>
     /// Все пресеты — корректные шестизначные цвета и не повторяются.
     /// </summary>
     [Fact]

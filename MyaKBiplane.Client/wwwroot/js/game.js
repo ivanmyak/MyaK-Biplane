@@ -1277,7 +1277,8 @@
 
     // Цвет команды приходит из настроек комнаты. Из него выводятся вторичные
     // тона аппарата и лётчика, поэтому отдельного скина на каждый цвет не нужно.
-    const defaultTeamColors = ["#1b7fc4", "#d9302f"];
+    const teamColorTools = window.myakTeamColors;
+    const defaultTeamColors = teamColorTools.defaultPresets;
 
     let teamSkins = {
         0: { hide: "#7dd3fc", accent: "#e2e8f0" },
@@ -1287,75 +1288,6 @@
     // Модели нарисованы в своих единицах (~80 длиной) и вписаны в хитбокс.
     const planeModelScale = 0.66;
 
-    function parseHexColor(value) {
-        const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(value || "").trim());
-
-        if (!match) {
-            return null;
-        }
-
-        let digits = match[1];
-
-        if (digits.length === 3) {
-            digits = digits.split("").map((part) => part + part).join("");
-        }
-
-        return {
-            r: parseInt(digits.slice(0, 2), 16),
-            g: parseInt(digits.slice(2, 4), 16),
-            b: parseInt(digits.slice(4, 6), 16)
-        };
-    }
-
-    function mixColor(value, target, amount) {
-        const rgb = parseHexColor(value);
-
-        if (!rgb) {
-            return value;
-        }
-
-        const blend = (channel, goal) => Math.round(channel + (goal - channel) * amount);
-
-        return `rgb(${blend(rgb.r, target.r)}, ${blend(rgb.g, target.g)}, ${blend(rgb.b, target.b)})`;
-    }
-
-    function lightenColor(value, amount) {
-        return mixColor(value, { r: 255, g: 255, b: 255 }, amount);
-    }
-
-    function darkenColor(value, amount) {
-        return mixColor(value, { r: 4, g: 18, b: 31 }, amount);
-    }
-
-    function pickOpponentColor(host, presets) {
-        const hostRgb = parseHexColor(host);
-        let best = presets[0];
-        let bestDistance = -1;
-
-        for (const preset of presets) {
-            if (preset.toLowerCase() === host.toLowerCase()) {
-                continue;
-            }
-
-            const rgb = parseHexColor(preset);
-
-            if (!rgb || !hostRgb) {
-                continue;
-            }
-
-            const distance = (rgb.r - hostRgb.r) ** 2
-                + (rgb.g - hostRgb.g) ** 2
-                + (rgb.b - hostRgb.b) ** 2;
-
-            if (distance > bestDistance) {
-                best = preset;
-                bestDistance = distance;
-            }
-        }
-
-        return best;
-    }
-
     function applyTeamColors(colors) {
         const host = colors[0];
         const guest = colors[1];
@@ -1364,26 +1296,20 @@
         palette.slot1 = guest;
         palette.towerLeft = host;
         palette.towerRight = guest;
-        palette.towerLeftLight = lightenColor(host, 0.3);
-        palette.towerRightLight = lightenColor(guest, 0.3);
+        palette.towerLeftLight = teamColorTools.lift(host, 0.3);
+        palette.towerRightLight = teamColorTools.lift(guest, 0.3);
 
         teamSkins = {
-            0: { hide: lightenColor(host, 0.55), accent: lightenColor(host, 0.85) },
-            1: { hide: lightenColor(guest, 0.55), accent: lightenColor(guest, 0.85) }
+            0: teamColorTools.tones(host),
+            1: teamColorTools.tones(guest)
         };
     }
 
     function configureTeamColors(hostColor, presets) {
-        const list = Array.isArray(presets)
-            ? presets.filter((value) => parseHexColor(value))
-            : [];
-        const available = list.length >= 2 ? list : defaultTeamColors;
-        const wanted = String(hostColor || "").trim().toLowerCase();
-        const host = available.find((value) => value.toLowerCase() === wanted) || available[0];
-        const guest = pickOpponentColor(host, available);
+        const pair = teamColorTools.configure(hostColor, presets);
 
-        applyTeamColors([host, guest]);
-        return [host, guest];
+        applyTeamColors([pair.host, pair.guest]);
+        return [pair.host, pair.guest];
     }
 
     applyTeamColors(defaultTeamColors);
@@ -1414,7 +1340,7 @@
             body: slotColor(slot),
             hide: skin.hide,
             accent: skin.accent,
-            ink: darkenColor(slotColor(slot), 0.72)
+            ink: teamColorTools.darken(slotColor(slot), 0.72)
         };
     }
 

@@ -827,11 +827,12 @@
             @foreach (var color in TeamColors.Presets)
             {
                 var selected = string.Equals(_teamColor, color, StringComparison.OrdinalIgnoreCase);
+                var label = $"{L[TeamColors.Name(color)]} · {color}";
                 <button type="button"
                         class="color-swatch @(selected ? "selected" : string.Empty)"
                         style="background-color: @color"
-                        title="@color"
-                        aria-label="@color"
+                        title="@label"
+                        aria-label="@label"
                         aria-pressed="@(selected ? "true" : "false")"
                         @onclick="() => _teamColor = color"></button>
             }
