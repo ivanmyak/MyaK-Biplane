@@ -189,8 +189,12 @@ GitHub Pages. Разделы про Fly.io в документах можно п
 - **Матч с ботом** полностью локальный (`LocalMatchClient`), работает офлайн и не требует сервера.
 - **Сетевой матч** использует WebRTC DataChannel: хозяин комнаты запускает симуляцию
   (`HostGameSession`, 60 Гц) и рассылает снимки, гость отправляет ввод.
-- **Сервер сигналинга не нужен.** Хозяин создаёт код приглашения, гость возвращает код
-  ответа; обмен SDP/ICE идёт вручную, поэтому достаточно GitHub Pages.
+- **Сервер не участвует в матче.** При заданном `Server:BaseUrl` он только выдаёт короткий
+  код комнаты и передаёт SDP/ICE между игроками; без сервера хозяин и гость обмениваются
+  кодами вручную, поэтому достаточно GitHub Pages.
+- **ICE-серверы с сервера.** `GET /ice` возвращает STUN Google и, если настроен, TURN
+  (короткоживущие учётные данные Cloudflare Realtime TURN или coturn). Клиент кеширует
+  ответ на 10 минут; без сервера `js/webrtc.js` использует STUN по умолчанию.
 - Кнопка **«Пригласить через Telegram»** открывает выбор чата и отправляет ссылку с кодом
   приглашения. Гость открывает её, выбирает аппарат и нажимает «Начать бой», затем
   отправляет код ответа обратно через Telegram. Хозяин видит имя гостя и состояние ожидания.
@@ -198,8 +202,10 @@ GitHub Pages. Разделы про Fly.io в документах можно п
 
 Ограничения, которые важно проверить на реальных телефонах:
 
-1. Прямая связь требует UDP. На мобильных сетях с CGNAT/симметричным NAT может не пройти —
-   тогда нужен TURN-релей (сейчас не подключён).
+1. Прямая связь требует UDP. На мобильных сетях с CGNAT/симметричным NAT и в iOS может
+   не пройти без TURN-релея. Сервер отдаёт ICE-серверы в `GET /ice`; при заданном `Turn:*`
+   в настройках сервера браузеры получают TURN (Cloudflare Realtime TURN или coturn).
+   Без TURN остаются публичные STUN Google.
 2. Хост должен держать вкладку открытой и активной: при сворачивании браузер душит таймеры.
 3. В Telegram iOS (WKWebView) поддержку DataChannel нужно проверить отдельно на устройстве.
 4. У Telegram Mini Apps нет API присутствия: хозяин узнаёт, что гость принял приглашение
@@ -221,7 +227,9 @@ GitHub Pages. Разделы про Fly.io в документах можно п
 | `MyaKBiplane.Client/Pages/Play.razor` | Разметка сенсорных элементов, режим боя в Telegram. |
 | `MyaKBiplane.Client/Pages/Home.razor` | Чип с именем пользователя Telegram, сброс режима боя. |
 | `MyaKBiplane.Client/Services/P2pMatchClient.cs` | P2P-клиент: коды приглашения, прямой DataChannel, измерение RTT между игроками. |
+| `MyaKBiplane.Client/Services/IceServerCatalog.cs` | Загружает и кеширует `GET /ice` с STUN/TURN. |
+| `MyaKBiplane.Server/Ice/IceServerProvider.cs` | Отдаёт STUN и TURN; учётные данные Cloudflare или coturn. |
 | `MyaKBiplane.Client/Services/LocalMatchClient.cs` | Матч с ботом целиком в браузере, без сервера. |
-| `MyaKBiplane.Client/wwwroot/js/webrtc.js` | WebRTC DataChannel, STUN, обмен SDP/ICE. |
+| `MyaKBiplane.Client/wwwroot/js/webrtc.js` | WebRTC DataChannel, STUN/TURN, обмен SDP/ICE. |
 | `MyaKBiplane.Game/HostGameSession.cs` | Авторитетная симуляция в браузере хозяина комнаты. |
 | `MyaKBiplane.Client/wwwroot/css/app.css` | Fullscreen, безопасные зоны, стили стиков и кнопок. |

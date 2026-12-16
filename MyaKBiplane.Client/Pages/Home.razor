@@ -425,6 +425,8 @@
     /// <inheritdoc />
     protected override void OnInitialized()
     {
+        IceServerCatalog.Warmup(Configuration);
+
         // В WASM JS-рантайм синхронный: забираем тему до первой отрисовки,
         // чтобы кнопка сразу показывала правильное действие.
         if (JS is IJSInProcessRuntime inProcess)

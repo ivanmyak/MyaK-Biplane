@@ -1,4 +1,5 @@
 using MyaKBiplane.Server.Hubs;
+using MyaKBiplane.Server.Ice;
 using MyaKBiplane.Server.Logging;
 using MyaKBiplane.Server.Rooms;
 using MyaKBiplane.Shared;
@@ -30,6 +31,7 @@ builder.Services.AddSignalR(options =>
 });
 
 builder.Services.AddSingleton<RoomManager>();
+builder.Services.AddSingleton<IceServerProvider>();
 builder.Services.AddHealthChecks();
 
 var allowedOrigins = builder.Configuration
@@ -70,6 +72,14 @@ app.MapGet("/", () => Results.Ok(new
 }));
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+app.MapGet("/ice", async (HttpContext context, IceServerProvider iceServers) =>
+{
+    var payload = await iceServers.GetAsync(context.RequestAborted);
+    context.Response.Headers.CacheControl = "no-store";
+    return Results.Json(payload);
+});
+
 app.MapHub<GameHub>("/hubs/game");
 
 app.Logger.LogInformation(

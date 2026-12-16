@@ -593,6 +593,7 @@
 
     protected override void OnInitialized()
     {
+        IceServerCatalog.Warmup(Configuration);
         _kind = PlaneKindNames.TryParse(Kind, out var parsed)
             ? IsInviteLink ? GameWorld.Opposite(parsed) : parsed
             : PlaneKind.Pterodactyl;

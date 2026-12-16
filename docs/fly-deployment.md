@@ -105,6 +105,29 @@ Origin должен быть **точным**, без пути и без зав�
 
 Если секрет не задан, запросы из браузера будут заблокированы CORS и матч не запустится.
 
+### TURN для iPhone и мобильных сетей
+
+Сервер отдаёт ICE-серверы в `GET /ice`. Без TURN endpoint возвращает только STUN Google;
+чтобы добавить релей, задайте один из наборов секретов:
+
+```powershell
+# Вариант 1: Cloudflare Realtime TURN (нужен TURN-ключ Cloudflare)
+& $fly secrets set `
+  Turn__Cloudflare__KeyId=<key-id> `
+  Turn__Cloudflare__ApiToken=<api-token> `
+  --app myak-biplane-server
+
+# Вариант 2: свой coturn с общим секретом
+& $fly secrets set `
+  Turn__Urls__0=turn:turn.example.com:3478?transport=udp `
+  Turn__Urls__1=turns:turn.example.com:5349?transport=tcp `
+  Turn__Secret=<secret> `
+  --app myak-biplane-server
+```
+
+Проверка: `https://myak-biplane-server.fly.dev/ice` должен содержать `turn:` или `turns:`.
+Подробнее о переменных — в [`deployment.md`](deployment.md).
+
 ## 4. Деплой
 
 `flyctl deploy` **всегда читает `fly.toml` из текущей папки** (или из `--config`). Поэтому запускать
@@ -178,6 +201,7 @@ powershell -ExecutionPolicy Bypass -File scripts/deploy-fly.ps1
 
 - `https://myak-biplane-server.fly.dev/health` → `{"status":"ok"}`
 - `https://myak-biplane-server.fly.dev/` → JSON с `name`, `version`, `protocolVersion`, `status`
+- `https://myak-biplane-server.fly.dev/ice` → `{"iceServers":[...]}`; с TURN там есть `turn:`/`turns:`
 - SignalR: `wss://myak-biplane-server.fly.dev/hubs/game` (в Network должно быть `101 Switching Protocols`)
 
 ## 6. Полезные команды

@@ -121,10 +121,28 @@ game.example.com {
 | `Cors__AllowedOrigins__0` | `https://ivanmyak.github.io` — origin Pages. Для своего домена укажите его. |
 | `PORT` | Необязательно. Если хостинг передаёт порт через `PORT`, сервер его использует. |
 | `ASPNETCORE_URLS` | В Docker уже задан `http://+:8080`; менять не нужно. |
+| `Turn__Cloudflare__KeyId`, `Turn__Cloudflare__ApiToken` | Необязательно. Включают TURN Cloudflare Realtime: сервер сам запрашивает короткоживущие учётные данные. |
+| `Turn__Urls__0`, `Turn__Username`, `Turn__Credential` | Необязательно. Статический TURN (свой coturn). |
+| `Turn__Urls__0`, `Turn__Secret` | Необязательно. TURN coturn с общим секретом: сервер выдаёт временные HMAC-учётные данные. |
+| `Turn__TtlSeconds` | Необязательно. Время жизни учётных данных TURN, по умолчанию `3600`. |
 
 `Cors__AllowedOrigins__0` можно не задавать: origin `https://ivanmyak.github.io` уже
 добавлен в `MyaKBiplane.Server/appsettings.json`. Для форка или своего домена
 обязательно переопределите его через переменную окружения.
+
+Клиент берёт ICE-серверы из `GET /ice` того же сервера. Без переменных `Turn__*` endpoint
+возвращает только публичные STUN Google; для iPhone/CGNAT настройте один из вариантов:
+
+- **Cloudflare Realtime TURN (бесплатный лимит):** создайте TURN-ключ в панели Cloudflare
+  и задайте `Turn__Cloudflare__KeyId` и `Turn__Cloudflare__ApiToken`. Ключ хранится только
+  на сервере, браузер получает временные учётные данные.
+- **Свой coturn:** задайте `Turn__Urls__0=turn:turn.example.com:3478?transport=udp`,
+  `Turn__Urls__1=turns:turn.example.com:5349?transport=tcp` и либо
+  `Turn__Username`/`Turn__Credential`, либо общий `Turn__Secret` (режим
+  `use-auth-secret`/`static-auth-secret` в coturn).
+
+Проверка: `GET https://<сервер>/ice` должен вернуть `{"iceServers":[...]}` с `turn:`/`turns:`
+внутри. Ответ имеет заголовок `Cache-Control: no-store`, клиент кеширует его 10 минут.
 
 ## 2. Настроить GitHub Pages
 

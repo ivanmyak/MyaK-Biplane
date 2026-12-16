@@ -5,7 +5,7 @@
 (() => {
     "use strict";
 
-    const iceServers = [
+    const defaultIceServers = [
         { urls: "stun:stun.l.google.com:19302" },
         { urls: "stun:stun1.l.google.com:19302" }
     ];
@@ -16,6 +16,7 @@
     let isHost = false;
     let closed = true;
     let gatheredCandidates = [];
+    let iceServers = defaultIceServers;
 
     function notify(method, value) {
         if (!dotNetRef) {
@@ -88,13 +89,64 @@
         });
     }
 
-    function start(host, ref) {
+    function resolveIceServers(raw) {
+        let value = raw;
+
+        if (typeof value === "string") {
+            try {
+                value = JSON.parse(value);
+            } catch (error) {
+                value = null;
+            }
+        }
+
+        const list = Array.isArray(value)
+            ? value
+            : (value && Array.isArray(value.iceServers) ? value.iceServers : null);
+
+        if (!list) {
+            return defaultIceServers;
+        }
+
+        const cleaned = [];
+
+        for (const server of list) {
+            if (!server || !server.urls) {
+                continue;
+            }
+
+            const urls = (Array.isArray(server.urls) ? server.urls : [server.urls])
+                .filter(url => typeof url === "string" && /^(stun|turn|turns):/i.test(url.trim()))
+                .map(url => url.trim());
+
+            if (urls.length === 0) {
+                continue;
+            }
+
+            const entry = { urls: urls.length === 1 ? urls[0] : urls };
+
+            if (server.username) {
+                entry.username = server.username;
+            }
+
+            if (server.credential) {
+                entry.credential = server.credential;
+            }
+
+            cleaned.push(entry);
+        }
+
+        return cleaned.length > 0 ? cleaned : defaultIceServers;
+    }
+
+    function start(host, ref, servers) {
         close();
 
         isHost = host;
         dotNetRef = ref;
         closed = false;
         gatheredCandidates = [];
+        iceServers = resolveIceServers(servers);
 
         if (typeof RTCPeerConnection === "undefined") {
             notify("OnWebRtcDisconnected", "Этот браузер не поддерживает прямое соединение");
@@ -104,27 +156,36 @@
         connection = new RTCPeerConnection({ iceServers });
 
         connection.onicecandidate = (event) => {
-            if (closed || !event.candidate) {
+            if (closed || !event.candidate || !event.candidate.candidate) {
                 return;
             }
 
             gatheredCandidates.push({
                 candidate: event.candidate.candidate,
                 sdpMid: event.candidate.sdpMid,
-                sdpMLineIndex: event.candidate.sdpMLineIndex
+                sdpMLineIndex: event.candidate.sdpMLineIndex ?? 0
             });
         };
 
-        connection.onconnectionstatechange = () => {
+        const checkConnectionFailed = () => {
             if (closed || !connection) {
                 return;
             }
 
+            if (channel && channel.readyState === "open") {
+                return;
+            }
+
+            // Safari iOS в старых версиях не выставляет connectionState,
+            // поэтому дополнительно смотрим iceConnectionState.
             if (connection.connectionState === "failed"
-                && (!channel || channel.readyState !== "open")) {
+                || connection.iceConnectionState === "failed") {
                 notify("OnWebRtcDisconnected", "Не удалось пробиться к сопернику через сеть");
             }
         };
+
+        connection.onconnectionstatechange = checkConnectionFailed;
+        connection.oniceconnectionstatechange = checkConnectionFailed;
 
         if (isHost) {
             setupChannel(connection.createDataChannel("game", { ordered: true }));
@@ -263,7 +324,12 @@
             localCandidates: gatheredCandidates.length,
             remoteCandidates: connection && connection.remoteDescription
                 ? (connection.remoteDescription.sdp.match(/a=candidate/g) || []).length
-                : 0
+                : 0,
+            iceServers: iceServers.length,
+            hasTurn: iceServers.some(server => {
+                const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+                return urls.some(url => /^turns?:/i.test(url));
+            })
         };
     }
 

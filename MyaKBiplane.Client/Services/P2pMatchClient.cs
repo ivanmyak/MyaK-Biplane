@@ -32,6 +32,7 @@ public sealed class P2pMatchClient : IManualMatchClient
         PropertyNameCaseInsensitive = true
     };
 
+    private readonly IConfiguration _configuration;
     private readonly IJSRuntime _js;
     private readonly string _version;
     private readonly AppLocalizer _localizer;
@@ -77,6 +78,7 @@ public sealed class P2pMatchClient : IManualMatchClient
         IJSRuntime js,
         AppLocalizer localizer)
     {
+        _configuration = configuration;
         _js = js;
         _version = configuration["App:Version"] ?? "0.0.0";
         _localizer = localizer;
@@ -434,7 +436,8 @@ public sealed class P2pMatchClient : IManualMatchClient
 
         _peerStarted = true;
         _self ??= DotNetObjectReference.Create(this);
-        await _js.InvokeVoidAsync("myakWebrtc.start", _isHost, _self);
+        var iceServers = await IceServerCatalog.GetJsonAsync(_configuration);
+        await _js.InvokeVoidAsync("myakWebrtc.start", _isHost, _self, iceServers);
     }
 
     private string HostTick(InputState input, double timestamp)
