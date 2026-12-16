@@ -299,5 +299,17 @@ internal static class AppStringsData
             ["Сеть — WebRTC DataChannel напрямую между игроками. Сервер на ASP.NET Core и SignalR нужны только для реестра комнат, а не для самого боя."] = "Networking is a WebRTC DataChannel directly between players. The ASP.NET Core server and SignalR are only used for the room registry, not for the battle itself.",
             ["Графика — HTML5 Canvas и PNG-атласы, звук — Web Audio и MIDI-синтез. Тесты — xUnit, сборка и публикация — GitHub Actions и GitHub Pages."] = "Graphics use HTML5 Canvas and PNG atlases, sound uses Web Audio and MIDI synthesis. Tests run on xUnit, builds and publishing on GitHub Actions and GitHub Pages.",
             ["Отдельно поддерживается Telegram Mini App: та же сборка открывается внутри Telegram на телефоне."] = "A Telegram Mini App is supported as well: the same build opens inside Telegram on a phone.",
+            ["Сервер комнат не настроен."] = "The room server is not configured.",
+            ["Сервер комнат недоступен."] = "The room server is unavailable.",
+            ["Соперник не прислал код соединения вовремя."] = "The opponent did not send the connection code in time.",
+            ["Соединение с сервером комнат потеряно."] = "Connection to the room server was lost.",
+            ["Сервер комнат недоступен — обменяйтесь кодами вручную."] = "The room server is unavailable - exchange codes manually.",
+            ["Создаём комнату…"] = "Creating a room...",
+            ["Входим в комнату по короткому коду…"] = "Joining the room by short code...",
+            ["Ждём хозяина комнаты…"] = "Waiting for the room host...",
+            ["Передайте сопернику короткий код комнаты. Коды соединения передадутся автоматически."] = "Share the short room code with the opponent. Connection codes are exchanged automatically.",
+            ["Комната найдена"] = "Room found",
+            ["Соединяемся с хозяином…"] = "Connecting to the host...",
+            ["Код приглашения или короткий код комнаты"] = "Invite code or short room code",
         };
 }

@@ -94,17 +94,69 @@
             </div>
         </div>
     }
-    else if (_room is null)
+    else if (_room is null || _signalingPending)
     {
         <div class="game-overlay">
             <div class="overlay-panel compact">
                 <p class="overlay-eyebrow">@L["Подключение"]</p>
-                <h2>@L["Готовим матч…"]</h2>
+                <h2>@(string.IsNullOrWhiteSpace(_connectHint) ? L["Готовим матч…"] : _connectHint)</h2>
                 <div class="loading-dots"><span></span><span></span><span></span></div>
             </div>
         </div>
     }
-    else if (_manual is not null && _room is not null && !_room.PeerConnected && !_warmupActive)
+    else if (_relay is not null && _roomCode is not null && !_room.PeerConnected && !_warmupActive)
+    {
+        <div class="game-overlay">
+            <div class="overlay-panel">
+                <p class="overlay-eyebrow">@L["Комната создана"]</p>
+                <h2>@L["Ожидание соперника"]</h2>
+                <p class="overlay-text">
+                    @L["Передайте сопернику короткий код комнаты. Коды соединения передадутся автоматически."]
+                </p>
+                <div class="room-code">@_roomCode</div>
+
+                @if (!string.IsNullOrWhiteSpace(_signalingNotice))
+                {
+                    <p class="overlay-notice">@_signalingNotice</p>
+                }
+
+                <div class="overlay-actions">
+                    <button class="button button-secondary" @onclick="CopyRoomCodeAsync">
+                        @L["Скопировать код"]
+                    </button>
+                    @if (_telegramAvailable)
+                    {
+                        <button class="button button-primary" @onclick="ShareHostInviteAsync">
+                            @L["Пригласить через Telegram"]
+                        </button>
+                    }
+                </div>
+
+                @RulesPanel(_room, L["Правила комнаты"])
+
+                <div class="overlay-actions">
+                    <button class="button button-ghost" @onclick="StartWarmupAsync">
+                        @L["Тренировка с ботом"]
+                    </button>
+                    <button class="button button-ghost" @onclick="ExitToMenuAsync">@L["Отменить"]</button>
+                </div>
+            </div>
+        </div>
+    }
+    else if (_relay is not null && !_room.PeerConnected && !_warmupActive)
+    {
+        <div class="game-overlay">
+            <div class="overlay-panel compact">
+                <p class="overlay-eyebrow">@L["Комната найдена"]</p>
+                <h2>@L["Соединяемся с хозяином…"]</h2>
+                <div class="loading-dots"><span></span><span></span><span></span></div>
+                <div class="overlay-actions">
+                    <button class="button button-ghost" @onclick="ExitToMenuAsync">@L["Отменить"]</button>
+                </div>
+            </div>
+        </div>
+    }
+    else if (_manual is not null && _room is not null && !_room.PeerConnected && !_warmupActive && _relay is null)
     {
         <div class="game-overlay">
             <div class="overlay-panel">
@@ -122,6 +174,11 @@
                 </p>
 
                 <textarea class="code-area" rows="3" readonly>@_manual.OutgoingCode</textarea>
+
+                @if (!string.IsNullOrWhiteSpace(_signalingNotice))
+                {
+                    <p class="overlay-notice">@_signalingNotice</p>
+                }
 
                 <div class="overlay-actions">
                     <button class="button button-secondary" @onclick="CopyManualCodeAsync">
@@ -456,6 +513,13 @@
     private string? _pendingInviteCode;
     private bool _inviteSent;
 
+    private RoomSignalingClient? _relay;
+    private string? _roomCode;
+    private string _connectHint = string.Empty;
+    private string? _signalingNotice;
+    private bool _signalingPending;
+    private bool _offerSent;
+
     [SupplyParameterFromQuery(Name = "invite")]
     public string? Invite { get; set; }
 
@@ -690,6 +754,8 @@
         _rttCts?.Dispose();
         _rttCts = null;
 
+        await DisposeRelayAsync();
+
         if (_client is not null)
         {
             _client.RoomUpdated -= OnRoomUpdated;
@@ -738,20 +804,36 @@
 
         try
         {
-            _room = Mode switch
-            {
-                "host" => await _client.CreateRoomAsync(PlaneKindNames.ToName(_kind), _hostSettings),
-                "join" => await _client.JoinRoomAsync(
-                    joinCode ?? Code ?? string.Empty,
-                    PlaneKindNames.ToName(_kind),
-                    _playerName),
-                _ => await _client.CreateBotRoomAsync(PlaneKindNames.ToName(_kind))
-            };
+            var code = (joinCode ?? Code ?? string.Empty).Trim();
 
-            // Класс аппарата берём из состояния комнаты: даже если параметр ссылки потерялся,
-            // управление и кнопки будут соответствовать реальному аппарату в матче.
-            UpdateKindNotice(_room);
-            ApplyKindFromRoom(_room);
+            if (Mode == "join" && RoomSignalingClient.IsShortCode(code))
+            {
+                await JoinShortRoomAsync(code.ToUpperInvariant());
+            }
+            else
+            {
+                _room = Mode switch
+                {
+                    "host" => await _client.CreateRoomAsync(PlaneKindNames.ToName(_kind), _hostSettings),
+                    "join" => await _client.JoinRoomAsync(
+                        code,
+                        PlaneKindNames.ToName(_kind),
+                        _playerName),
+                    _ => await _client.CreateBotRoomAsync(PlaneKindNames.ToName(_kind))
+                };
+
+                // Класс аппарата берём из состояния комнаты: даже если параметр ссылки потерялся,
+                // управление и кнопки будут соответствовать реальному аппарату в матче.
+                UpdateKindNotice(_room);
+                ApplyKindFromRoom(_room);
+
+                if (Mode == "host"
+                    && _client is IManualMatchClient
+                    && RoomSignalingClient.IsConfigured(Configuration))
+                {
+                    StartHostSignaling();
+                }
+            }
 
             // Диагностика задержки нужна только в сетевом матче.
             if (_client is IManualMatchClient && _rttCts is null)
@@ -764,6 +846,179 @@
         {
             _error = exception.Message;
             await SetScrollLockedAsync(false);
+        }
+    }
+
+    /// <summary>
+    /// Создаёт комнату на сервере: короткий код заменяет ручной обмен кодами.
+    /// </summary>
+    /// <remarks>
+    /// Локальное предложение WebRTC уже готово. Сервер нужен только чтобы гость
+    /// получил его по короткому коду и вернул код ответа. Если сервер недоступен,
+    /// остаётся прежний ручной режим с длинными кодами.
+    /// </remarks>
+    private void StartHostSignaling()
+    {
+        _signalingPending = true;
+        _connectHint = L["Создаём комнату…"];
+        _ = CreateHostSignalingRoomAsync();
+    }
+
+    private async Task CreateHostSignalingRoomAsync()
+    {
+        try
+        {
+            _relay = await RoomSignalingClient.ConnectAsync(Configuration, L);
+            var info = await _relay.CreateRoomAsync(PlaneKindNames.ToName(_kind), _hostSettings);
+            _roomCode = info.Code;
+            _relay.RoomUpdated += OnRelayRoomUpdated;
+            _relay.Closed += OnRelayClosed;
+        }
+        catch (Exception)
+        {
+            await DisposeRelayAsync();
+            _signalingNotice = L["Сервер комнат недоступен — обменяйтесь кодами вручную."];
+            _signalingPending = false;
+            _connectHint = string.Empty;
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+
+        _signalingPending = false;
+        _connectHint = string.Empty;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            var answer = await _relay.WaitForPayloadAsync(TimeSpan.FromSeconds(90));
+            await _manual!.AcceptCodeAsync(answer);
+        }
+        catch (Exception exception)
+        {
+            _signalingNotice = exception.Message;
+            await DisposeRelayAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void OnRelayRoomUpdated(RoomInfo info)
+    {
+        if (!info.OpponentConnected || _offerSent || _manual?.OutgoingCode is not { } offer)
+        {
+            return;
+        }
+
+        _offerSent = true;
+        _ = SendOfferPayloadAsync(offer);
+    }
+
+    private async Task SendOfferPayloadAsync(string offer)
+    {
+        try
+        {
+            if (_relay is not null)
+            {
+                await _relay.SendPayloadAsync(offer);
+            }
+        }
+        catch (Exception exception)
+        {
+            _signalingNotice = exception.Message;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void OnRelayClosed(string reason)
+    {
+        _signalingNotice = reason;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>
+    /// Входит в комнату по короткому коду и получает код приглашения от хозяина.
+    /// </summary>
+    /// <param name="code">Короткий код комнаты.</param>
+    private async Task JoinShortRoomAsync(string code)
+    {
+        _signalingPending = true;
+        _connectHint = L["Входим в комнату по короткому коду…"];
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            _relay = await RoomSignalingClient.ConnectAsync(Configuration, L);
+            _relay.Closed += OnRelayClosed;
+            await _relay.JoinRoomAsync(code, PlaneKindNames.ToName(_kind));
+
+            _connectHint = L["Ждём хозяина комнаты…"];
+            await InvokeAsync(StateHasChanged);
+
+            var offer = await _relay.WaitForPayloadAsync(TimeSpan.FromSeconds(30));
+
+            _room = await _client!.JoinRoomAsync(
+                offer,
+                PlaneKindNames.ToName(_kind),
+                _playerName);
+            UpdateKindNotice(_room);
+            ApplyKindFromRoom(_room);
+
+            if (_manual?.OutgoingCode is { } answer)
+            {
+                await _relay.SendPayloadAsync(answer);
+            }
+        }
+        catch
+        {
+            await DisposeRelayAsync();
+            throw;
+        }
+        finally
+        {
+            _signalingPending = false;
+            _connectHint = string.Empty;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task CopyRoomCodeAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_roomCode))
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("myakBiplane.copyText", _roomCode);
+        }
+        catch (Exception)
+        {
+            // Буфер обмена может быть недоступен — код можно выделить вручную.
+        }
+    }
+
+    private async Task DisposeRelayAsync()
+    {
+        var relay = _relay;
+        _relay = null;
+        _roomCode = null;
+        _offerSent = false;
+
+        if (relay is null)
+        {
+            return;
+        }
+
+        relay.RoomUpdated -= OnRelayRoomUpdated;
+        relay.Closed -= OnRelayClosed;
+
+        try
+        {
+            await relay.DisposeAsync();
+        }
+        catch (Exception)
+        {
+            // Соединение уже могло закрыться.
         }
     }
 
@@ -945,11 +1200,11 @@
     private string InviteUrl =>
         $"{Navigation.BaseUri}play?mode=join&invite=1"
         + $"&kind={Uri.EscapeDataString(PlaneKindNames.ToName(_kind))}"
-        + $"&code={Uri.EscapeDataString(_manual?.OutgoingCode ?? string.Empty)}";
+        + $"&code={Uri.EscapeDataString(_roomCode ?? _manual?.OutgoingCode ?? string.Empty)}";
 
     private async Task ShareHostInviteAsync()
     {
-        if (_manual?.OutgoingCode is null)
+        if (_roomCode is null && _manual?.OutgoingCode is null)
         {
             return;
         }

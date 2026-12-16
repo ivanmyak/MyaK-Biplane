@@ -87,9 +87,12 @@ jobs:
 
       - name: Write client version
         run: |
-          # Сервер сигналинга не нужен: версия — единственное, что подставляется в клиент.
+          # Короткий код комнаты работает, только если задан адрес сервера сигналинга.
           cat > publish/wwwroot/appsettings.json <<EOF
           {
+            "Server": {
+              "BaseUrl": "${{ vars.SERVER_BASE_URL }}"
+            },
             "App": {
               "Version": "$APP_VERSION"
             }
