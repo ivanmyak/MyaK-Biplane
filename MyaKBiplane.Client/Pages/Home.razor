@@ -280,7 +280,7 @@
         else if (_view == "join")
         {
             <h2 class="step-title">@L["Присоединение к комнате"]</h2>
-            <label class="field-label" for="room-code">@L["Код приглашения от хозяина"]</label>
+            <label class="field-label" for="room-code">@L["Код приглашения или короткий код комнаты"]</label>
             <textarea id="room-code"
                       class="code-area room-code-input"
                       rows="4"
@@ -418,7 +418,9 @@
         ? L["Звук включён"]
         : L["Звук выключен"];
 
-    private bool CanJoin => _joinCode.Trim().StartsWith("MYAK1:", StringComparison.Ordinal);
+    private bool CanJoin =>
+        _joinCode.Trim().StartsWith("MYAK1:", StringComparison.Ordinal)
+        || RoomSignalingClient.IsShortCode(_joinCode);
 
     /// <inheritdoc />
     protected override void OnInitialized()
@@ -747,13 +749,13 @@
 
         var code = _joinCode.Trim();
 
-        if (!code.StartsWith("MYAK1:", StringComparison.Ordinal))
+        if (!code.StartsWith("MYAK1:", StringComparison.Ordinal) && !RoomSignalingClient.IsShortCode(code))
         {
             _error = L["Вставьте код приглашения целиком."];
             return;
         }
 
-        // Код длинный — передаём его через sessionStorage, а не через URL.
+        // Код передаём через sessionStorage, а не через URL: длинный код не влезает в ссылку.
         await JS.InvokeVoidAsync("sessionStorage.setItem", "myakJoinCode", code);
         Navigation.NavigateTo(
             $"{Navigation.BaseUri}play?mode=join&kind={KindName(_kind)}&nick={NickQuery}");
