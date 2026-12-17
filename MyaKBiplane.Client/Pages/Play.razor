@@ -566,6 +566,12 @@
     [SupplyParameterFromQuery(Name = "color")]
     public string? TeamColor { get; set; }
 
+    [SupplyParameterFromQuery(Name = "events")]
+    public bool? Events { get; set; }
+
+    [SupplyParameterFromQuery(Name = "eventMask")]
+    public int? EventMaskQuery { get; set; }
+
     private string ModeLabel => Mode switch
     {
         "host" => L["Сетевая игра · хозяин комнаты"],
@@ -609,6 +615,8 @@
             AllowSameKind = SameKind ?? true,
             AllowEjection = Eject ?? true,
             GravityScale = Gravity ?? RoomSettings.DefaultGravityScale,
+            EventsEnabled = Events ?? true,
+            EventMask = EventMaskQuery ?? RoomSettings.AllEventsMask,
             TeamColor = TeamColors.Normalize(TeamColor)
         }.Normalized();
 
@@ -1331,6 +1339,15 @@
             lines.Add(
                 $"{L["Гравитация"]} — {settings.GravityScale * 100f:0}% " +
                 $"({L["обычно"]} 100%).");
+        }
+
+        if (!settings.EventsEnabled)
+        {
+            lines.Add(L["Случайные события матча отключены."]);
+        }
+        else if ((settings.EventMask & RoomSettings.NoirEventBit) == 0)
+        {
+            lines.Add(L["Случайные события включены, но все события выключены."]);
         }
 
         return lines;

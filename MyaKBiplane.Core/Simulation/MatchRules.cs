@@ -31,6 +31,11 @@ public sealed record MatchRules
     /// </summary>
     public bool AllowEjection { get; init; } = true;
 
+    /// <summary>
+    /// Возвращает или задаёт набор разрешённых событий матча.
+    /// </summary>
+    public MatchEventKind EnabledEvents { get; init; } = MatchEventKind.Noir;
+
     /// <summary>Приводит значения к допустимым границам.</summary>
     /// <returns>Нормализованные правила.</returns>
     public MatchRules Normalized() => this with

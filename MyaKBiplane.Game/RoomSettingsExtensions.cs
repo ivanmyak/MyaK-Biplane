@@ -14,11 +14,20 @@ public static class RoomSettingsExtensions
     /// </summary>
     /// <param name="settings">Настройки комнаты.</param>
     /// <returns>Правила для <see cref="GameWorld"/>.</returns>
-    public static MatchRules ToMatchRules(this RoomSettings settings) => new()
+    public static MatchRules ToMatchRules(this RoomSettings settings)
     {
-        ScoreToWin = settings.ScoreToWin,
-        AllowEjection = settings.AllowEjection
-    };
+        var normalized = settings.Normalized();
+
+        return new MatchRules
+        {
+            ScoreToWin = normalized.ScoreToWin,
+            AllowEjection = normalized.AllowEjection,
+            EnabledEvents = normalized.EventsEnabled
+                && (normalized.EventMask & RoomSettings.NoirEventBit) != 0
+                    ? MatchEventKind.Noir
+                    : MatchEventKind.None
+        };
+    }
 
     /// <summary>
     /// Создаёт параметры баланса с гравитацией из настроек комнаты.

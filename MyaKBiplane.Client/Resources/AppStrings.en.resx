@@ -127,6 +127,21 @@
   <data name="Разрешить катапультирование" xml:space="preserve">
     <value>Allow ejection</value>
   </data>
+  <data name="Активировать события" xml:space="preserve">
+    <value>Enable events</value>
+  </data>
+  <data name="Какие события разрешить" xml:space="preserve">
+    <value>Which events to allow</value>
+  </data>
+  <data name="Нуар: чёрно-белый мир и молнии" xml:space="preserve">
+    <value>Noir: black-and-white world and lightning</value>
+  </data>
+  <data name="Случайные события матча отключены." xml:space="preserve">
+    <value>Random match events are disabled.</value>
+  </data>
+  <data name="Случайные события включены, но все события выключены." xml:space="preserve">
+    <value>Random events are enabled, but all events are turned off.</value>
+  </data>
   <data name="В бою появится блок с режимом матча, кодом, правилами и пингом." xml:space="preserve">
     <value>During battle a panel shows the mode, room code, rules and ping.</value>
   </data>

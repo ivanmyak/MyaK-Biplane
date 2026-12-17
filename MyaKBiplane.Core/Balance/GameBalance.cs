@@ -75,6 +75,51 @@ public sealed class GameBalance
     /// <summary>Количество уничтожений, необходимое для победы в матче.</summary>
     public const int ScoreToWin = 10;
 
+    /// <summary>
+    /// Делитель лимита побед для порога запуска событий: событие стартует,
+    /// когда любой игрок набирает половину нужных для победы очков.
+    /// </summary>
+    public const int EventTriggerDivisor = 2;
+
+    /// <summary>Минимальная задержка до начала события в стандартном матче.</summary>
+    public const float EventDelayMin = 15f;
+
+    /// <summary>Максимальная задержка до начала события в стандартном матче.</summary>
+    public const float EventDelayMax = 75f;
+
+    /// <summary>Минимальная длительность события в стандартном матче.</summary>
+    public const float EventDurationMin = 25f;
+
+    /// <summary>Максимальная длительность события в стандартном матче.</summary>
+    public const float EventDurationMax = 50f;
+
+    /// <summary>За сколько секунд до смены цветов глаз маяка начинает мигать.</summary>
+    public const float EventWarningLead = 5f;
+
+    /// <summary>Длительность заморозки мира на смену цветов, в секундах.</summary>
+    public const float EventTransitionDuration = 1.2f;
+
+    /// <summary>Минимальный интервал между ударами молний в событии.</summary>
+    public const float LightningIntervalMin = 3f;
+
+    /// <summary>Максимальный интервал между ударами молний в событии.</summary>
+    public const float LightningIntervalMax = 7f;
+
+    /// <summary>За сколько секунд до удара показывается предупреждающая линия.</summary>
+    public const float LightningWarningLead = 1.5f;
+
+    /// <summary>Длительность вспышки удара молнии для отрисовки.</summary>
+    public const float LightningFlashDuration = 0.3f;
+
+    /// <summary>Доля здоровья, которую снимает пересечение молнии с аппаратом.</summary>
+    public const float LightningDamageFraction = 0.35f;
+
+    /// <summary>Радиус молнии для проверки пересечения с аппаратом.</summary>
+    public const float LightningBoltRadius = 10f;
+
+    /// <summary>Радиус конечной точки молнии для прямого попадания.</summary>
+    public const float LightningEndpointRadius = 12f;
+
     /// <summary>Радиус лётчика: 1.7 радиуса пули биплана.</summary>
     public const float PilotRadius = 7.65f;
 

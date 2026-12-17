@@ -193,6 +193,7 @@
             {
                 <div class="settings-panel">
                     @GravityField("gravity-bot")
+                    @EventsField()
                 </div>
             }
 
@@ -263,6 +264,8 @@
                         <input type="checkbox" @bind="_allowEjection" />
                         <span>@L["Разрешить катапультирование"]</span>
                     </label>
+
+                    @EventsField()
 
                     <p class="step-hint">
                         @L["Соперник увидит все изменения правил перед началом боя."]
@@ -396,6 +399,8 @@
     private int _gravityPercent = 100;
     private bool _allowSameKind = true;
     private bool _allowEjection = true;
+    private bool _eventsEnabled = true;
+    private bool _noirEventEnabled = true;
     private string _teamColor = TeamColors.Default;
 
     private string Version => Configuration["App:Version"] ?? "0.0.0";
@@ -701,13 +706,20 @@
         }
 
         var settings = (_botCustomSettings
-            ? new RoomSettings { GravityScale = GravityScale }
+            ? new RoomSettings
+            {
+                GravityScale = GravityScale,
+                EventsEnabled = _eventsEnabled,
+                EventMask = SelectedEventMask
+            }
             : RoomSettings.Default) with { TeamColor = _teamColor };
 
         Navigation.NavigateTo(
             $"{Navigation.BaseUri}play?mode=bot&kind={KindName(_kind)}" +
             $"&botKind={KindName(_botKind)}&difficulty={_difficulty}&nick={NickQuery}" +
             $"&gravity={FormatGravity(settings.GravityScale)}" +
+            $"&events={(settings.EventsEnabled ? "true" : "false")}" +
+            $"&eventMask={settings.EventMask}" +
             $"&color={Uri.EscapeDataString(settings.TeamColor)}");
     }
 
@@ -727,7 +739,9 @@
                     RoomSettings.MaxScoreToWin),
                 GravityScale = GravityScale,
                 AllowSameKind = _allowSameKind,
-                AllowEjection = _allowEjection
+                AllowEjection = _allowEjection,
+                EventsEnabled = _eventsEnabled,
+                EventMask = SelectedEventMask
             }
             : RoomSettings.Default) with { TeamColor = _teamColor };
 
@@ -739,6 +753,8 @@
             $"&gravity={FormatGravity(settings.GravityScale)}" +
             $"&sameKind={(settings.AllowSameKind ? "true" : "false")}" +
             $"&eject={(settings.AllowEjection ? "true" : "false")}" +
+            $"&events={(settings.EventsEnabled ? "true" : "false")}" +
+            $"&eventMask={settings.EventMask}" +
             $"&color={Uri.EscapeDataString(settings.TeamColor)}");
     }
 
@@ -771,6 +787,26 @@
         _gravityPercent / 100f,
         RoomSettings.MinGravityScale,
         RoomSettings.MaxGravityScale);
+
+    private int SelectedEventMask => _noirEventEnabled ? RoomSettings.NoirEventBit : 0;
+
+    private RenderFragment EventsField() =>
+        @<text>
+            <label class="check-row">
+                <input type="checkbox" @bind="_eventsEnabled" />
+                <span>@L["Активировать события"]</span>
+            </label>
+            @if (_eventsEnabled)
+            {
+                <details class="events-dropdown">
+                    <summary>@L["Какие события разрешить"]</summary>
+                    <label class="check-row">
+                        <input type="checkbox" @bind="_noirEventEnabled" />
+                        <span>@L["Нуар: чёрно-белый мир и молнии"]</span>
+                    </label>
+                </details>
+            }
+        </text>;
 
     private static string FormatGravity(float value) =>
         value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);

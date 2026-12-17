@@ -134,9 +134,52 @@ public static class SnapshotFactory
             Planes = planes,
             Pilots = pilots,
             Projectiles = projectiles,
-            Events = snapshotEvents
+            Events = snapshotEvents,
+            MatchEvent = ToMatchEvent(world)
         };
     }
+
+    private static SnapshotMatchEvent? ToMatchEvent(GameWorld world)
+    {
+        if (world.EventPhase is (MatchEventPhase.Idle or MatchEventPhase.Done)
+            && world.LightningFlash <= 0f)
+        {
+            return null;
+        }
+
+        var hasLightning = world.LightningWarning || world.LightningFlash > 0f;
+
+        return new SnapshotMatchEvent
+        {
+            Kind = world.EventKind == MatchEventKind.Noir ? "noir" : "none",
+            Phase = ToEventPhaseName(world.EventPhase),
+            Remaining = world.EventRemaining,
+            Progress = world.EventProgress,
+            Warning = world.EventWarning,
+            EyeHeat = world.EventEyeHeat,
+            Lightning = hasLightning
+                ? new SnapshotLightning
+                {
+                    StartX = world.LightningStart.X,
+                    StartY = world.LightningStart.Y,
+                    EndX = world.LightningEnd.X,
+                    EndY = world.LightningEnd.Y,
+                    Countdown = world.LightningWarning ? world.LightningRemaining : 0f,
+                    Flash = world.LightningFlash
+                }
+                : null
+        };
+    }
+
+    private static string ToEventPhaseName(MatchEventPhase phase) => phase switch
+    {
+        MatchEventPhase.Scheduled => "scheduled",
+        MatchEventPhase.TransitionIn => "transitionIn",
+        MatchEventPhase.Active => "active",
+        MatchEventPhase.TransitionOut => "transitionOut",
+        MatchEventPhase.Done => "done",
+        _ => "idle"
+    };
 
     /// <summary>
     /// Преобразует класс аппарата в строковое имя.
@@ -181,6 +224,11 @@ public static class SnapshotFactory
         GameEventType.SpearCharged => "spearCharged",
         GameEventType.SpearThrown => "spearThrown",
         GameEventType.PilotKilled => "pilotKilled",
+        GameEventType.NoirWarning => "noirWarning",
+        GameEventType.NoirStarted => "noirStarted",
+        GameEventType.NoirEnded => "noirEnded",
+        GameEventType.LightningWarning => "lightningWarning",
+        GameEventType.LightningStrike => "lightningStrike",
         _ => "shot"
     };
 }

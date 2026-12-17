@@ -58,6 +58,75 @@ public sealed class GameSnapshot
 
     /// <summary>Возвращает или задаёт события, произошедшие между снимками.</summary>
     public SnapshotEvent[] Events { get; init; } = [];
+
+    /// <summary>
+    /// Возвращает или задаёт состояние события матча или <c>null</c>, если
+    /// событие не запланировано и не активно.
+    /// </summary>
+    public SnapshotMatchEvent? MatchEvent { get; init; }
+}
+
+/// <summary>
+/// Состояние события матча для рендерера.
+/// </summary>
+public sealed class SnapshotMatchEvent
+{
+    /// <summary>Возвращает или задаёт тип события: <c>noir</c>.</summary>
+    public string Kind { get; init; } = "none";
+
+    /// <summary>
+    /// Возвращает или задаёт фазу события: <c>scheduled</c>, <c>transitionIn</c>,
+    /// <c>active</c> или <c>transitionOut</c>.
+    /// </summary>
+    public string Phase { get; init; } = "idle";
+
+    /// <summary>Возвращает или задаёт оставшееся время текущей фазы в секундах.</summary>
+    public float Remaining { get; init; }
+
+    /// <summary>Возвращает или задаёт прогресс текущей фазы от 0 до 1.</summary>
+    public float Progress { get; init; }
+
+    /// <summary>
+    /// Возвращает или задаёт интенсивность предупреждающего мигания глаза
+    /// от 0 до 1.
+    /// </summary>
+    public float Warning { get; init; }
+
+    /// <summary>Возвращает или задаёт нагрев глаза маяка от 0 до 1.</summary>
+    public float EyeHeat { get; init; }
+
+    /// <summary>
+    /// Возвращает или задаёт состояние молнии или <c>null</c>, если
+    /// предупреждения и вспышки сейчас нет.
+    /// </summary>
+    public SnapshotLightning? Lightning { get; init; }
+}
+
+/// <summary>
+/// Предупреждение или вспышка удара молнии.
+/// </summary>
+public sealed class SnapshotLightning
+{
+    /// <summary>Возвращает или задаёт X начальной точки траектории.</summary>
+    public float StartX { get; init; }
+
+    /// <summary>Возвращает или задаёт Y начальной точки траектории.</summary>
+    public float StartY { get; init; }
+
+    /// <summary>Возвращает или задаёт X конечной точки траектории.</summary>
+    public float EndX { get; init; }
+
+    /// <summary>Возвращает или задаёт Y конечной точки траектории.</summary>
+    public float EndY { get; init; }
+
+    /// <summary>
+    /// Возвращает или задаёт время до удара в секундах: больше нуля, пока
+    /// показывается предупреждающая линия.
+    /// </summary>
+    public float Countdown { get; init; }
+
+    /// <summary>Возвращает или задаёт оставшееся время вспышки удара.</summary>
+    public float Flash { get; init; }
 }
 
 /// <summary>
