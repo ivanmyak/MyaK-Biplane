@@ -19,8 +19,16 @@ public sealed class GameWorld
     private readonly List<GameEvent> _events = new(48);
     private readonly Pilot[] _pilots = new Pilot[2];
     private readonly int[] _scores = new int[2];
+    private DeterministicRandom _random = new(0);
     private int _nextPlaneId = 1;
     private int _nextProjectileId = 1;
+    private int _roundIndex;
+    private bool _eventTriggered;
+    private bool _eventWarningSent;
+    private float _eventTimer;
+    private float _eventDuration;
+    private float _lightningTimer;
+    private float _lightningFlash;
 
     /// <summary>
     /// Создаёт мир и сразу расставляет биплан игрока против птеродактиля бота.
@@ -65,6 +73,61 @@ public sealed class GameWorld
 
     /// <summary>Время, прошедшее с начала матча.</summary>
     public float Elapsed { get; private set; }
+
+    /// <summary>Тип текущего события матча или <see cref="MatchEventKind.None"/>.</summary>
+    public MatchEventKind EventKind { get; private set; }
+
+    /// <summary>Текущая фаза события матча.</summary>
+    public MatchEventPhase EventPhase { get; private set; }
+
+    /// <summary>Оставшееся время текущей фазы события в секундах.</summary>
+    public float EventRemaining { get; private set; }
+
+    /// <summary>Полная длительность текущей фазы события в секундах.</summary>
+    public float EventDuration { get; private set; }
+
+    /// <summary>Прогресс текущей фазы события от 0 до 1.</summary>
+    public float EventProgress { get; private set; }
+
+    /// <summary>
+    /// Интенсивность предупреждающего мигания глаза от 0 до 1: растёт по мере
+    /// приближения смены цветов.
+    /// </summary>
+    public float EventWarning { get; private set; }
+
+    /// <summary>Нагрев глаза маяка от 0 до 1 по мере приближения конца события.</summary>
+    public float EventEyeHeat { get; private set; }
+
+    /// <summary>Показывается ли предупреждающая линия будущей молнии.</summary>
+    public bool LightningWarning { get; private set; }
+
+    /// <summary>Начальная точка траектории молнии.</summary>
+    public Vector2 LightningStart { get; private set; }
+
+    /// <summary>Конечная точка траектории молнии.</summary>
+    public Vector2 LightningEnd { get; private set; }
+
+    /// <summary>Время до удара молнии или остаток вспышки после удара.</summary>
+    public float LightningRemaining { get; private set; }
+
+    /// <summary>Оставшееся время вспышки удара молнии.</summary>
+    public float LightningFlash { get; private set; }
+
+    /// <summary>Заморожен ли мир из-за смены цветов события.</summary>
+    public bool IsWorldFrozen => EventPhase is MatchEventPhase.TransitionIn or MatchEventPhase.TransitionOut;
+
+    /// <summary>
+    /// Минимальное число очков, при котором запускается механизм событий:
+    /// половина лимита побед, но не меньше одного.
+    /// </summary>
+    public int EventTriggerScore => System.Math.Max(
+        1,
+        Rules.ScoreToWin / GameBalance.EventTriggerDivisor);
+
+    /// <summary>Центр глаза маяка в мировых координатах.</summary>
+    public static Vector2 TowerEyePosition => new(GameBalance.TowerX, TowerTopY + 25f);
+
+    private static float TowerTopY => GameBalance.TowerBaseY - GameBalance.TowerHeight;
 
     /// <summary>Возвращает счёт указанного слота.</summary>
     /// <param name="slot">Слот 0 или 1.</param>
@@ -118,6 +181,7 @@ public sealed class GameWorld
         Elapsed = 0f;
         Status = MatchStatus.Playing;
         WinnerSlot = -1;
+        ResetEventState();
 
         _pilots[0] = new Pilot(0, false, firstKind);
         _pilots[1] = new Pilot(1, secondIsBot, secondKind);
@@ -149,6 +213,15 @@ public sealed class GameWorld
         var dt = GameMath.Clamp(deltaSeconds, 0f, 0.1f);
         Elapsed += dt;
         _events.Clear();
+
+        UpdateMatchEvent(dt);
+
+        // Во время смены цветов мир стоит: аппараты, лётчики и снаряды
+        // замирают, пока круг смены палитры не сойдётся или не разойдётся.
+        if (IsWorldFrozen)
+        {
+            return;
+        }
 
         UpdatePilot(0, firstInput, dt);
         UpdatePilot(1, secondInput, dt);
@@ -980,6 +1053,7 @@ public sealed class GameWorld
         }
 
         _scores[slot] += amount;
+        TryTriggerEvent();
 
         if (_scores[slot] < Rules.ScoreToWin)
         {
@@ -988,7 +1062,369 @@ public sealed class GameWorld
 
         Status = MatchStatus.Finished;
         WinnerSlot = slot;
+        FinishEventOnMatchOver();
         _events.Add(new GameEvent(GameEventType.MatchFinished, position, 0f, slot));
+    }
+
+    private void ResetEventState()
+    {
+        _roundIndex++;
+        _random = new DeterministicRandom(Seed + (_roundIndex * 7919));
+        _eventTriggered = false;
+        _eventWarningSent = false;
+        _eventTimer = 0f;
+        _eventDuration = 0f;
+        _lightningTimer = 0f;
+        _lightningFlash = 0f;
+        EventKind = MatchEventKind.None;
+        EventPhase = MatchEventPhase.Idle;
+        EventRemaining = 0f;
+        EventDuration = 0f;
+        EventProgress = 0f;
+        EventWarning = 0f;
+        EventEyeHeat = 0f;
+        LightningWarning = false;
+        LightningStart = Vector2.Zero;
+        LightningEnd = Vector2.Zero;
+        LightningRemaining = 0f;
+        LightningFlash = 0f;
+    }
+
+    /// <summary>
+    /// Запускает механизм событий, когда любой игрок набирает порог очков.
+    /// </summary>
+    private void TryTriggerEvent()
+    {
+        if (_eventTriggered || EventPhase != MatchEventPhase.Idle)
+        {
+            return;
+        }
+
+        var trigger = EventTriggerScore;
+
+        if (_scores[0] < trigger && _scores[1] < trigger)
+        {
+            return;
+        }
+
+        if ((Rules.EnabledEvents & MatchEventKind.Noir) != 0)
+        {
+            _eventTriggered = true;
+            _eventWarningSent = false;
+            EventKind = MatchEventKind.Noir;
+            EventPhase = MatchEventPhase.Scheduled;
+            _eventDuration = 0f;
+            _eventTimer = NextRange(GameBalance.EventDelayMin, GameBalance.EventDelayMax)
+                * EventTimeScale;
+            EventRemaining = _eventTimer;
+            EventDuration = _eventTimer;
+            return;
+        }
+
+        // Других событий пока нет: если нуар выключен, механизм не нужен.
+        _eventTriggered = true;
+    }
+
+    /// <summary>
+    /// Масштаб длительностей события относительно стандартного матча до 10 очков.
+    /// </summary>
+    private float EventTimeScale => GameMath.Clamp(
+        Rules.ScoreToWin / (float)GameBalance.ScoreToWin,
+        0.4f,
+        2f);
+
+    private float NextRange(float min, float max) => _random.NextRange(min, max);
+
+    private void UpdateMatchEvent(float dt)
+    {
+        if (_lightningFlash > 0f)
+        {
+            _lightningFlash = MathF.Max(0f, _lightningFlash - dt);
+            LightningFlash = _lightningFlash;
+        }
+
+        switch (EventPhase)
+        {
+            case MatchEventPhase.Idle:
+            case MatchEventPhase.Done:
+                return;
+
+            case MatchEventPhase.Scheduled:
+                _eventTimer -= dt;
+
+                if (_eventTimer <= 0f)
+                {
+                    BeginEventTransition(MatchEventPhase.TransitionIn);
+                    return;
+                }
+
+                EventRemaining = _eventTimer;
+                EventProgress = 0f;
+                EventWarning = _eventTimer <= GameBalance.EventWarningLead
+                    ? 1f - (_eventTimer / GameBalance.EventWarningLead)
+                    : 0f;
+                AnnounceEventWarning();
+                return;
+
+            case MatchEventPhase.TransitionIn:
+                _eventTimer -= dt;
+
+                if (_eventTimer <= 0f)
+                {
+                    BeginNoirActive();
+                    return;
+                }
+
+                EventRemaining = _eventTimer;
+                EventProgress = 1f - (_eventTimer / _eventDuration);
+                return;
+
+            case MatchEventPhase.Active:
+                UpdateActiveNoirEvent(dt);
+                return;
+
+            case MatchEventPhase.TransitionOut:
+                _eventTimer -= dt;
+
+                if (_eventTimer <= 0f)
+                {
+                    FinishEvent();
+                    return;
+                }
+
+                EventRemaining = _eventTimer;
+                EventProgress = 1f - (_eventTimer / _eventDuration);
+                return;
+        }
+    }
+
+    private void BeginEventTransition(MatchEventPhase phase)
+    {
+        EventPhase = phase;
+        EventWarning = 0f;
+        EventEyeHeat = 0f;
+        _eventWarningSent = false;
+        LightningWarning = false;
+        LightningRemaining = 0f;
+        _lightningTimer = 0f;
+        _eventDuration = GameBalance.EventTransitionDuration;
+        _eventTimer = _eventDuration;
+        EventDuration = _eventDuration;
+        EventRemaining = _eventTimer;
+        EventProgress = 0f;
+    }
+
+    private void BeginNoirActive()
+    {
+        EventPhase = MatchEventPhase.Active;
+        EventWarning = 0f;
+        EventProgress = 0f;
+        EventEyeHeat = 0f;
+        _eventWarningSent = false;
+        _eventDuration = NextRange(GameBalance.EventDurationMin, GameBalance.EventDurationMax)
+            * EventTimeScale;
+        _eventTimer = _eventDuration;
+        EventDuration = _eventDuration;
+        EventRemaining = _eventTimer;
+        _lightningTimer = NextRange(
+            GameBalance.LightningIntervalMin,
+            GameBalance.LightningIntervalMax);
+        _events.Add(new GameEvent(GameEventType.NoirStarted, TowerEyePosition, 0f, -1));
+    }
+
+    private void AnnounceEventWarning()
+    {
+        if (_eventWarningSent || EventWarning <= 0f)
+        {
+            return;
+        }
+
+        _eventWarningSent = true;
+        _events.Add(new GameEvent(GameEventType.NoirWarning, TowerEyePosition, 0f, -1));
+    }
+
+    private void UpdateActiveNoirEvent(float dt)
+    {
+        _eventTimer -= dt;
+
+        if (_eventTimer <= 0f)
+        {
+            BeginEventTransition(MatchEventPhase.TransitionOut);
+            return;
+        }
+
+        EventRemaining = _eventTimer;
+        EventProgress = 1f - (_eventTimer / _eventDuration);
+        EventEyeHeat = EventProgress;
+        EventWarning = _eventTimer <= GameBalance.EventWarningLead
+            ? 1f - (_eventTimer / GameBalance.EventWarningLead)
+            : 0f;
+        AnnounceEventWarning();
+
+        _lightningTimer -= dt;
+
+        if (!LightningWarning)
+        {
+            if (_lightningTimer <= GameBalance.LightningWarningLead)
+            {
+                BeginLightningWarning();
+            }
+
+            return;
+        }
+
+        if (_lightningTimer <= 0f)
+        {
+            StrikeLightning();
+            _lightningTimer = NextRange(
+                GameBalance.LightningIntervalMin,
+                GameBalance.LightningIntervalMax);
+            LightningWarning = false;
+            LightningRemaining = 0f;
+            return;
+        }
+
+        LightningRemaining = _lightningTimer;
+    }
+
+    private void BeginLightningWarning()
+    {
+        var end = new Vector2(
+            NextRange(GameBalance.WorldPadding + 40f, GameBalance.WorldWidth - GameBalance.WorldPadding - 40f),
+            NextRange(GameBalance.WorldPadding + 50f, GameBalance.GroundY - 40f));
+        var drift = NextRange(-160f, 160f);
+
+        LightningEnd = end;
+        LightningStart = new Vector2(end.X + drift, -48f);
+        LightningWarning = true;
+        LightningRemaining = _lightningTimer;
+        _events.Add(new GameEvent(GameEventType.LightningWarning, end, 0f, -1));
+    }
+
+    private void StrikeLightning()
+    {
+        _lightningFlash = GameBalance.LightningFlashDuration;
+        LightningFlash = _lightningFlash;
+        _events.Add(new GameEvent(GameEventType.LightningStrike, LightningEnd, 0f, -1));
+
+        var start = LightningStart;
+        var end = LightningEnd;
+        var damage = GameBalance.MaxHealth * GameBalance.LightningDamageFraction;
+
+        if (_planes.Count > 0)
+        {
+            var planes = _planes.ToArray();
+
+            foreach (var plane in planes)
+            {
+                if (!plane.IsAlive || plane.IsProtected)
+                {
+                    continue;
+                }
+
+                var endpointRadius = plane.Radius + GameBalance.LightningEndpointRadius;
+
+                if (Vector2.DistanceSquared(plane.Position, end) <= endpointRadius * endpointRadius)
+                {
+                    DestroyPlane(plane, attackerSlot: OppositeSlot(plane.Slot), crash: false);
+                    continue;
+                }
+
+                var crossingRadius = plane.Radius + GameBalance.LightningBoltRadius;
+
+                if (DistanceToSegment(plane.Position, start, end) <= crossingRadius)
+                {
+                    ApplyDamage(plane, OppositeSlot(plane.Slot), damage, plane.Position);
+                }
+            }
+        }
+
+        foreach (var pilot in _pilots)
+        {
+            if (pilot.State is not (PilotState.Falling or PilotState.Parachuting or PilotState.OnGround))
+            {
+                continue;
+            }
+
+            var pilotRadius = GameBalance.PilotRadius + GameBalance.LightningEndpointRadius;
+
+            if (Vector2.DistanceSquared(pilot.Position, end) <= pilotRadius * pilotRadius)
+            {
+                KillPilot(pilot, OppositeSlot(pilot.Slot), end);
+            }
+        }
+    }
+
+    private static float DistanceToSegment(Vector2 point, Vector2 start, Vector2 end)
+    {
+        var segment = end - start;
+        var lengthSquared = segment.LengthSquared();
+
+        if (lengthSquared <= 0.0001f)
+        {
+            return Vector2.Distance(point, start);
+        }
+
+        var t = GameMath.Clamp(Vector2.Dot(point - start, segment) / lengthSquared, 0f, 1f);
+        var closest = start + (segment * t);
+        return Vector2.Distance(point, closest);
+    }
+
+    private void FinishEvent()
+    {
+        if (EventPhase is MatchEventPhase.Idle or MatchEventPhase.Done)
+        {
+            return;
+        }
+
+        EventPhase = MatchEventPhase.Done;
+        EventKind = MatchEventKind.None;
+        EventRemaining = 0f;
+        EventDuration = 0f;
+        EventProgress = 0f;
+        EventWarning = 0f;
+        EventEyeHeat = 0f;
+        LightningWarning = false;
+        LightningRemaining = 0f;
+        _lightningTimer = 0f;
+        _events.Add(new GameEvent(GameEventType.NoirEnded, TowerEyePosition, 0f, -1));
+    }
+
+    private void FinishEventOnMatchOver()
+    {
+        if (EventPhase is MatchEventPhase.Idle or MatchEventPhase.Done)
+        {
+            return;
+        }
+
+        EventPhase = MatchEventPhase.Done;
+        EventKind = MatchEventKind.None;
+        EventRemaining = 0f;
+        EventDuration = 0f;
+        EventProgress = 0f;
+        EventWarning = 0f;
+        EventEyeHeat = 0f;
+        LightningWarning = false;
+        LightningRemaining = 0f;
+        _lightningTimer = 0f;
+    }
+
+    /// <summary>
+    /// Принудительно запускает нуар с заданной задержкой. Используется тестами.
+    /// </summary>
+    /// <param name="delaySeconds">Задержка до начала перехода цветов.</param>
+    internal void StartNoirEventForTests(float delaySeconds = 0f)
+    {
+        _eventTriggered = true;
+        _eventWarningSent = false;
+        EventKind = MatchEventKind.Noir;
+        EventPhase = MatchEventPhase.Scheduled;
+        _eventTimer = delaySeconds;
+        EventRemaining = delaySeconds;
+        EventDuration = delaySeconds;
+        EventWarning = 0f;
+        EventProgress = 0f;
+        EventEyeHeat = 0f;
     }
 
     private void SpawnProjectile(

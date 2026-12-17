@@ -63,7 +63,22 @@ public enum GameEventType
     SpearThrown,
 
     /// <summary>Лётчик погиб: разбился при падении или был сбит.</summary>
-    PilotKilled
+    PilotKilled,
+
+    /// <summary>Маяк предупреждает о скорой смене цветов.</summary>
+    NoirWarning,
+
+    /// <summary>Чёрно-белое событие началось.</summary>
+    NoirStarted,
+
+    /// <summary>Чёрно-белое событие завершилось.</summary>
+    NoirEnded,
+
+    /// <summary>Появилась предупреждающая линия будущего удара молнии.</summary>
+    LightningWarning,
+
+    /// <summary>Молния ударила в точку.</summary>
+    LightningStrike
 }
 
 /// <summary>

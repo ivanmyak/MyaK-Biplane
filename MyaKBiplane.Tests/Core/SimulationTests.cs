@@ -1085,7 +1085,8 @@ public sealed class BotAndSessionTests
                 break;
             }
 
-            for (var step = 0; step < 180 && world.ActivePlane(1) is null; step++)
+            // Запас времени учитывает заморозку мира на смене цветов события.
+            for (var step = 0; step < 600 && world.ActivePlane(1) is null; step++)
             {
                 world.Step(default, default, 1f / 60f);
             }

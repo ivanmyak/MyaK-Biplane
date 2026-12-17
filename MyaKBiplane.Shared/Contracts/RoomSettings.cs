@@ -23,6 +23,12 @@ public sealed record RoomSettings
     /// <summary>Стандартный множитель гравитации: физика игры без изменений.</summary>
     public const float DefaultGravityScale = 1f;
 
+    /// <summary>Бит события «нуар» в маске <see cref="EventMask"/>.</summary>
+    public const int NoirEventBit = 1;
+
+    /// <summary>Маска всех доступных событий матча.</summary>
+    public const int AllEventsMask = NoirEventBit;
+
     /// <summary>Возвращает стандартные настройки: текущие правила игры.</summary>
     public static RoomSettings Default { get; } = new();
 
@@ -56,6 +62,17 @@ public sealed record RoomSettings
     public string TeamColor { get; init; } = TeamColors.Default;
 
     /// <summary>
+    /// Возвращает или задаёт значение, указывающее, включён ли механизм
+    /// случайных событий матча.
+    /// </summary>
+    public bool EventsEnabled { get; init; } = true;
+
+    /// <summary>
+    /// Возвращает или задаёт маску разрешённых событий матча.
+    /// </summary>
+    public int EventMask { get; init; } = AllEventsMask;
+
+    /// <summary>
     /// Возвращает значение, указывающее, отличаются ли настройки от стандартных.
     /// </summary>
     public bool IsDefault =>
@@ -63,7 +80,9 @@ public sealed record RoomSettings
         && AllowSameKind
         && AllowEjection
         && MathF.Abs(GravityScale - DefaultGravityScale) < 0.0001f
-        && string.Equals(TeamColor, TeamColors.Default, StringComparison.OrdinalIgnoreCase);
+        && string.Equals(TeamColor, TeamColors.Default, StringComparison.OrdinalIgnoreCase)
+        && EventsEnabled
+        && EventMask == AllEventsMask;
 
     /// <summary>Приводит значения к допустимым границам.</summary>
     /// <returns>Нормализованные настройки.</returns>
@@ -73,6 +92,7 @@ public sealed record RoomSettings
         GravityScale = float.IsFinite(GravityScale)
             ? Math.Clamp(GravityScale, MinGravityScale, MaxGravityScale)
             : DefaultGravityScale,
-        TeamColor = TeamColors.Normalize(TeamColor)
+        TeamColor = TeamColors.Normalize(TeamColor),
+        EventMask = EventMask & AllEventsMask
     };
 }

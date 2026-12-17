@@ -785,6 +785,8 @@ public sealed class P2pMatchClient : IManualMatchClient
         && left.AllowSameKind == right.AllowSameKind
         && left.AllowEjection == right.AllowEjection
         && MathF.Abs(left.GravityScale - right.GravityScale) < 0.0001f
+        && left.EventsEnabled == right.EventsEnabled
+        && left.EventMask == right.EventMask
         && string.Equals(left.TeamColor, right.TeamColor, StringComparison.OrdinalIgnoreCase);
 
     private static double NowMilliseconds() =>
