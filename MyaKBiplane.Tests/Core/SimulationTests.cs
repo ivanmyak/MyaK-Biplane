@@ -825,6 +825,41 @@ public sealed class PilotTests
     }
 
     /// <summary>
+    /// Лётчик, как и аппарат, переходит через край мира на противоположную сторону.
+    /// </summary>
+    [Fact]
+    public void FreePilot_WrapsAcrossWorldEdges()
+    {
+        var world = new GameWorld(seed: 29);
+        world.Reset(PlaneKind.Biplane, PlaneKind.Pterodactyl, secondIsBot: false);
+        TestSetup.ReadyPlane(world, 0);
+        TestSetup.ReadyPlane(world, 1);
+        world.Step(new PlayerInput { Eject = true }, default, 1f / 60f);
+
+        var pilot = world.Pilot(0);
+        pilot.State = PilotState.Falling;
+        pilot.Position = new Vector2(1f, 200f);
+        pilot.Velocity = new Vector2(-120f, 0f);
+        world.Step(default, default, 1f / 60f);
+
+        Assert.InRange(pilot.Position.X, GameBalance.WorldWidth - 5f, GameBalance.WorldWidth);
+
+        pilot.State = PilotState.OnGround;
+        pilot.Position = new Vector2(1f, GameBalance.GroundY - GameBalance.PilotRadius);
+        pilot.Velocity = Vector2.Zero;
+        world.Step(new PlayerInput { MoveX = -1f }, default, 1f / 60f);
+
+        Assert.InRange(pilot.Position.X, GameBalance.WorldWidth - 5f, GameBalance.WorldWidth);
+
+        pilot.State = PilotState.Parachuting;
+        pilot.Position = new Vector2(GameBalance.WorldWidth - 1f, 300f);
+        pilot.Velocity = new Vector2(120f, GameBalance.PilotParachuteFallSpeed);
+        world.Step(default, default, 1f / 60f);
+
+        Assert.InRange(pilot.Position.X, 0f, 5f);
+    }
+
+    /// <summary>
     /// Одинаковые классы аппаратов допустимы в сетевом матче без бота.
     /// </summary>
     [Fact]

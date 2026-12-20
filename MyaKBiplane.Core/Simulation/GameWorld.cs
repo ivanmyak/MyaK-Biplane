@@ -1276,10 +1276,7 @@ public sealed class GameWorld
             pilot.Velocity = new Vector2(moveX * GameBalance.PilotGroundSpeed, 0f);
             pilot.Position += pilot.Velocity * dt;
             pilot.Position = new Vector2(
-                GameMath.Clamp(
-                    pilot.Position.X,
-                    GameBalance.WorldPadding,
-                    GameBalance.WorldWidth - GameBalance.WorldPadding),
+                WrapWorldX(pilot.Position.X),
                 GameBalance.GroundY - GameBalance.PilotRadius);
 
             if (MathF.Abs(moveX) > 0.05f)
@@ -1357,10 +1354,7 @@ public sealed class GameWorld
 
         pilot.Position += pilot.Velocity * dt;
         pilot.Position = new Vector2(
-            GameMath.Clamp(
-                pilot.Position.X,
-                GameBalance.WorldPadding,
-                GameBalance.WorldWidth - GameBalance.WorldPadding),
+            WrapWorldX(pilot.Position.X),
             pilot.Position.Y);
     }
 
@@ -2128,6 +2122,22 @@ public sealed class GameWorld
                 _projectiles.RemoveAt(i);
             }
         }
+    }
+
+    private static float WrapWorldX(float x)
+    {
+        // Как и аппараты, лётчик, ушедший за край, появляется у противоположного.
+        if (x < 0f)
+        {
+            return x + GameBalance.WorldWidth;
+        }
+
+        if (x > GameBalance.WorldWidth)
+        {
+            return x - GameBalance.WorldWidth;
+        }
+
+        return x;
     }
 
     private static void KeepInsideWorld(Plane plane)
