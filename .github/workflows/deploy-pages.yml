@@ -93,6 +93,10 @@ jobs:
             "Server": {
               "BaseUrl": "${{ vars.SERVER_BASE_URL }}"
             },
+            "Telegram": {
+              "BotUsername": "${{ vars.TELEGRAM_BOT_USERNAME || 'biplane_bot' }}",
+              "AppShortName": "${{ vars.TELEGRAM_APP_SHORT_NAME || 'myak_biplane' }}"
+            },
             "App": {
               "Version": "$APP_VERSION"
             }

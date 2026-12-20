@@ -14,6 +14,74 @@
     const telegramMobile = inTelegram && (tg.isMobile === true
         || ["android", "ios"].includes((tg.platform || "").toLowerCase()));
     const touchView = telegramMobile || coarsePointer;
+    const roomCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    // Прямая ссылка Mini App передаёт параметр startapp в initDataUnsafe.start_param;
+    // в web-версии Telegram он также встречается в URL как tgWebAppStartParam.
+    function readStartParam() {
+        const fromInit = tg?.initDataUnsafe?.start_param;
+
+        if (typeof fromInit === "string" && fromInit) {
+            return fromInit;
+        }
+
+        try {
+            const fromQuery = new URLSearchParams(window.location.search).get("tgWebAppStartParam");
+
+            if (fromQuery) {
+                return fromQuery;
+            }
+
+            const hash = window.location.hash.replace(/^#/, "");
+            return hash ? (new URLSearchParams(hash).get("tgWebAppStartParam") || "") : "";
+        } catch (error) {
+            return "";
+        }
+    }
+
+    function parseInviteStartParam(value) {
+        const parts = (value || "").split("_");
+
+        if (parts.length !== 3 || parts[0] !== "join") {
+            return null;
+        }
+
+        const code = parts[1].toUpperCase();
+        const kind = parts[2].toLowerCase();
+
+        if (code.length !== 6
+            || [...code].some(symbol => roomCodeAlphabet.indexOf(symbol) < 0)
+            || (kind !== "biplane" && kind !== "pterodactyl")) {
+            return null;
+        }
+
+        return { code, kind };
+    }
+
+    let inviteRouteConsumed = false;
+
+    function takeInviteRoute() {
+        if (!inTelegram || inviteRouteConsumed) {
+            return "";
+        }
+
+        inviteRouteConsumed = true;
+        const invite = parseInviteStartParam(readStartParam());
+
+        if (!invite) {
+            return "";
+        }
+
+        // Возвращаем относительный маршрут: Blazor перейдёт по нему без перезагрузки,
+        // сохраняя параметры запуска и initData Telegram.
+        const query = new URLSearchParams({
+            mode: "join",
+            invite: "1",
+            kind: invite.kind,
+            code: invite.code
+        });
+        return "play?" + query.toString();
+    }
 
     function ensureRotateOverlay() {
         if (!touchView || document.documentElement.querySelector(".telegram-rotate-overlay")) {
@@ -36,6 +104,7 @@
     const api = {
         isAvailable: () => inTelegram,
         isMobile: () => telegramMobile,
+        takeInviteRoute: takeInviteRoute,
         displayName: () => {
             const user = tg?.initDataUnsafe?.user;
 
