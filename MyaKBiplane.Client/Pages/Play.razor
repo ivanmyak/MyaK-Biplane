@@ -13,13 +13,13 @@
     <button type="button" class="back-link" @onclick="TogglePause">@L["Пауза"]</button>
 
     <TouchControls Kind="_kind"
-                   Active="@(_room?.Status == "playing" || _warmupActive)"
+                   Active="@(_room?.Status == "playing" || (_warmupActive && !_warmupPaused))"
                    EjectionAllowed="@(_room?.Settings.AllowEjection ?? true)" />
 
     @if (_showDevInfo && _room is not null && (_room.Status != "waiting" || _warmupActive))
     {
         <div class="game-meta">
-            <span>@(Mode == "bot" ? L["Игра с ботом"] : _warmupActive ? L["Сетевая игра · тренировка"] : ModeLabel)</span>
+            <span>@(Mode == "training" ? L["Обучение"] : Mode == "bot" ? L["Игра с ботом"] : _warmupActive ? L["Сетевая игра · тренировка"] : ModeLabel)</span>
             @if (!string.IsNullOrEmpty(_room.Code))
             {
                 <span>@L["Код"]: <strong>@_room.Code</strong></span>
@@ -37,7 +37,7 @@
             {
                 <span>@L["Аппарат изменён хозяином"]</span>
             }
-            <span>@(Mode == "bot" ? "LOCAL" : "P2P") · Ping: @PingLabel</span>
+            <span>@(Mode is "bot" or "training" ? "LOCAL" : "P2P") · Ping: @PingLabel</span>
         </div>
     }
 
@@ -293,6 +293,61 @@
             </div>
         </div>
     }
+    else if (_warmupActive && _warmupPaused && !_warmupFinished)
+    {
+        <div class="game-overlay">
+            <div class="overlay-panel">
+                <p class="overlay-eyebrow">@L["Тренировка"] · @L["Пауза"]</p>
+                <h2>@L["Тренировка приостановлена"]</h2>
+                <p class="overlay-text">
+                    @L["Комната"] @(_roomCode ?? _room?.Code) @L["ждёт соперника"]
+                </p>
+
+                @if (CanShareHostInvite)
+                {
+                    <p class="overlay-text">
+                        @L["Можно повторно отправить приглашение через Telegram, пока ждём соперника."]
+                    </p>
+                }
+
+                <div class="overlay-actions">
+                    <button class="button button-primary"
+                            disabled="@_busy"
+                            @onclick="TogglePause">
+                        @L["Продолжить"]
+                    </button>
+                    @if (CanShareHostInvite)
+                    {
+                        <button class="button button-secondary" @onclick="ShareHostInviteAsync">
+                            @L["Пригласить через Telegram"]
+                        </button>
+                    }
+                    @if (HasHostInvite)
+                    {
+                        <button class="button button-secondary" @onclick="CopyRoomCodeAsync">
+                            @L["Скопировать код"]
+                        </button>
+                    }
+                </div>
+
+                @if (_inviteSent && CanShareHostInvite)
+                {
+                    <p class="overlay-notice">
+                        @L["Приглашение отправлено. Ждём, пока соперник откроет его и выберет аппарат…"]
+                    </p>
+                }
+
+                <div class="overlay-actions">
+                    <button class="button button-ghost" @onclick="StopWarmupAsync">
+                        @L["Закончить тренировку"]
+                    </button>
+                    <button class="button button-ghost" @onclick="ExitToMenuAsync">
+                        @L["В меню"]
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
     else if (_room is not null && _room.Status != "waiting" && !_room.PeerConnected)
     {
         <div class="game-overlay">
@@ -314,37 +369,79 @@
             </div>
         </div>
     }
+    else if (TrainingIntroActive)
+    {
+        <div class="game-overlay">
+            <div class="overlay-panel training-intro-panel">
+                <p class="overlay-eyebrow">@L["Обучение управлению"] · @TrainingIntroCounter</p>
+                <h2>@TrainingIntroTitle</h2>
+                @foreach (var hint in TrainingIntroHints)
+                {
+                    <p class="overlay-text @hint.CssClass">@hint.Text</p>
+                }
+                <p class="overlay-text"><strong>@L["Задание"]:</strong> @TrainingIntroTaskText</p>
+                <p class="training-panel-hint">@L["Сессия остановлена до подтверждения."]</p>
+                <div class="overlay-actions">
+                    <button type="button"
+                            class="button button-primary"
+                            disabled="@_busy"
+                            @onclick="ConfirmTrainingIntroAsync">
+                        @TrainingIntroConfirmLabel
+                    </button>
+                    <button type="button"
+                            class="button button-ghost"
+                            disabled="@_busy"
+                            @onclick="ExitToMenuAsync">
+                        @L["В меню"]
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
     else if (_room is not null && _room.Status is "paused" or "finished")
     {
         <div class="game-overlay">
             <div class="overlay-panel">
                 @if (_room.Status == "finished")
                 {
-                    <p class="overlay-eyebrow">@L["Матч завершён"]</p>
-                    <h2 class="@OutcomeClass">@OutcomeTitle</h2>
-                    <div class="score-line">
-                        <span class="score-you">@_yourScore</span>
-                        <span class="score-sep">:</span>
-                        <span class="score-opponent">@_opponentScore</span>
-                    </div>
-                    <p class="overlay-text">
-                        @(_opponentIsBot ? L["Счёт против бота"] : L["Счёт по уничтожениям"])
-                    </p>
-                    <p class="overlay-text">@L["Аппарат на реванш"]</p>
-                    <div class="invite-kind-grid">
-                        @foreach (var kind in new[] { PlaneKind.Biplane, PlaneKind.Pterodactyl })
-                        {
-                            <button type="button"
-                                    class="button @(_kind == kind ? "button-primary" : "button-secondary")"
-                                    disabled="@_busy"
-                                    @onclick="() => ChooseRematchKindAsync(kind)">
-                                @KindTitle(kind)
-                            </button>
-                        }
-                    </div>
-                    <p class="step-hint">
-                        @L["Текущий бой не изменится: новый аппарат появится после реванша."]
-                    </p>
+                    @if (IsTraining)
+                    {
+                        <p class="overlay-eyebrow">@L["Обучение"]</p>
+                        <h2 class="overlay-win">@L["Обучение пройдено"]</h2>
+                        <p class="overlay-text">
+                            @(_trainingMode == TrainingMode.Expert
+                                ? L["Все задания экспертного обучения выполнены."]
+                                : L["Вы освоили управление, катапультирование, возврат к маяку и уничтожили противника."])
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="overlay-eyebrow">@L["Матч завершён"]</p>
+                        <h2 class="@OutcomeClass">@OutcomeTitle</h2>
+                        <div class="score-line">
+                            <span class="score-you">@_yourScore</span>
+                            <span class="score-sep">:</span>
+                            <span class="score-opponent">@_opponentScore</span>
+                        </div>
+                        <p class="overlay-text">
+                            @(_opponentIsBot ? L["Счёт против бота"] : L["Счёт по уничтожениям"])
+                        </p>
+                        <p class="overlay-text">@L["Аппарат на реванш"]</p>
+                        <div class="invite-kind-grid">
+                            @foreach (var kind in new[] { PlaneKind.Biplane, PlaneKind.Pterodactyl })
+                            {
+                                <button type="button"
+                                        class="button @(_kind == kind ? "button-primary" : "button-secondary")"
+                                        disabled="@_busy"
+                                        @onclick="() => ChooseRematchKindAsync(kind)">
+                                    @KindTitle(kind)
+                                </button>
+                            }
+                        </div>
+                        <p class="step-hint">
+                            @L["Текущий бой не изменится: новый аппарат появится после реванша."]
+                        </p>
+                    }
                 }
                 else
                 {
@@ -396,6 +493,24 @@
                         </button>
                     }
 
+                    @if (_room.Status == "paused" && CanShareHostInvite)
+                    {
+                        <button class="button button-secondary"
+                                disabled="@_busy"
+                                @onclick="ShareHostInviteAsync">
+                            @L["Пригласить через Telegram"]
+                        </button>
+                    }
+
+                    @if (_room.Status == "paused" && HasHostInvite && _room.IsHost)
+                    {
+                        <button class="button button-secondary"
+                                disabled="@_busy"
+                                @onclick="CopyHostCodeAsync">
+                            @L["Скопировать код"]
+                        </button>
+                    }
+
                     @if (_room.RematchOfferedByOpponent)
                     {
                         <button class="button button-primary"
@@ -414,7 +529,7 @@
                         <button class="button button-secondary"
                                 disabled="@_busy"
                                 @onclick="OfferRematchAsync">
-                            @(_room.Mode == "bot" ? L["Реванш"] : L["Предложить реванш"])
+                            @(IsTraining ? L["Повторить обучение"] : _room.Mode == "bot" ? L["Реванш"] : L["Предложить реванш"])
                         </button>
                     }
 
@@ -435,9 +550,88 @@
                 <strong>@L["Тренировка с ботом"]</strong>
                 <span>@L["Комната"] @_room!.Code @L["ждёт соперника"]</span>
             </div>
+            @if (CanShareHostInvite)
+            {
+                <button class="button button-secondary button-small" @onclick="ShareHostInviteAsync">
+                    @L["Пригласить через Telegram"]
+                </button>
+            }
             <button class="button button-ghost button-small" @onclick="StopWarmupAsync">
                 @L["Закончить"]
             </button>
+        </div>
+    }
+
+    @if (IsTraining && _room is not null && _room.Status == "playing"
+         && _training is not null && string.IsNullOrEmpty(_training.Intro))
+    {
+        <div class="training-panel">
+            @if (!string.IsNullOrEmpty(_training.Task))
+            {
+                <p class="training-panel-title">@L["Обучение управлению"] · @TrainingTaskCounter</p>
+                <p class="training-task-line">
+                    <span>@TrainingTaskText</span>
+                </p>
+                @foreach (var hint in TrainingTaskHints)
+                {
+                    <p class="training-panel-hint @hint.CssClass">@hint.Text</p>
+                }
+            }
+            else if (_trainingMode == TrainingMode.Expert)
+            {
+                <p class="training-panel-title">@L["Задания Эксперт обучения"]</p>
+                <ul class="training-task-list">
+                    <li class="@(_training.Canopy >= _training.Goal ? "is-done" : string.Empty)">
+                        <span>@L["Сбейте купол парашюта"]</span>
+                        <strong>@_training.Canopy / @_training.Goal</strong>
+                    </li>
+                    <li class="@(_training.Parachute >= _training.Goal ? "is-done" : string.Empty)">
+                        <span>@L["Попадите в лётчика под куполом"]</span>
+                        <strong>@_training.Parachute / @_training.Goal</strong>
+                    </li>
+                    <li class="@(_training.Ground >= _training.Goal ? "is-done" : string.Empty)">
+                        <span>@L["Уничтожьте бегущего лётчика"]</span>
+                        <strong>@_training.Ground / @_training.Goal</strong>
+                    </li>
+                </ul>
+            }
+            else
+            {
+                <p class="training-panel-title">@L["Обычное обучение"]</p>
+                @switch (_training.Stage)
+                {
+                    case "targets":
+                        <p class="training-task-line">
+                            <span>@L["Попадайте по противнику"]</span>
+                            <strong>@_training.Hits / @_training.Goal</strong>
+                        </p>
+                        break;
+                    case "attack":
+                        <p class="training-task-line">
+                            <span>@L["Бот атакует"]</span>
+                        </p>
+                        <p class="training-panel-hint">
+                            @L["Уклоняйтесь, пока здоровье не упадёт до критического."]
+                        </p>
+                        break;
+                    case "eject":
+                        <p class="training-task-line">
+                            <span>@L["Катапультируйтесь и вернитесь к маяку"]</span>
+                        </p>
+                        <p class="training-panel-hint">
+                            @L["Раскройте парашют и добегите до башни-маяка."]
+                        </p>
+                        break;
+                    case "destroy":
+                        <p class="training-task-line">
+                            <span>@L["Уничтожьте аппарат противника"]</span>
+                        </p>
+                        <p class="training-panel-hint">
+                            @L["В обычном обучении противник не катапультируется."]
+                        </p>
+                        break;
+                }
+            }
         </div>
     }
 </div>
@@ -489,9 +683,13 @@
     private string _answerCode = string.Empty;
     private PlaneKind _kind;
     private PlaneKind _requestedKind;
+    private TrainingMode _trainingMode;
+    private SnapshotTraining? _training;
+    private string _trainingControl = string.Empty;
     private RoomSettings _hostSettings = RoomSettings.Default;
     private string? _kindAdjustedNotice;
     private bool _warmupActive;
+    private bool _warmupPaused;
     private bool _warmupFinished;
     private int _warmupYourScore;
     private int _warmupOpponentScore;
@@ -572,10 +770,152 @@
     [SupplyParameterFromQuery(Name = "eventMask")]
     public int? EventMaskQuery { get; set; }
 
+    [SupplyParameterFromQuery(Name = "training")]
+    public string? Training { get; set; }
+
+    private bool IsTraining => Mode == "training" && _trainingMode != TrainingMode.None;
+
+    private bool TrainingIntroActive => IsTraining
+        && _room?.Status == "playing"
+        && _training is not null
+        && !string.IsNullOrEmpty(_training.Intro);
+
+    private bool ClassicBiplane =>
+        string.Equals(_trainingControl, "classic", StringComparison.OrdinalIgnoreCase);
+
+    private string TrainingIntroCounter => TrainingStageCounter(_training?.Intro);
+
+    private string TrainingTaskCounter => TrainingStageCounter(_training?.Task);
+
+    private string TrainingIntroTitle => TrainingStageTitle(_training?.Intro);
+
+    private static string TrainingStageCounter(string? stage) => stage switch
+    {
+        "controls" => "1 / 6",
+        "fire" => "2 / 6",
+        "reload" => "3 / 6",
+        "boost" => "4 / 6",
+        "eject" => "5 / 6",
+        "respawn" => "6 / 6",
+        _ => string.Empty
+    };
+
+    private string TrainingStageTitle(string? stage) => stage switch
+    {
+        "controls" => L["Управление аппаратом"],
+        "fire" => L["Стрельба"],
+        "reload" => L["Перезарядка"],
+        "boost" => L["Ускорение и рывок"],
+        "eject" => L["Катапультирование и парашют"],
+        "respawn" => L["Возврат к маяку"],
+        _ => string.Empty
+    };
+
+    private IReadOnlyList<TrainingHint> TrainingIntroHints => TrainingStageHints(_training?.Intro);
+
+    private IReadOnlyList<TrainingHint> TrainingTaskHints => TrainingStageHints(_training?.Task);
+
+    private string TrainingIntroTaskText => TrainingTaskTextFor(_training?.Intro);
+
+    private string TrainingTaskText => TrainingTaskTextFor(_training?.Task);
+
+    private string TrainingTaskTextFor(string? stage) => stage switch
+    {
+        "controls" when _kind == PlaneKind.Biplane => L["Полетите: измените тягу или поворот"],
+        "controls" => L["Полетите: используйте стик движения или WASD"],
+        "fire" when _kind == PlaneKind.Biplane => L["Выстрелите из биплана"],
+        "fire" => L["Бросьте копьё"],
+        "reload" when _kind == PlaneKind.Biplane => L["Перезарядите магазин"],
+        "reload" => L["Дождитесь окончания перезарядки копья"],
+        "boost" when _kind == PlaneKind.Biplane => L["Используйте ускорение"],
+        "boost" => L["Выполните рывок"],
+        "eject" => L["Катапультируйтесь и раскройте парашют"],
+        "respawn" => L["Вернитесь к маяку и возродитесь"],
+        _ => string.Empty
+    };
+
+    private IReadOnlyList<TrainingHint> TrainingStageHints(string? stage) => stage switch
+    {
+        "controls" when _kind == PlaneKind.Biplane && ClassicBiplane => new[]
+        {
+            new TrainingHint("help-desktop", L["ПК: W/S — газ, A/D — руль направления."]),
+            new TrainingHint("help-touch", L["Смартфон: слева руль, справа A — газ, X — огонь."]),
+            new TrainingHint("help-gamepad", L["Геймпад: левый стик — газ и поворот, X — огонь."])
+        },
+        "controls" when _kind == PlaneKind.Biplane => new[]
+        {
+            new TrainingHint("help-desktop", L["ПК: W/S — тяга, A/D — поворот, ЛКМ или F — огонь."]),
+            new TrainingHint("help-touch", L["Смартфон: слева стик направления, справа X — огонь; газ включается автоматически."]),
+            new TrainingHint("help-gamepad", L["Геймпад: левый стик — газ и поворот, X — огонь."])
+        },
+        "controls" => new[]
+        {
+            new TrainingHint("help-desktop", L["ПК: WASD — движение, мышь — прицел, ЛКМ — заряд и бросок копья."]),
+            new TrainingHint("help-touch", L["Смартфон: слева 2D-стик движения, справа зона броска."]),
+            new TrainingHint("help-gamepad", L["Геймпад: левый стик — движение, правый — прицел, R3 — заряд и бросок."])
+        },
+        "fire" when _kind == PlaneKind.Biplane => new[]
+        {
+            new TrainingHint("help-desktop", L["ПК: ЛКМ или F — огонь, очередь расходует патроны."]),
+            new TrainingHint("help-touch", L["Смартфон: кнопка X справа — огонь."]),
+            new TrainingHint("help-gamepad", L["Геймпад: X — огонь."])
+        },
+        "fire" => new[]
+        {
+            new TrainingHint("help-desktop", L["ПК: удерживайте ЛКМ для заряда, наводите мышью и отпустите для броска."]),
+            new TrainingHint("help-touch", L["Смартфон: удерживайте зону броска справа, наводите и отпустите."]),
+            new TrainingHint("help-gamepad", L["Геймпад: R3 — заряд, правый стик — направление, отпустите R3 для броска."])
+        },
+        "reload" when _kind == PlaneKind.Biplane => new[]
+        {
+            new TrainingHint("help-desktop", L["ПК: R — перезарядка магазина (5 патронов)."]),
+            new TrainingHint("help-touch", L["Смартфон: кнопка R слева — перезарядка магазина (5 патронов)."]),
+            new TrainingHint("help-gamepad", L["Геймпад: LB — перезарядка магазина (5 патронов)."])
+        },
+        "reload" => SameHint(L["Копьё перезаряжается автоматически после броска — дождитесь окончания."]),
+        "boost" when _kind == PlaneKind.Biplane => new[]
+        {
+            new TrainingHint("help-desktop", L["ПК: Пробел — ускорение, после использования нужен кулдаун."]),
+            new TrainingHint("help-touch", L["Смартфон: кнопка B справа — ускорение; после использования нужен кулдаун."]),
+            new TrainingHint("help-gamepad", L["Геймпад: B — ускорение; после использования нужен кулдаун."])
+        },
+        "boost" => new[]
+        {
+            new TrainingHint("help-desktop", L["ПК: Пробел — рывок, после использования нужен кулдаун."]),
+            new TrainingHint("help-touch", L["Смартфон: кнопка B справа — рывок; после использования нужен кулдаун."]),
+            new TrainingHint("help-gamepad", L["Геймпад: B — рывок; после использования нужен кулдаун."])
+        },
+        "eject" => new[]
+        {
+            new TrainingHint("help-desktop", L["ПК: E — катапультироваться, Пробел — раскрыть парашют."]),
+            new TrainingHint("help-touch", L["Смартфон: Y справа — выпрыгнуть и раскрыть купол."]),
+            new TrainingHint("help-gamepad", L["Геймпад: Y — выпрыгнуть и раскрыть купол."])
+        },
+        "respawn" => new[]
+        {
+            new TrainingHint("help-desktop", L["ПК: приземлитесь и добегите до башни-маяка клавишами A/D."]),
+            new TrainingHint("help-touch", L["Смартфон: приземлитесь и бегите к башне-маяку стиком влево/вправо."]),
+            new TrainingHint("help-gamepad", L["Геймпад: приземлитесь и бегите к башне-маяку левым стиком."])
+        },
+        _ => []
+    };
+
+    private static TrainingHint[] SameHint(string text) =>
+    [
+        new TrainingHint("help-desktop", text),
+        new TrainingHint("help-touch", text),
+        new TrainingHint("help-gamepad", text)
+    ];
+
+    private readonly record struct TrainingHint(string CssClass, string Text);
+
+    private string TrainingIntroConfirmLabel => L["Приступить"];
+
     private string ModeLabel => Mode switch
     {
         "host" => L["Сетевая игра · хозяин комнаты"],
         "join" => L["Сетевая игра · гость"],
+        "training" => L["Обучение"],
         _ => L["Игра с ботом"]
     };
 
@@ -592,6 +932,12 @@
             : "overlay-loss";
 
     private string PingLabel => _rttMs < 0 ? "—" : $"{_rttMs:0} {L["мс"]}";
+
+    private bool HasHostInvite =>
+        !string.IsNullOrWhiteSpace(_roomCode) || !string.IsNullOrWhiteSpace(_manual?.OutgoingCode);
+
+    private bool CanShareHostInvite =>
+        _telegramAvailable && HasHostInvite && (_room?.IsHost ?? Mode == "host");
 
     private string PauseText => _room is not null && _room.PausedBySlot == _room.YourSlot
         ? L["Вы поставили игру на паузу. Соперник тоже видит это окно."]
@@ -629,6 +975,11 @@
             ? parsedDifficulty
             : BotDifficulty.Normal;
         _botDifficulty = difficulty;
+        _trainingMode = Mode == "training"
+            ? string.Equals(Training, "expert", StringComparison.OrdinalIgnoreCase)
+                ? TrainingMode.Expert
+                : TrainingMode.Normal
+            : TrainingMode.None;
 
         _client = Mode switch
         {
@@ -637,6 +988,12 @@
                 settings: _hostSettings,
                 opponentKind: botKind,
                 difficulty: difficulty),
+            "training" => new LocalMatchClient(
+                _kind,
+                settings: _hostSettings,
+                opponentKind: botKind,
+                difficulty: difficulty,
+                training: _trainingMode),
             _ => new P2pMatchClient(Configuration, JS, L)
         };
 
@@ -657,6 +1014,16 @@
         _started = true;
         _dotNetRef = DotNetObjectReference.Create(this);
         _showDevInfo = await ReadDevInfoSettingAsync();
+
+        try
+        {
+            _trainingControl = await JS.InvokeAsync<string?>("localStorage.getItem", "myakBiplaneControl")
+                ?? string.Empty;
+        }
+        catch (JSException)
+        {
+            // Без хранилища используется современное управление по умолчанию.
+        }
 
         try
         {
@@ -729,6 +1096,12 @@
     [JSInvokable]
     public async Task TogglePause()
     {
+        if (_warmupActive && !_warmupFinished && _warmup is not null)
+        {
+            await RunAsync(() => _warmup.TogglePauseAsync());
+            return;
+        }
+
         if (_client is null || _room is null || _room.Status is not ("playing" or "paused"))
         {
             return;
@@ -755,6 +1128,7 @@
         if (_warmup is not null)
         {
             _warmup.SnapshotReceived -= OnWarmupSnapshot;
+            _warmup.RoomUpdated -= OnWarmupRoomUpdated;
             await _warmup.DisposeAsync();
             _warmup = null;
         }
@@ -899,7 +1273,7 @@
 
         try
         {
-            var answer = await _relay.WaitForPayloadAsync(TimeSpan.FromSeconds(90));
+            var answer = await _relay.WaitForPayloadAsync(Timeout.InfiniteTimeSpan);
             await _manual!.AcceptCodeAsync(answer);
         }
         catch (Exception exception)
@@ -986,6 +1360,25 @@
             _signalingPending = false;
             _connectHint = string.Empty;
             await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task CopyHostCodeAsync()
+    {
+        var code = _roomCode ?? _manual?.OutgoingCode ?? _room?.Code;
+
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return;
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("myakBiplane.copyText", code);
+        }
+        catch (Exception)
+        {
+            // Буфер обмена может быть недоступен — код можно выделить вручную.
         }
     }
 
@@ -1136,6 +1529,11 @@
     private Task ResumeAsync() =>
         _client is null ? Task.CompletedTask : RunAsync(() => _client.TogglePauseAsync());
 
+    private Task ConfirmTrainingIntroAsync() =>
+        _client is LocalMatchClient local && IsTraining
+            ? RunAsync(() => local.ConfirmTrainingIntroAsync())
+            : Task.CompletedTask;
+
     private Task OfferRematchAsync() =>
         _client is null ? Task.CompletedTask : RunAsync(() => _client.OfferRematchAsync());
 
@@ -1211,6 +1609,30 @@
         + $"&kind={Uri.EscapeDataString(PlaneKindNames.ToName(_kind))}"
         + $"&code={Uri.EscapeDataString(_roomCode ?? _manual?.OutgoingCode ?? string.Empty)}";
 
+    private string TelegramInviteUrl
+    {
+        get
+        {
+            if (_roomCode is null)
+            {
+                // Длинный ручной код не помещается в startapp — остаётся обычная ссылка.
+                return InviteUrl;
+            }
+
+            var bot = Configuration["Telegram:BotUsername"]?.Trim().TrimStart('@');
+            var app = Configuration["Telegram:AppShortName"]?.Trim().Trim('/');
+
+            if (string.IsNullOrWhiteSpace(bot) || string.IsNullOrWhiteSpace(app))
+            {
+                return InviteUrl;
+            }
+
+            // startapp допускает только [A-Za-z0-9_-] до 512 символов.
+            var startParam = $"join_{_roomCode}_{PlaneKindNames.ToName(_kind)}";
+            return $"https://t.me/{bot}/{app}?startapp={Uri.EscapeDataString(startParam)}";
+        }
+    }
+
     private async Task ShareHostInviteAsync()
     {
         if (_roomCode is null && _manual?.OutgoingCode is null)
@@ -1223,7 +1645,7 @@
             await JS.InvokeVoidAsync(
                 "myakTelegram.share",
                 $"{L["Приглашаю в MyaK Biplane. Откройте ссылку и выберите аппарат. Хост:"]} {_playerName}",
-                InviteUrl);
+                TelegramInviteUrl);
             _inviteSent = true;
         }
         catch (JSException)
@@ -1391,12 +1813,18 @@
 
         try
         {
-            var warmup = new LocalMatchClient(_kind, _room.Settings, difficulty: _botDifficulty);
+            var warmup = new LocalMatchClient(
+                _kind,
+                _room.Settings,
+                difficulty: _botDifficulty,
+                endlessScore: true);
             await warmup.CreateBotRoomAsync(PlaneKindNames.ToName(_kind));
 
             warmup.SnapshotReceived += OnWarmupSnapshot;
+            warmup.RoomUpdated += OnWarmupRoomUpdated;
             _warmup = warmup;
             _warmupActive = true;
+            _warmupPaused = false;
             _warmupFinished = false;
             _warmupYourScore = 0;
             _warmupOpponentScore = 0;
@@ -1430,16 +1858,34 @@
         var warmup = _warmup;
         _warmup = null;
         _warmupActive = false;
+        _warmupPaused = false;
         _warmupFinished = false;
         _latestSnapshot = string.Empty;
 
         if (warmup is not null)
         {
             warmup.SnapshotReceived -= OnWarmupSnapshot;
+            warmup.RoomUpdated -= OnWarmupRoomUpdated;
             await warmup.DisposeAsync();
         }
 
         await InvokeAsync(StateHasChanged);
+    }
+
+    private void OnWarmupRoomUpdated(RoomInfo info)
+    {
+        var paused = info.Status == "paused";
+
+        if (_warmupPaused == paused)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(() =>
+        {
+            _warmupPaused = paused;
+            StateHasChanged();
+        });
     }
 
     private void OnWarmupSnapshot(string json)
@@ -1573,10 +2019,13 @@
             }
         }
 
+        var training = snapshot.Training;
+
         if (snapshot.WinnerSlot == _winnerSlot
             && yourScore == _yourScore
             && opponentScore == _opponentScore
-            && opponentIsBot == _opponentIsBot)
+            && opponentIsBot == _opponentIsBot
+            && TrainingEquals(_training, training))
         {
             return;
         }
@@ -1585,7 +2034,27 @@
         _yourScore = yourScore;
         _opponentScore = opponentScore;
         _opponentIsBot = opponentIsBot;
+        _training = training;
         _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static bool TrainingEquals(SnapshotTraining? left, SnapshotTraining? right)
+    {
+        if (left is null || right is null)
+        {
+            return left is null && right is null;
+        }
+
+        return left.Mode == right.Mode
+            && left.Stage == right.Stage
+            && left.Intro == right.Intro
+            && left.Task == right.Task
+            && left.Goal == right.Goal
+            && left.Hits == right.Hits
+            && left.Canopy == right.Canopy
+            && left.Parachute == right.Parachute
+            && left.Ground == right.Ground
+            && left.Completed == right.Completed;
     }
 
     private void OnConnectionClosed(string reason)

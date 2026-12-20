@@ -1512,6 +1512,67 @@ html.has-gamepad .help-touch {
     font-size: 0.85rem;
 }
 
+.training-panel {
+    position: absolute;
+    top: calc(1rem + var(--tg-safe-top, 0px));
+    right: calc(1rem + var(--tg-safe-right, 0px));
+    z-index: 2;
+    width: min(18rem, calc(100vw - 7rem));
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--floating-border);
+    border-radius: 0.7rem;
+    background: var(--floating-bg);
+    color: var(--floating-text);
+    text-align: left;
+    pointer-events: none;
+    backdrop-filter: blur(8px);
+}
+
+.training-panel-title {
+    margin: 0 0 0.4rem;
+    color: var(--cyan);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.training-task-list {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.82rem;
+}
+
+.training-task-list li,
+.training-task-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin: 0;
+    font-size: 0.82rem;
+}
+
+.training-task-list li.is-done {
+    color: var(--cyan);
+}
+
+.training-task-list strong,
+.training-task-line strong {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.training-panel-hint {
+    margin: 0.35rem 0 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.35;
+}
+
 .button-small {
     padding: 0.45rem 0.7rem;
     font-size: 0.8rem;

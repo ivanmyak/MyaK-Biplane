@@ -19,6 +19,8 @@ public sealed class LocalMatchClient : IMatchClient
     private readonly PlaneKind? _opponentKind;
     private readonly BotDifficulty _difficulty;
     private readonly RoomSettings _settings;
+    private readonly bool _endlessScore;
+    private readonly TrainingMode _training;
     private GameSession? _session;
     private RoomInfo _room = new();
     private string _snapshotJson = string.Empty;
@@ -32,16 +34,22 @@ public sealed class LocalMatchClient : IMatchClient
     /// <param name="settings">Правила комнаты. Если не заданы, используются стандартные.</param>
     /// <param name="opponentKind">Аппарат бота. По умолчанию — противоположный класс.</param>
     /// <param name="difficulty">Сложность управления ботом.</param>
+    /// <param name="endlessScore">Не завершать матч по достижении лимита очков.</param>
+    /// <param name="training">Режим обучения или <see cref="TrainingMode.None"/>.</param>
     public LocalMatchClient(
         PlaneKind playerKind,
         RoomSettings? settings = null,
         PlaneKind? opponentKind = null,
-        BotDifficulty difficulty = BotDifficulty.Normal)
+        BotDifficulty difficulty = BotDifficulty.Normal,
+        bool endlessScore = false,
+        TrainingMode training = TrainingMode.None)
     {
         _playerKind = playerKind;
         _opponentKind = opponentKind;
         _difficulty = difficulty;
         _settings = (settings ?? RoomSettings.Default).Normalized();
+        _endlessScore = endlessScore;
+        _training = training;
     }
 
     /// <inheritdoc />
@@ -64,7 +72,9 @@ public sealed class LocalMatchClient : IMatchClient
             seed: Environment.TickCount,
             settings: _settings,
             opponentKind: ResolveBotKind(),
-            difficulty: _difficulty);
+            difficulty: _difficulty,
+            endlessScore: _endlessScore,
+            training: _training);
         _snapshotJson = _session.CreateSnapshotJson();
         _room = BuildRoom("playing");
         _lastTimestamp = double.NaN;
@@ -137,6 +147,23 @@ public sealed class LocalMatchClient : IMatchClient
         // После паузы отсчёт кадров начинается заново, иначе мир прыгнет вперёд.
         _lastTimestamp = double.NaN;
         RoomUpdated?.Invoke(_room);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Подтверждает текущее информационное окно обучения управлению и
+    /// открывает задание этого этапа.
+    /// </summary>
+    public Task ConfirmTrainingIntroAsync()
+    {
+        if (_session is null || _room.Status != "playing")
+        {
+            return Task.CompletedTask;
+        }
+
+        _session.ConfirmTrainingIntro();
+        _snapshotJson = _session.CreateSnapshotJson();
+        SnapshotReceived?.Invoke(_snapshotJson);
         return Task.CompletedTask;
     }
 
