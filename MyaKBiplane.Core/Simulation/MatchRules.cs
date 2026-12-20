@@ -26,6 +26,18 @@ public sealed record MatchRules
     public int ScoreToWin { get; init; } = GameBalance.ScoreToWin;
 
     /// <summary>
+    /// Возвращает или задаёт бесконечный счёт: матч не завершается при достижении
+    /// <see cref="ScoreToWin"/> и используется для тренировки в ожидании соперника.
+    /// </summary>
+    public bool EndlessScore { get; init; }
+
+    /// <summary>
+    /// Возвращает или задаёт режим обучения. В обучении очки маяка не начисляются,
+    /// а бот и этапы ведут себя по правилам тренировки.
+    /// </summary>
+    public TrainingMode Training { get; init; } = TrainingMode.None;
+
+    /// <summary>
     /// Возвращает или задаёт значение, указывающее, разрешено ли лётчику
     /// катапультироваться из аппарата.
     /// </summary>

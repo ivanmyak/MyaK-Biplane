@@ -64,6 +64,60 @@ public sealed class GameSnapshot
     /// событие не запланировано и не активно.
     /// </summary>
     public SnapshotMatchEvent? MatchEvent { get; init; }
+
+    /// <summary>
+    /// Возвращает или задаёт прогресс обучения или <c>null</c> для обычного матча.
+    /// </summary>
+    public SnapshotTraining? Training { get; init; }
+}
+
+/// <summary>
+/// Прогресс тренировочного режима для HUD.
+/// </summary>
+public sealed class SnapshotTraining
+{
+    /// <summary>Возвращает или задаёт режим: <c>normal</c> или <c>expert</c>.</summary>
+    public string Mode { get; init; } = "normal";
+
+    /// <summary>
+    /// Возвращает или задаёт этап обычного обучения: <c>intro</c>, <c>targets</c>,
+    /// <c>attack</c>, <c>eject</c>, <c>destroy</c> или <c>completed</c>.
+    /// Для экспертного режима — <c>intro</c>, <c>tasks</c> или <c>completed</c>.
+    /// </summary>
+    public string Stage { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Возвращает или задаёт текущее открытое окно обучения управлению: <c>controls</c>,
+    /// <c>fire</c>, <c>reload</c>, <c>boost</c>, <c>eject</c> или <c>respawn</c>.
+    /// Пустая строка означает, что окно сейчас не показано.
+    /// </summary>
+    public string Intro { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Возвращает или задаёт текущее задание обучения управлению после
+    /// подтверждения окна: <c>controls</c>, <c>fire</c>, <c>reload</c>,
+    /// <c>boost</c>, <c>eject</c> или <c>respawn</c>. Пустая строка означает,
+    /// что задание не выполняется.
+    /// </summary>
+    public string Task { get; init; } = string.Empty;
+
+    /// <summary>Целевое число попаданий/заданий.</summary>
+    public int Goal { get; init; }
+
+    /// <summary>Попадания по воздушным мишеням обычного обучения.</summary>
+    public int Hits { get; init; }
+
+    /// <summary>Уничтоженные купола в экспертном обучении.</summary>
+    public int Canopy { get; init; }
+
+    /// <summary>Попадания по лётчику под парашютом в экспертном обучении.</summary>
+    public int Parachute { get; init; }
+
+    /// <summary>Уничтожения бегущего лётчика в экспертном обучении.</summary>
+    public int Ground { get; init; }
+
+    /// <summary>Завершено ли обучение.</summary>
+    public bool Completed { get; init; }
 }
 
 /// <summary>
