@@ -17,16 +17,19 @@
         return !!window.matchMedia?.("(pointer: coarse)").matches;
     }
 
+    // Значения сняты со старой CSS-раскладки (кластер в правом верхнем углу,
+    // --touch-size = 14.3vmin, отступы 3.4rem/0.75rem) для ландшафтного
+    // телефона ~844x390, чтобы «Сброс» возвращал привычное расположение.
     const defaultPresets = {
         "biplane-modern": {
             kind: "biplane",
             control: "modern",
             objects: {
                 move: { type: "zone", x: 0.23, y: 0.64, w: 0.46, h: 0.72, scale: 1 },
-                context: { type: "button", x: 0.738, y: 0.108, scale: 1 },
-                reload: { type: "button", x: 0.565, y: 0.095, scale: 1 },
-                fire: { type: "button", x: 0.581, y: 0.185, scale: 1 },
-                ability: { type: "button", x: 0.895, y: 0.185, scale: 1 }
+                context: { type: "button", x: 0.88, y: 0.211, scale: 1 },
+                reload: { type: "button", x: 0.8, y: 0.184, scale: 1 },
+                fire: { type: "button", x: 0.807, y: 0.369, scale: 1 },
+                ability: { type: "button", x: 0.953, y: 0.369, scale: 1 }
             }
         },
         "biplane-classic": {
@@ -34,11 +37,11 @@
             control: "classic",
             objects: {
                 steer: { type: "zone", x: 0.23, y: 0.64, w: 0.46, h: 0.72, scale: 1 },
-                context: { type: "button", x: 0.738, y: 0.108, scale: 1 },
-                reload: { type: "button", x: 0.565, y: 0.095, scale: 1 },
-                fire: { type: "button", x: 0.581, y: 0.185, scale: 1 },
-                gas: { type: "button", x: 0.738, y: 0.261, scale: 1 },
-                ability: { type: "button", x: 0.895, y: 0.185, scale: 1 }
+                context: { type: "button", x: 0.88, y: 0.211, scale: 1 },
+                reload: { type: "button", x: 0.8, y: 0.184, scale: 1 },
+                fire: { type: "button", x: 0.807, y: 0.369, scale: 1 },
+                gas: { type: "button", x: 0.88, y: 0.526, scale: 1 },
+                ability: { type: "button", x: 0.953, y: 0.369, scale: 1 }
             }
         },
         "pterodactyl": {
@@ -47,8 +50,8 @@
             objects: {
                 move: { type: "zone", x: 0.23, y: 0.64, w: 0.46, h: 0.72, scale: 1 },
                 throw: { type: "zone", x: 0.79, y: 0.66, w: 0.42, h: 0.68, scale: 1 },
-                context: { type: "button", x: 0.738, y: 0.108, scale: 1 },
-                ability: { type: "button", x: 0.738, y: 0.185, scale: 1 }
+                context: { type: "button", x: 0.88, y: 0.211, scale: 1 },
+                ability: { type: "button", x: 0.88, y: 0.369, scale: 1 }
             }
         }
     };
