@@ -1934,8 +1934,8 @@ html.telegram-webapp .menu-shell {
 
 /* По часовой сверху: парашют/лётчик (Y), ускорение (B), газ (A), огонь (X). */
 .touch-context {
-    --layout-x: 73.8%;
-    --layout-y: 10.8%;
+    --layout-x: 72.8%;
+    --layout-y: 73.6%;
     background: rgba(74, 222, 128, 0.85);
     color: #052e16;
     box-shadow: 0 0 0.7rem rgba(74, 222, 128, 0.35);
@@ -1967,8 +1967,9 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-reload {
-    --layout-x: 56.5%;
-    --layout-y: 9.5%;
+    --layout-x: 78%;
+    --layout-y: 54.8%;
+    --layout-scale: 1.8;
     width: calc(var(--touch-size) * 0.62);
     height: calc(var(--touch-size) * 0.62);
     background: rgba(248, 113, 113, 0.88);
@@ -1982,15 +1983,17 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-fire {
-    --layout-x: 58.1%;
-    --layout-y: 18.5%;
+    --layout-x: 91.1%;
+    --layout-y: 60.1%;
+    --layout-scale: 1.65;
     background: rgba(248, 113, 113, 0.78);
     color: #ffffff;
 }
 
 .touch-gas {
-    --layout-x: 73.8%;
-    --layout-y: 26.1%;
+    --layout-x: 83.5%;
+    --layout-y: 78.5%;
+    --layout-scale: 1.25;
     background: rgba(250, 204, 21, 0.86);
     color: #422006;
 }
@@ -2045,15 +2048,24 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-ability {
-    --layout-x: 89.5%;
-    --layout-y: 18.5%;
+    --layout-x: 85.8%;
+    --layout-y: 81.8%;
     background: rgba(56, 189, 248, 0.72);
     color: #082f49;
 }
 
 /* Птеро: катапульта сверху, рывок под ней — обе внутри одного овала. */
+.touch-controls[data-kind="pterodactyl"] .touch-context,
 .touch-controls[data-kind="pterodactyl"] .touch-ability {
-    --layout-x: 73.8%;
+    --layout-x: 92.9%;
+}
+
+.touch-controls[data-kind="pterodactyl"] .touch-context {
+    --layout-y: 52.6%;
+}
+
+.touch-controls[data-kind="pterodactyl"] .touch-ability {
+    --layout-y: 72.6%;
 }
 
 /* Редактор раскладки: элементы видны, двигаются и выделяются поверх сцены. */
