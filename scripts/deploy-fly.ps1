@@ -33,7 +33,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Failed to set CORS secret" }
 
     # fly.toml берётся из корня репозитория; --ha=false держит одну машину.
-    & $fly deploy --app $app --ha=false --yes
+    & $fly deploy --app $app --ha=false --yes --build-arg "APP_VERSION=$version"
     if ($LASTEXITCODE -ne 0) { throw "Fly deploy failed" }
 
     # Статус — только для информации: fly status возвращает 1, если машина ещё

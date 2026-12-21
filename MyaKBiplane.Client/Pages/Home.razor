@@ -468,7 +468,7 @@
     private bool _noirEventEnabled = true;
     private string _teamColor = TeamColors.Default;
 
-    private string Version => Configuration["App:Version"] ?? "0.0.0";
+    private string Version => GameInfo.Version;
 
     private string EffectiveNickname => string.IsNullOrWhiteSpace(_telegramName)
         ? _nickname

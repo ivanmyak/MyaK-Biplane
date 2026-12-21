@@ -226,7 +226,7 @@
     private bool _musicMuted;
     private bool _effectsMuted;
 
-    private string Version => Configuration["App:Version"] ?? "0.0.0";
+    private string Version => GameInfo.Version;
 
     private string SoundSummary =>
         $"{L["Музыка"]} {_musicPercent}% · {L["Эффекты"]} {_effectsPercent}%";
