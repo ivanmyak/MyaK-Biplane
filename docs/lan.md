@@ -19,12 +19,25 @@
 powershell -ExecutionPolicy Bypass -File scripts/run-dev-lan.ps1
 ```
 
-Скрипт слушает `0.0.0.0:5049`, разрешает любые `Host` и печатает DHCP-IP.
-На телефоне: `http://192.168.3.36:5049`. Если не идёт — разрешите порт:
+Скрипт поднимает сервер комнат на `5179` и клиент на `0.0.0.0:5049`, разрешает любые `Host`
+и печатает DHCP-IP. На телефоне: `http://192.168.3.36:5049`. Если не идёт — разрешите порты:
 
 ```powershell
-New-NetFirewallRule -DisplayName 'MyaK dev 5049' -Direction Inbound -LocalPort 5049 -Protocol TCP -Action Allow
+New-NetFirewallRule -DisplayName 'MyaK dev' -Direction Inbound -LocalPort 5049,5179 -Protocol TCP -Action Allow
 ```
+
+Если клиент и сервер запущены отдельно (`dotnet run --project MyaKBiplane.Server` и
+`dotnet run --project MyaKBiplane.Client`), клиент автоматически заменяет `localhost`
+в адресе сервера на имя хоста, по которому открыта страница, поэтому короткий код
+комнаты работает и с телефона. В Development сервер принимает запросы с любого origin.
+
+### Короткий код комнаты в Docker
+
+В `docker-compose.debug.yml` nginx клиента проксирует `/hubs/` и `/ice` на контейнер
+`server`. Если `Server:BaseUrl` пустой, клиент использует собственный origin, поэтому
+на телефоне достаточно открыть `http://<LAN-IP>:5081` (или настроенный домен), создать
+комнату и передать сопернику шестизначный код. Сервер при этом доступен и напрямую
+на порту `SERVER_PORT` (по умолчанию `5080`).
 
 ## 3. Docker + домен
 

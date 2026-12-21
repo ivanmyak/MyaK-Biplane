@@ -37,12 +37,13 @@ builder.Services.AddHealthChecks();
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
     .Get<string[]>() ?? Array.Empty<string>();
+var allowAnyOrigin = builder.Configuration.GetValue<bool>("Cors:AllowAnyOrigin");
 
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        if (allowedOrigins.Length > 0)
+        if (!allowAnyOrigin && allowedOrigins.Length > 0)
         {
             policy.WithOrigins(allowedOrigins);
         }
