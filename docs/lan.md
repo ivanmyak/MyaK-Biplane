@@ -40,7 +40,14 @@ SERVER_PORT=5080
 Запуск (как и раньше, без дополнительных файлов):
 
 ```powershell
-docker compose --env-file debug.env -f docker-compose.debug.yml up -d --build
+.\compose-debug.cmd
+```
+
+Скрипт сам считает версию из git и передаёт её в `APP_VERSION`, поэтому версия в меню клиента
+и в `GET /` сервера совпадает. Если нужен прямой вызов:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/compose-debug.ps1
 ```
 
 ### 3.2. DNS без дополнительного docker-файла

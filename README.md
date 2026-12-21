@@ -362,7 +362,15 @@ Nginx проксирует `/hubs/` на `server:8080`, включая WebSocket
 ```powershell
 Copy-Item debug.env.example debug.env
 # укажите параметры существующего PostgreSQL из shared-net
-docker compose --env-file debug.env -f docker-compose.debug.yml up -d --build
+.\compose-debug.cmd
+```
+
+`compose-debug.cmd` сам считает версию через `scripts/get-version.ps1`, выставляет
+`APP_VERSION` и запускает `docker compose` с `--force-recreate --remove-orphans`.
+Можно запускать и напрямую:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/compose-debug.ps1
 ```
 
 - клиент: `http://localhost:5081`
