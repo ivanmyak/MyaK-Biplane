@@ -1135,17 +1135,17 @@
   <data name="ПК: W/S — газ, A/D — руль направления." xml:space="preserve">
     <value>PC: W/S is throttle, A/D is steering.</value>
   </data>
-  <data name="Смартфон: слева руль, справа A — газ, X — огонь." xml:space="preserve">
-    <value>Phone: steering on the left, A is throttle on the right, X is fire.</value>
+  <data name="Смартфон: слева руль, справа {gas} — газ, {fire} — огонь." xml:space="preserve">
+    <value>Phone: steering on the left, {gas} on the right is throttle, {fire} is fire.</value>
   </data>
-  <data name="Геймпад: левый стик — газ и поворот, X — огонь." xml:space="preserve">
-    <value>Gamepad: left stick is throttle and steering, X is fire.</value>
+  <data name="Геймпад: левый стик — газ и поворот, {fire} — огонь." xml:space="preserve">
+    <value>Gamepad: left stick is throttle and steering, {fire} is fire.</value>
   </data>
   <data name="ПК: W/S — тяга, A/D — поворот, ЛКМ или F — огонь." xml:space="preserve">
     <value>PC: W/S is throttle, A/D is steering, LMB or F is fire.</value>
   </data>
-  <data name="Смартфон: слева стик направления, справа X — огонь; газ включается автоматически." xml:space="preserve">
-    <value>Phone: direction stick on the left, X on the right is fire; throttle is automatic.</value>
+  <data name="Смартфон: слева стик направления, справа {fire} — огонь; газ включается автоматически." xml:space="preserve">
+    <value>Phone: direction stick on the left, {fire} on the right is fire; throttle is automatic.</value>
   </data>
   <data name="ПК: WASD — движение, мышь — прицел, ЛКМ — заряд и бросок копья." xml:space="preserve">
     <value>PC: WASD moves, mouse aims, LMB charges and throws the spear.</value>
@@ -1153,17 +1153,17 @@
   <data name="Смартфон: слева 2D-стик движения, справа зона броска." xml:space="preserve">
     <value>Phone: 2D movement stick on the left, throw zone on the right.</value>
   </data>
-  <data name="Геймпад: левый стик — движение, правый — прицел, R3 — заряд и бросок." xml:space="preserve">
-    <value>Gamepad: left stick moves, right stick aims, R3 charges and throws.</value>
+  <data name="Геймпад: левый стик — движение, правый — прицел, {throw} — заряд и бросок." xml:space="preserve">
+    <value>Gamepad: left stick moves, right stick aims, {throw} charges and throws.</value>
   </data>
   <data name="ПК: ЛКМ или F — огонь, очередь расходует патроны." xml:space="preserve">
     <value>PC: LMB or F fires; a burst uses magazine rounds.</value>
   </data>
-  <data name="Смартфон: кнопка X справа — огонь." xml:space="preserve">
-    <value>Phone: the X button on the right fires.</value>
+  <data name="Смартфон: кнопка {fire} справа — огонь." xml:space="preserve">
+    <value>Phone: the {fire} button on the right fires.</value>
   </data>
-  <data name="Геймпад: X — огонь." xml:space="preserve">
-    <value>Gamepad: X fires.</value>
+  <data name="Геймпад: {fire} — огонь." xml:space="preserve">
+    <value>Gamepad: {fire} fires.</value>
   </data>
   <data name="ПК: удерживайте ЛКМ для заряда, наводите мышью и отпустите для броска." xml:space="preserve">
     <value>PC: hold LMB to charge, aim with the mouse, and release to throw.</value>
@@ -1171,17 +1171,17 @@
   <data name="Смартфон: удерживайте зону броска справа, наводите и отпустите." xml:space="preserve">
     <value>Phone: hold the throw zone on the right, aim, and release.</value>
   </data>
-  <data name="Геймпад: R3 — заряд, правый стик — направление, отпустите R3 для броска." xml:space="preserve">
-    <value>Gamepad: R3 charges, the right stick aims, release R3 to throw.</value>
+  <data name="Геймпад: удерживайте {throw} для заряда, правый стик — направление, отпустите для броска." xml:space="preserve">
+    <value>Gamepad: hold {throw} to charge, the right stick aims, release to throw.</value>
   </data>
   <data name="ПК: R — перезарядка магазина (5 патронов)." xml:space="preserve">
     <value>PC: R reloads the magazine (5 rounds).</value>
   </data>
-  <data name="Смартфон: кнопка R слева — перезарядка магазина (5 патронов)." xml:space="preserve">
-    <value>Phone: the R button on the left reloads the magazine (5 rounds).</value>
+  <data name="Смартфон: кнопка {reload} — перезарядка магазина (5 патронов)." xml:space="preserve">
+    <value>Phone: the {reload} button reloads the magazine (5 rounds).</value>
   </data>
-  <data name="Геймпад: LB — перезарядка магазина (5 патронов)." xml:space="preserve">
-    <value>Gamepad: LB reloads the magazine (5 rounds).</value>
+  <data name="Геймпад: {reload} — перезарядка магазина (5 патронов)." xml:space="preserve">
+    <value>Gamepad: {reload} reloads the magazine (5 rounds).</value>
   </data>
   <data name="Копьё перезаряжается автоматически после броска — дождитесь окончания." xml:space="preserve">
     <value>The spear reloads automatically after a throw - wait for it to finish.</value>
@@ -1189,29 +1189,29 @@
   <data name="ПК: Пробел — ускорение, после использования нужен кулдаун." xml:space="preserve">
     <value>PC: Space boosts; wait for the cooldown afterwards.</value>
   </data>
-  <data name="Смартфон: кнопка B справа — ускорение; после использования нужен кулдаун." xml:space="preserve">
-    <value>Phone: the B button on the right boosts; wait for the cooldown afterwards.</value>
+  <data name="Смартфон: кнопка {boost} справа — ускорение; после использования нужен кулдаун." xml:space="preserve">
+    <value>Phone: the {boost} button on the right boosts; wait for the cooldown afterwards.</value>
   </data>
-  <data name="Геймпад: B — ускорение; после использования нужен кулдаун." xml:space="preserve">
-    <value>Gamepad: B boosts; wait for the cooldown afterwards.</value>
+  <data name="Геймпад: {boost} — ускорение; после использования нужен кулдаун." xml:space="preserve">
+    <value>Gamepad: {boost} boosts; wait for the cooldown afterwards.</value>
   </data>
   <data name="ПК: Пробел — рывок, после использования нужен кулдаун." xml:space="preserve">
     <value>PC: Space dashes; wait for the cooldown afterwards.</value>
   </data>
-  <data name="Смартфон: кнопка B справа — рывок; после использования нужен кулдаун." xml:space="preserve">
-    <value>Phone: the B button on the right dashes; wait for the cooldown afterwards.</value>
+  <data name="Смартфон: кнопка {dash} справа — рывок; после использования нужен кулдаун." xml:space="preserve">
+    <value>Phone: the {dash} button on the right dashes; wait for the cooldown afterwards.</value>
   </data>
-  <data name="Геймпад: B — рывок; после использования нужен кулдаун." xml:space="preserve">
-    <value>Gamepad: B dashes; wait for the cooldown afterwards.</value>
+  <data name="Геймпад: {dash} — рывок; после использования нужен кулдаун." xml:space="preserve">
+    <value>Gamepad: {dash} dashes; wait for the cooldown afterwards.</value>
   </data>
   <data name="ПК: E — катапультироваться, Пробел — раскрыть парашют." xml:space="preserve">
     <value>PC: E ejects, Space opens the parachute.</value>
   </data>
-  <data name="Смартфон: Y справа — выпрыгнуть и раскрыть купол." xml:space="preserve">
-    <value>Phone: the Y button on the right ejects and opens the canopy.</value>
+  <data name="Смартфон: {eject} справа — выпрыгнуть и раскрыть купол." xml:space="preserve">
+    <value>Phone: {eject} on the right ejects and opens the canopy.</value>
   </data>
-  <data name="Геймпад: Y — выпрыгнуть и раскрыть купол." xml:space="preserve">
-    <value>Gamepad: Y ejects and opens the canopy.</value>
+  <data name="Геймпад: {eject} — выпрыгнуть и раскрыть купол." xml:space="preserve">
+    <value>Gamepad: {eject} ejects and opens the canopy.</value>
   </data>
   <data name="ПК: приземлитесь и добегите до башни-маяка клавишами A/D." xml:space="preserve">
     <value>PC: land and run to the beacon tower with A/D.</value>

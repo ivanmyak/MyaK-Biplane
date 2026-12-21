@@ -377,7 +377,7 @@
                 <h2>@TrainingIntroTitle</h2>
                 @foreach (var hint in TrainingIntroHints)
                 {
-                    <p class="overlay-text @hint.CssClass">@hint.Text</p>
+                    <p class="overlay-text @hint.CssClass"><HintText Text="@hint.Text" /></p>
                 }
                 <p class="overlay-text"><strong>@L["Задание"]:</strong> @TrainingIntroTaskText</p>
                 <p class="training-panel-hint">@L["Сессия остановлена до подтверждения."]</p>
@@ -448,6 +448,24 @@
                     <p class="overlay-eyebrow">@L["Пауза"]</p>
                     <h2>@L["Игра приостановлена"]</h2>
                     <p class="overlay-text">@PauseText</p>
+                    @if (IsTraining && _room.Status == "paused" && _training is not null)
+                    {
+                        var pauseHints = TrainingPauseHints;
+                        if (pauseHints.Count > 0)
+                        {
+                            <div class="pause-training-hints">
+                                <p class="training-panel-title">@TrainingPauseHeading</p>
+                                @if (!string.IsNullOrEmpty(TrainingPauseTask))
+                                {
+                                    <p class="overlay-text">@TrainingPauseTask</p>
+                                }
+                                @foreach (var hint in pauseHints)
+                                {
+                                    <p class="overlay-text @hint.CssClass"><HintText Text="@hint.Text" /></p>
+                                }
+                            </div>
+                        }
+                    }
                 }
 
                 @if (!string.IsNullOrWhiteSpace(_room.Notice))
@@ -572,10 +590,6 @@
                 <p class="training-task-line">
                     <span>@TrainingTaskText</span>
                 </p>
-                @foreach (var hint in TrainingTaskHints)
-                {
-                    <p class="training-panel-hint @hint.CssClass">@hint.Text</p>
-                }
             }
             else if (_trainingMode == TrainingMode.Expert)
             {
@@ -610,24 +624,15 @@
                         <p class="training-task-line">
                             <span>@L["Бот атакует"]</span>
                         </p>
-                        <p class="training-panel-hint">
-                            @L["Уклоняйтесь, пока здоровье не упадёт до критического."]
-                        </p>
                         break;
                     case "eject":
                         <p class="training-task-line">
                             <span>@L["Катапультируйтесь и вернитесь к маяку"]</span>
                         </p>
-                        <p class="training-panel-hint">
-                            @L["Раскройте парашют и добегите до башни-маяка."]
-                        </p>
                         break;
                     case "destroy":
                         <p class="training-task-line">
                             <span>@L["Уничтожьте аппарат противника"]</span>
-                        </p>
-                        <p class="training-panel-hint">
-                            @L["В обычном обучении противник не катапультируется."]
                         </p>
                         break;
                 }
@@ -815,6 +820,38 @@
 
     private IReadOnlyList<TrainingHint> TrainingTaskHints => TrainingStageHints(_training?.Task);
 
+    private IReadOnlyList<TrainingHint> TrainingPauseHints =>
+        !string.IsNullOrEmpty(_training?.Task)
+            ? TrainingTaskHints
+            : TrainingNormalStageHints(_training?.Stage);
+
+    private string TrainingPauseHeading =>
+        !string.IsNullOrEmpty(_training?.Task)
+            ? $"{L["Обучение управлению"]} · {TrainingTaskCounter}"
+            : _training?.Mode == "expert"
+                ? L["Задания Эксперт обучения"]
+                : L["Обычное обучение"];
+
+    private string TrainingPauseTask =>
+        !string.IsNullOrEmpty(_training?.Task)
+            ? TrainingTaskText
+            : _training?.Stage switch
+            {
+                "targets" => L["Попадайте по противнику"],
+                "attack" => L["Бот атакует"],
+                "eject" => L["Катапультируйтесь и вернитесь к маяку"],
+                "destroy" => L["Уничтожьте аппарат противника"],
+                _ => string.Empty
+            };
+
+    private IReadOnlyList<TrainingHint> TrainingNormalStageHints(string? stage) => stage switch
+    {
+        "attack" => SameHint(L["Уклоняйтесь, пока здоровье не упадёт до критического."]),
+        "eject" => SameHint(L["Раскройте парашют и добегите до башни-маяка."]),
+        "destroy" => SameHint(L["В обычном обучении противник не катапультируется."]),
+        _ => []
+    };
+
     private string TrainingIntroTaskText => TrainingTaskTextFor(_training?.Intro);
 
     private string TrainingTaskText => TrainingTaskTextFor(_training?.Task);
@@ -839,57 +876,57 @@
         "controls" when _kind == PlaneKind.Biplane && ClassicBiplane => new[]
         {
             new TrainingHint("help-desktop", L["ПК: W/S — газ, A/D — руль направления."]),
-            new TrainingHint("help-touch", L["Смартфон: слева руль, справа A — газ, X — огонь."]),
-            new TrainingHint("help-gamepad", L["Геймпад: левый стик — газ и поворот, X — огонь."])
+            new TrainingHint("help-touch", L["Смартфон: слева руль, справа {gas} — газ, {fire} — огонь."]),
+            new TrainingHint("help-gamepad", L["Геймпад: левый стик — газ и поворот, {fire} — огонь."])
         },
         "controls" when _kind == PlaneKind.Biplane => new[]
         {
             new TrainingHint("help-desktop", L["ПК: W/S — тяга, A/D — поворот, ЛКМ или F — огонь."]),
-            new TrainingHint("help-touch", L["Смартфон: слева стик направления, справа X — огонь; газ включается автоматически."]),
-            new TrainingHint("help-gamepad", L["Геймпад: левый стик — газ и поворот, X — огонь."])
+            new TrainingHint("help-touch", L["Смартфон: слева стик направления, справа {fire} — огонь; газ включается автоматически."]),
+            new TrainingHint("help-gamepad", L["Геймпад: левый стик — газ и поворот, {fire} — огонь."])
         },
         "controls" => new[]
         {
             new TrainingHint("help-desktop", L["ПК: WASD — движение, мышь — прицел, ЛКМ — заряд и бросок копья."]),
             new TrainingHint("help-touch", L["Смартфон: слева 2D-стик движения, справа зона броска."]),
-            new TrainingHint("help-gamepad", L["Геймпад: левый стик — движение, правый — прицел, R3 — заряд и бросок."])
+            new TrainingHint("help-gamepad", L["Геймпад: левый стик — движение, правый — прицел, {throw} — заряд и бросок."])
         },
         "fire" when _kind == PlaneKind.Biplane => new[]
         {
             new TrainingHint("help-desktop", L["ПК: ЛКМ или F — огонь, очередь расходует патроны."]),
-            new TrainingHint("help-touch", L["Смартфон: кнопка X справа — огонь."]),
-            new TrainingHint("help-gamepad", L["Геймпад: X — огонь."])
+            new TrainingHint("help-touch", L["Смартфон: кнопка {fire} справа — огонь."]),
+            new TrainingHint("help-gamepad", L["Геймпад: {fire} — огонь."])
         },
         "fire" => new[]
         {
             new TrainingHint("help-desktop", L["ПК: удерживайте ЛКМ для заряда, наводите мышью и отпустите для броска."]),
             new TrainingHint("help-touch", L["Смартфон: удерживайте зону броска справа, наводите и отпустите."]),
-            new TrainingHint("help-gamepad", L["Геймпад: R3 — заряд, правый стик — направление, отпустите R3 для броска."])
+            new TrainingHint("help-gamepad", L["Геймпад: удерживайте {throw} для заряда, правый стик — направление, отпустите для броска."])
         },
         "reload" when _kind == PlaneKind.Biplane => new[]
         {
             new TrainingHint("help-desktop", L["ПК: R — перезарядка магазина (5 патронов)."]),
-            new TrainingHint("help-touch", L["Смартфон: кнопка R слева — перезарядка магазина (5 патронов)."]),
-            new TrainingHint("help-gamepad", L["Геймпад: LB — перезарядка магазина (5 патронов)."])
+            new TrainingHint("help-touch", L["Смартфон: кнопка {reload} — перезарядка магазина (5 патронов)."]),
+            new TrainingHint("help-gamepad", L["Геймпад: {reload} — перезарядка магазина (5 патронов)."])
         },
         "reload" => SameHint(L["Копьё перезаряжается автоматически после броска — дождитесь окончания."]),
         "boost" when _kind == PlaneKind.Biplane => new[]
         {
             new TrainingHint("help-desktop", L["ПК: Пробел — ускорение, после использования нужен кулдаун."]),
-            new TrainingHint("help-touch", L["Смартфон: кнопка B справа — ускорение; после использования нужен кулдаун."]),
-            new TrainingHint("help-gamepad", L["Геймпад: B — ускорение; после использования нужен кулдаун."])
+            new TrainingHint("help-touch", L["Смартфон: кнопка {boost} справа — ускорение; после использования нужен кулдаун."]),
+            new TrainingHint("help-gamepad", L["Геймпад: {boost} — ускорение; после использования нужен кулдаун."])
         },
         "boost" => new[]
         {
             new TrainingHint("help-desktop", L["ПК: Пробел — рывок, после использования нужен кулдаун."]),
-            new TrainingHint("help-touch", L["Смартфон: кнопка B справа — рывок; после использования нужен кулдаун."]),
-            new TrainingHint("help-gamepad", L["Геймпад: B — рывок; после использования нужен кулдаун."])
+            new TrainingHint("help-touch", L["Смартфон: кнопка {dash} справа — рывок; после использования нужен кулдаун."]),
+            new TrainingHint("help-gamepad", L["Геймпад: {dash} — рывок; после использования нужен кулдаун."])
         },
         "eject" => new[]
         {
             new TrainingHint("help-desktop", L["ПК: E — катапультироваться, Пробел — раскрыть парашют."]),
-            new TrainingHint("help-touch", L["Смартфон: Y справа — выпрыгнуть и раскрыть купол."]),
-            new TrainingHint("help-gamepad", L["Геймпад: Y — выпрыгнуть и раскрыть купол."])
+            new TrainingHint("help-touch", L["Смартфон: {eject} справа — выпрыгнуть и раскрыть купол."]),
+            new TrainingHint("help-gamepad", L["Геймпад: {eject} — выпрыгнуть и раскрыть купол."])
         },
         "respawn" => new[]
         {

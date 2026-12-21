@@ -1,0 +1,73 @@
+@* Текст подсказки с токенами вида {fire}, заменяемыми на иконки кнопок. *@
+
+@for (var index = 0; index < _parts.Count; index++)
+{
+    var part = _parts[index];
+
+    if (part.Icon is not null)
+    {
+        <ButtonIcon Name="@part.Icon" />
+    }
+    else
+    {
+        @part.Text
+    }
+}
+
+@code {
+    private readonly List<Part> _parts = [];
+
+    /// <summary>
+    /// Текст подсказки с токенами <c>{fire}</c>, <c>{reload}</c>, <c>{gas}</c>,
+    /// <c>{boost}</c>, <c>{dash}</c>, <c>{eject}</c> и <c>{throw}</c>.
+    /// </summary>
+    [Parameter]
+    public string Text { get; set; } = string.Empty;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        _parts.Clear();
+
+        var start = 0;
+
+        while (start < Text.Length)
+        {
+            var open = Text.IndexOf('{', start);
+
+            if (open < 0)
+            {
+                _parts.Add(new Part(Text[start..], null));
+                break;
+            }
+
+            if (open > start)
+            {
+                _parts.Add(new Part(Text[start..open], null));
+            }
+
+            var close = Text.IndexOf('}', open + 1);
+
+            if (close < 0)
+            {
+                _parts.Add(new Part(Text[open..], null));
+                break;
+            }
+
+            var token = Text[(open + 1)..close];
+
+            if (ButtonIcon.IsKnown(token))
+            {
+                _parts.Add(new Part(null, token));
+            }
+            else
+            {
+                _parts.Add(new Part(Text[open..(close + 1)], null));
+            }
+
+            start = close + 1;
+        }
+    }
+
+    private readonly record struct Part(string? Text, string? Icon);
+}

@@ -1573,6 +1573,102 @@ html.has-gamepad .help-touch {
     line-height: 1.35;
 }
 
+.pause-training-hints {
+    margin: 0.9rem 0 0;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--floating-border);
+    border-radius: 0.7rem;
+    background: var(--floating-bg);
+    text-align: left;
+}
+
+.pause-training-hints .training-panel-title {
+    margin-bottom: 0.2rem;
+}
+
+.pause-training-hints .overlay-text {
+    margin-top: 0.35rem;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+/* Иконки кнопок внутри подсказок обучения. */
+.hint-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.45em;
+    height: 1.45em;
+    margin: 0 0.12em;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+    vertical-align: -0.35em;
+    line-height: 1;
+}
+
+.hint-button svg {
+    width: 62%;
+    height: 62%;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.hint-button-fire {
+    background: rgba(248, 113, 113, 0.78);
+    color: #ffffff;
+}
+
+.hint-button-reload {
+    background: rgba(248, 113, 113, 0.88);
+    color: #ffffff;
+}
+
+.hint-button-reload svg path {
+    fill: none;
+    stroke-width: 2;
+}
+
+.hint-button-reload svg rect,
+.hint-button-fire svg circle {
+    fill: currentColor;
+    stroke: none;
+}
+
+.hint-button-fire svg path {
+    fill: none;
+    stroke-width: 2;
+}
+
+.hint-button-gas {
+    background: rgba(250, 204, 21, 0.86);
+    color: #422006;
+}
+
+.hint-button-gas svg path {
+    fill: none;
+    stroke-width: 2.2;
+}
+
+.hint-button-boost,
+.hint-button-dash,
+.hint-button-throw {
+    background: rgba(56, 189, 248, 0.72);
+    color: #082f49;
+}
+
+.hint-button-throw svg {
+    fill: none;
+    stroke-width: 2;
+}
+
+.hint-button-eject {
+    background: rgba(74, 222, 128, 0.85);
+    color: #052e16;
+}
+
 .button-small {
     padding: 0.45rem 0.7rem;
     font-size: 0.8rem;
