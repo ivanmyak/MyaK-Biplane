@@ -143,6 +143,9 @@
                 <button id="menu-online" class="button button-secondary" disabled="@CannotStartMatch" @onclick="ShowOnline">
                     @L["Игра по сети"]
                 </button>
+                <button id="menu-training" class="button button-ghost" disabled="@CannotStartMatch" @onclick="ShowTraining">
+                    @L["Обучение"]
+                </button>
                 <button id="menu-help" class="button button-ghost" @onclick="ShowHelp">
                     @L["Помощь"]
                 </button>
@@ -202,6 +205,67 @@
                     @L["Начать бой с ботом"]
                 </button>
                 <button class="button button-ghost" @onclick="BackToMain">@L["Назад"]</button>
+            </div>
+        }
+        else if (_view == "training")
+        {
+            <h2 class="step-title">@L["Обучение"]</h2>
+            <h2 class="step-title">@L["Выберите аппарат"]</h2>
+            @AircraftPicker()
+
+            <div class="menu-actions">
+                <button class="button button-primary" @onclick="ContinueTraining">
+                    @L["Далее"]
+                </button>
+                <button class="button button-ghost" @onclick="BackToMain">@L["Назад"]</button>
+            </div>
+        }
+        else if (_view == "training-control")
+        {
+            <h2 class="step-title">@L["Управление бипланом"]</h2>
+            <p class="step-hint">
+                @L["Современный: стик задаёт направление полёта, газ включается автоматически."]
+                <br />
+                @L["Классика: отдельный руль и кнопка газа, как раньше."]
+            </p>
+            <div class="menu-actions">
+                <button type="button" class="button @(_trainingControl == "modern" ? "button-primary" : "button-secondary")"
+                        @onclick='() => SelectTrainingControlAsync("modern")'>
+                    @L["Современный"]
+                </button>
+                <button type="button" class="button @(_trainingControl == "classic" ? "button-primary" : "button-secondary")"
+                        @onclick='() => SelectTrainingControlAsync("classic")'>
+                    @L["Классика"]
+                </button>
+            </div>
+            <div class="menu-actions">
+                <button class="button button-ghost" @onclick='() => _view = "training"'>@L["Назад"]</button>
+            </div>
+        }
+        else if (_view == "training-mode")
+        {
+            <h2 class="step-title">@L["Режим обучения"]</h2>
+            <div class="difficulty-grid">
+                <button type="button" class="difficulty-card"
+                        @onclick='() => StartTraining("normal")'>
+                    <strong>@L["Обычное обучение"]</strong>
+                    <span class="difficulty-desc">
+                        @L["Тренировка управления, бой с ботом: попадания, катапультирование, возврат к маяку и уничтожение противника."]
+                    </span>
+                </button>
+                <button type="button" class="difficulty-card"
+                        @onclick='() => StartTraining("expert")'>
+                    <strong>@L["Ас"]</strong>
+                    <span class="difficulty-desc">
+                        @L["Сначала обучение управлению, затем три задания по три попадания: купол парашюта, лётчик под куполом и бегущий лётчик."]
+                    </span>
+                </button>
+            </div>
+            <div class="menu-actions">
+                <button class="button button-ghost"
+                        @onclick='() => _view = _kind == PlaneKind.Biplane ? "training-control" : "training"'>
+                    @L["Назад"]
+                </button>
             </div>
         }
         else if (_view == "online")
@@ -339,7 +403,7 @@
 @code {
     private static readonly string[] MainMenuButtonIds =
     [
-        "menu-bot", "menu-online", "menu-help", "menu-about", "menu-settings"
+        "menu-bot", "menu-online", "menu-training", "menu-help", "menu-about", "menu-settings"
     ];
 
     private sealed record LanguageOption(string Code, string Name, bool Enabled);
@@ -395,6 +459,7 @@
     private string? _nicknameError;
     private bool _customSettings;
     private bool _botCustomSettings;
+    private string _trainingControl = "modern";
     private int _scoreToWin = RoomSettings.DefaultScoreToWin;
     private int _gravityPercent = 100;
     private bool _allowSameKind = true;
@@ -403,7 +468,7 @@
     private bool _noirEventEnabled = true;
     private string _teamColor = TeamColors.Default;
 
-    private string Version => Configuration["App:Version"] ?? "0.0.0";
+    private string Version => GameInfo.Version;
 
     private string EffectiveNickname => string.IsNullOrWhiteSpace(_telegramName)
         ? _nickname
@@ -475,6 +540,21 @@
 
         try
         {
+            var inviteRoute = await JS.InvokeAsync<string>("myakTelegram.takeInviteRoute");
+
+            if (!string.IsNullOrWhiteSpace(inviteRoute))
+            {
+                Navigation.NavigateTo($"{Navigation.BaseUri}{inviteRoute}");
+                return;
+            }
+        }
+        catch (JSException)
+        {
+            // Вне Telegram параметра запуска Mini App нет.
+        }
+
+        try
+        {
             _nickname = await JS.InvokeAsync<string>("localStorage.getItem", "myakNickname")
                 ?? string.Empty;
         }
@@ -502,6 +582,18 @@
         }
 
         await RestoreDifficultyAsync();
+
+        try
+        {
+            var savedControl = await JS.InvokeAsync<string?>("localStorage.getItem", "myakBiplaneControl");
+            _trainingControl = string.Equals(savedControl, "classic", StringComparison.OrdinalIgnoreCase)
+                ? "classic"
+                : "modern";
+        }
+        catch (JSException)
+        {
+            // Без localStorage остаётся современное управление.
+        }
 
         // Первичный фокус — на «Игре с ботом», чтобы меню работало с клавиатуры/ДПУ.
         await JS.InvokeVoidAsync("myakUi.focus", MainMenuButtonIds[0]);
@@ -616,6 +708,45 @@
         _view = "bot";
         _botKind = GameWorld.Opposite(_kind);
         _error = null;
+    }
+
+    private void ShowTraining()
+    {
+        _view = "training";
+        _error = null;
+    }
+
+    private void ContinueTraining()
+    {
+        _view = _kind == PlaneKind.Biplane ? "training-control" : "training-mode";
+    }
+
+    private async Task SelectTrainingControlAsync(string control)
+    {
+        _trainingControl = control == "classic" ? "classic" : "modern";
+
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", "myakBiplaneControl", _trainingControl);
+        }
+        catch (JSException)
+        {
+            // Без localStorage выбор останется только на этой странице.
+        }
+
+        _view = "training-mode";
+    }
+
+    private void StartTraining(string mode)
+    {
+        if (CannotStartMatch)
+        {
+            return;
+        }
+
+        Navigation.NavigateTo(
+            $"{Navigation.BaseUri}play?mode=training&training={mode}" +
+            $"&kind={KindName(_kind)}&nick={NickQuery}");
     }
 
     private void ShowOnline()

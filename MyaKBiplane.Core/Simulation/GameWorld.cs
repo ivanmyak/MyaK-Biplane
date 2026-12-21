@@ -29,6 +29,23 @@ public sealed class GameWorld
     private float _eventDuration;
     private float _lightningTimer;
     private float _lightningFlash;
+    private bool _trainingLeftAircraft;
+    private bool _trainingIntroRespawned;
+
+    /// <summary>
+    /// Цель по попаданиям в воздушные мишени обычного обучения.
+    /// </summary>
+    public const int TrainingTargetGoal = 5;
+
+    /// <summary>
+    /// Цель по попаданиям в каждом задании экспертного обучения.
+    /// </summary>
+    public const int ExpertTaskGoal = 3;
+
+    /// <summary>
+    /// Здоровье, до которого бот опускает игрока в обычном обучении (15%).
+    /// </summary>
+    public const float TrainingCriticalHealthFraction = 0.15f;
 
     /// <summary>
     /// Создаёт мир и сразу расставляет биплан игрока против птеродактиля бота.
@@ -97,6 +114,45 @@ public sealed class GameWorld
 
     /// <summary>Нагрев глаза маяка от 0 до 1 по мере приближения конца события.</summary>
     public float EventEyeHeat { get; private set; }
+
+    /// <summary>Текущий этап обучения управлению перед боем с ботом.</summary>
+    public TrainingIntroStage TrainingIntroStage { get; private set; }
+
+    /// <summary>Текущая фаза вводного этапа обучения управлению.</summary>
+    public TrainingIntroPhase TrainingIntroPhase { get; private set; }
+
+    /// <summary>
+    /// Идёт ли вводное обучение управлению: от первого окна до возврата к маяку.
+    /// </summary>
+    public bool IsTrainingIntroActive => Rules.Training != TrainingMode.None
+        && TrainingIntroStage != TrainingIntroStage.None;
+
+    /// <summary>
+    /// Открыто ли информационное окно обучения: до подтверждения мир остановлен.
+    /// </summary>
+    public bool IsTrainingIntroPromptOpen => IsTrainingIntroActive
+        && TrainingIntroPhase == TrainingIntroPhase.Prompt;
+
+    /// <summary>
+    /// Ждёт ли обучение выполнения ключевого действия подтверждённого этапа.
+    /// </summary>
+    public bool IsTrainingIntroActionActive => IsTrainingIntroActive
+        && TrainingIntroPhase == TrainingIntroPhase.Action;
+
+    /// <summary>Текущий этап обычного обучения.</summary>
+    public TrainingNormalStage NormalTrainingStage { get; private set; }
+
+    /// <summary>Число попаданий по воздушным мишеням обычного обучения.</summary>
+    public int TrainingTargetHits { get; private set; }
+
+    /// <summary>Число уничтоженных куполов в экспертном обучении.</summary>
+    public int ExpertCanopyHits { get; private set; }
+
+    /// <summary>Число попаданий по лётчику под парашютом в экспертном обучении.</summary>
+    public int ExpertParachuteHits { get; private set; }
+
+    /// <summary>Число уничтожений бегущего лётчика в экспертном обучении.</summary>
+    public int ExpertGroundHits { get; private set; }
 
     /// <summary>Показывается ли предупреждающая линия будущей молнии.</summary>
     public bool LightningWarning { get; private set; }
@@ -181,14 +237,113 @@ public sealed class GameWorld
         Elapsed = 0f;
         Status = MatchStatus.Playing;
         WinnerSlot = -1;
+        TrainingTargetHits = 0;
+        ExpertCanopyHits = 0;
+        ExpertParachuteHits = 0;
+        ExpertGroundHits = 0;
+        _trainingLeftAircraft = false;
+        _trainingIntroRespawned = false;
+        TrainingIntroStage = Rules.Training == TrainingMode.None
+            ? TrainingIntroStage.None
+            : TrainingIntroStage.Controls;
+        TrainingIntroPhase = Rules.Training == TrainingMode.None
+            ? TrainingIntroPhase.None
+            : TrainingIntroPhase.Prompt;
+        NormalTrainingStage = TrainingNormalStage.None;
         ResetEventState();
 
         _pilots[0] = new Pilot(0, false, firstKind);
         _pilots[1] = new Pilot(1, secondIsBot, secondKind);
 
         SpawnPlane(_pilots[0], announce: false);
-        SpawnPlane(_pilots[1], announce: false);
+
+        if (Rules.Training == TrainingMode.None)
+        {
+            SpawnPlane(_pilots[1], announce: false);
+        }
+
         _events.Clear();
+    }
+
+    /// <summary>
+    /// Подтверждает информационное окно текущего этапа обучения управлению
+    /// и открывает задание этого этапа.
+    /// </summary>
+    /// <remarks>
+    /// Пока окно не подтверждено, <see cref="Step"/> не двигает мир. Само
+    /// подтверждение не переводит обучение к следующему этапу: игрок должен
+    /// выполнить ключевое действие текущего задания. После последнего задания
+    /// обучение запускает бой с ботом.
+    /// </remarks>
+    public void ConfirmTrainingIntro()
+    {
+        if (!IsTrainingIntroPromptOpen || Status == MatchStatus.Finished)
+        {
+            return;
+        }
+
+        TrainingIntroPhase = TrainingIntroPhase.Action;
+    }
+
+    /// <summary>
+    /// Завершает задание текущего этапа и показывает окно следующего этапа
+    /// либо запускает бой с ботом после последнего задания.
+    /// </summary>
+    private void CompleteTrainingIntroAction()
+    {
+        if (!IsTrainingIntroActionActive)
+        {
+            return;
+        }
+
+        switch (TrainingIntroStage)
+        {
+            case TrainingIntroStage.Controls:
+                TrainingIntroStage = TrainingIntroStage.Fire;
+                break;
+            case TrainingIntroStage.Fire:
+                TrainingIntroStage = TrainingIntroStage.Reload;
+                break;
+            case TrainingIntroStage.Reload:
+                TrainingIntroStage = TrainingIntroStage.Boost;
+                break;
+            case TrainingIntroStage.Boost:
+                TrainingIntroStage = TrainingIntroStage.EjectParachute;
+                break;
+            case TrainingIntroStage.EjectParachute:
+                TrainingIntroStage = TrainingIntroStage.Respawn;
+                break;
+            case TrainingIntroStage.Respawn:
+                TrainingIntroStage = TrainingIntroStage.None;
+                TrainingIntroPhase = TrainingIntroPhase.None;
+                _trainingIntroRespawned = false;
+                StartTrainingCombat();
+                return;
+        }
+
+        TrainingIntroPhase = TrainingIntroPhase.Prompt;
+    }
+
+    /// <summary>
+    /// Запускает боевую часть обучения: появляется аппарат бота-противника.
+    /// </summary>
+    private void StartTrainingCombat()
+    {
+        SpawnPlane(_pilots[1], announce: true);
+
+        if (Rules.Training == TrainingMode.Normal)
+        {
+            NormalTrainingStage = TrainingNormalStage.AerialTargets;
+
+            // В обычном обучении аппарат-мишень должен быть доступен для стрельбы
+            // сразу, без долгой неуязвимости после появления.
+            var target = ActivePlane(1);
+
+            if (target is not null)
+            {
+                target.ProtectionRemaining = 0f;
+            }
+        }
     }
 
     /// <summary>
@@ -211,6 +366,13 @@ public sealed class GameWorld
         }
 
         var dt = GameMath.Clamp(deltaSeconds, 0f, 0.1f);
+
+        if (IsTrainingIntroPromptOpen)
+        {
+            // Неподтверждённое вводное окно останавливает сессию.
+            return;
+        }
+
         Elapsed += dt;
         _events.Clear();
 
@@ -224,7 +386,14 @@ public sealed class GameWorld
         }
 
         UpdatePilot(0, firstInput, dt);
-        UpdatePilot(1, secondInput, dt);
+
+        if (!IsTrainingIntroActive)
+        {
+            // Во время вводного обучения аппарат бота ещё не появился: не даём
+            // лётчику второго слота уйти в ожидание возрождения и вызвать бота
+            // по таймеру раньше конца обучения управлению.
+            UpdatePilot(1, secondInput, dt);
+        }
 
         for (var i = _planes.Count - 1; i >= 0; i--)
         {
@@ -237,6 +406,125 @@ public sealed class GameWorld
         }
 
         UpdateProjectiles(dt);
+        UpdateTrainingStage();
+        UpdateTrainingIntroAction(firstInput);
+    }
+
+    /// <summary>
+    /// Проверяет выполнение ключевого действия текущего задания обучения
+    /// управлению и переводит обучение дальше только после него.
+    /// </summary>
+    /// <param name="input">Ввод игрока на текущем шаге.</param>
+    private void UpdateTrainingIntroAction(PlayerInput input)
+    {
+        if (!IsTrainingIntroActionActive)
+        {
+            return;
+        }
+
+        switch (TrainingIntroStage)
+        {
+            case TrainingIntroStage.Controls:
+            {
+                var plane = ActivePlane(0);
+
+                if (plane is not null && !plane.IsEntering && HasControlInput(plane.Kind, input))
+                {
+                    CompleteTrainingIntroAction();
+                }
+
+                return;
+            }
+            case TrainingIntroStage.Fire:
+                if (HasPlayerEvent(GameEventType.Shot))
+                {
+                    CompleteTrainingIntroAction();
+                }
+
+                return;
+            case TrainingIntroStage.Reload:
+            {
+                var plane = ActivePlane(0);
+
+                if (plane is not null
+                    && !plane.IsReloading
+                    && (plane.Kind == PlaneKind.Biplane
+                        ? plane.Ammo >= plane.MagazineSize
+                        : plane.ReloadRemaining <= 0f))
+                {
+                    CompleteTrainingIntroAction();
+                }
+
+                return;
+            }
+            case TrainingIntroStage.Boost:
+                if (HasPlayerEvent(GameEventType.Boost) || HasPlayerEvent(GameEventType.Dash))
+                {
+                    CompleteTrainingIntroAction();
+                }
+
+                return;
+            case TrainingIntroStage.EjectParachute:
+                if (_pilots[0].State == PilotState.Parachuting)
+                {
+                    CompleteTrainingIntroAction();
+                }
+
+                return;
+            case TrainingIntroStage.Respawn:
+                if (_trainingIntroRespawned)
+                {
+                    CompleteTrainingIntroAction();
+                }
+
+                return;
+        }
+    }
+
+    /// <summary>
+    /// Проверяет, что игрок подал ввод управления аппаратом своего класса.
+    /// </summary>
+    /// <param name="kind">Класс аппарата.</param>
+    /// <param name="input">Ввод игрока.</param>
+    /// <returns><c>true</c>, если управление задействовано.</returns>
+    private static bool HasControlInput(PlaneKind kind, PlayerInput input) => kind == PlaneKind.Biplane
+        ? MathF.Abs(input.Thrust) > 0.1f || MathF.Abs(input.Turn) > 0.1f
+        : MathF.Abs(input.MoveX) > 0.1f || MathF.Abs(input.MoveY) > 0.1f;
+
+    /// <summary>
+    /// Проверяет наличие события игрока за текущий шаг.
+    /// </summary>
+    /// <param name="type">Тип события.</param>
+    /// <returns><c>true</c>, если событие слота 0 произошло на шаге.</returns>
+    private bool HasPlayerEvent(GameEventType type)
+    {
+        foreach (var gameEvent in _events)
+        {
+            if (gameEvent.Type == type && gameEvent.Slot == 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Переводит обычное обучение дальше, когда игрок покинул аппарат и
+    /// возродился у маяка.
+    /// </summary>
+    private void UpdateTrainingStage()
+    {
+        if (Rules.Training != TrainingMode.Normal
+            || NormalTrainingStage != TrainingNormalStage.EjectReturn)
+        {
+            return;
+        }
+
+        if (_pilots[0].State != PilotState.InPlane)
+        {
+            _trainingLeftAircraft = true;
+        }
     }
 
     /// <summary>
@@ -248,8 +536,15 @@ public sealed class GameWorld
     /// <param name="hitPosition">Позиция попадания.</param>
     internal void ApplyDamage(Plane target, int attackerSlot, float damage, Vector2 hitPosition)
     {
-        if (!target.IsAlive || target.IsProtected || Status == MatchStatus.Finished)
+        if (!target.IsAlive || target.IsProtected || Status == MatchStatus.Finished
+            || IsTrainingIntroActive)
         {
+            return;
+        }
+
+        if (Rules.Training == TrainingMode.Normal)
+        {
+            ApplyNormalTrainingDamage(target, attackerSlot, damage, hitPosition);
             return;
         }
 
@@ -261,6 +556,177 @@ public sealed class GameWorld
         {
             DestroyPlane(target, attackerSlot, crash: false);
         }
+    }
+
+    /// <summary>
+    /// Особый урон обычного обучения: мишени только считают попадания,
+    /// а бот в фазе атаки не убивает игрока, а доводит здоровье до 10–20%.
+    /// </summary>
+    /// <param name="target">Цель попадания.</param>
+    /// <param name="attackerSlot">Слот атакующего.</param>
+    /// <param name="damage">Заявленный урон.</param>
+    /// <param name="hitPosition">Позиция попадания.</param>
+    private void ApplyNormalTrainingDamage(
+        Plane target,
+        int attackerSlot,
+        float damage,
+        Vector2 hitPosition)
+    {
+        if (target.Slot == 1)
+        {
+            if (NormalTrainingStage == TrainingNormalStage.AerialTargets)
+            {
+                // На этапе попаданий аппарат бота остаётся целым: считаем попадания
+                // и переходим к атаке бота после достижения цели.
+                if (attackerSlot == 0 && TrainingTargetHits < TrainingTargetGoal)
+                {
+                    TrainingTargetHits++;
+                    target.HitFlash = 0.18f;
+                    _events.Add(new GameEvent(GameEventType.Hit, hitPosition, damage, attackerSlot));
+
+                    if (TrainingTargetHits >= TrainingTargetGoal)
+                    {
+                        EnterBotAttack();
+                    }
+                }
+
+                return;
+            }
+
+            if (NormalTrainingStage == TrainingNormalStage.DestroyEnemy && attackerSlot == 0)
+            {
+                // Финальное задание: уничтожаем аппарат противника. В обычном
+                // обучении враг не катапультируется.
+                target.Health = MathF.Max(0f, target.Health - damage);
+                target.HitFlash = 0.18f;
+                _events.Add(new GameEvent(GameEventType.Hit, hitPosition, damage, attackerSlot));
+
+                if (target.Health <= 0f)
+                {
+                    DestroyPlane(target, attackerSlot, crash: false);
+                }
+
+                return;
+            }
+
+            return;
+        }
+
+        if (target.Slot != 0 || attackerSlot != 1)
+        {
+            return;
+        }
+
+        if (NormalTrainingStage == TrainingNormalStage.DestroyEnemy)
+        {
+            // В финальном бою бот ведёт себя как обычный противник и может
+            // повредить аппарат игрока; после возрождения задание остаётся.
+            target.Health = MathF.Max(0f, target.Health - damage);
+            target.HitFlash = 0.18f;
+            _events.Add(new GameEvent(GameEventType.Hit, hitPosition, damage, attackerSlot));
+
+            if (target.Health <= 0f)
+            {
+                DestroyPlane(target, attackerSlot, crash: false);
+            }
+
+            return;
+        }
+
+        if (NormalTrainingStage != TrainingNormalStage.BotAttack)
+        {
+            return;
+        }
+
+        // Шаг урона ограничен четвертью здоровья, чтобы даже тяжёлое копьё
+        // снижало здоровье постепенно, как очередь биплана.
+        var hitDamage = MathF.Min(damage, GameBalance.MaxHealth * 0.25f);
+        var remaining = target.Health - hitDamage;
+
+        if (remaining <= GameBalance.MaxHealth * 0.20f)
+        {
+            var criticalHealth = GameBalance.MaxHealth * TrainingCriticalHealthFraction;
+            var applied = MathF.Max(0f, target.Health - criticalHealth);
+            target.Health = criticalHealth;
+            target.HitFlash = 0.18f;
+            _events.Add(new GameEvent(GameEventType.Hit, hitPosition, applied, attackerSlot));
+            EnterEjectReturn();
+            return;
+        }
+
+        target.Health = remaining;
+        target.HitFlash = 0.18f;
+        _events.Add(new GameEvent(GameEventType.Hit, hitPosition, hitDamage, attackerSlot));
+    }
+
+    private void EnterBotAttack()
+    {
+        NormalTrainingStage = TrainingNormalStage.BotAttack;
+    }
+
+    private void EnterEjectReturn()
+    {
+        if (NormalTrainingStage != TrainingNormalStage.BotAttack)
+        {
+            return;
+        }
+
+        NormalTrainingStage = TrainingNormalStage.EjectReturn;
+
+        // После прекращения атаки старые снаряды бота не должны мешать
+        // отработке катапультирования и возврата на маяк.
+        ExpireProjectiles(ownerSlot: 1);
+    }
+
+    private void EnterDestroyEnemy()
+    {
+        if (NormalTrainingStage != TrainingNormalStage.EjectReturn)
+        {
+            return;
+        }
+
+        NormalTrainingStage = TrainingNormalStage.DestroyEnemy;
+        _trainingLeftAircraft = false;
+
+        ExpireProjectiles(ownerSlot: 1);
+    }
+
+    /// <summary>
+    /// Помечает снаряды слота истёкшими. Удаление откладывается до ближайшего
+    /// шага <see cref="UpdateProjectiles"/>, чтобы не менять список снарядов
+    /// посреди его обхода из обработки попадания.
+    /// </summary>
+    /// <param name="ownerSlot">Слот владельца снарядов.</param>
+    private void ExpireProjectiles(int ownerSlot)
+    {
+        foreach (var projectile in _projectiles)
+        {
+            if (projectile.OwnerSlot == ownerSlot)
+            {
+                projectile.Lifetime = 0f;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Завершает обучение: матч останавливается без начисления очков.
+    /// </summary>
+    private void CompleteTraining()
+    {
+        if (Status == MatchStatus.Finished)
+        {
+            return;
+        }
+
+        if (Rules.Training == TrainingMode.Normal)
+        {
+            NormalTrainingStage = TrainingNormalStage.Completed;
+        }
+
+        Status = MatchStatus.Finished;
+        WinnerSlot = 0;
+        FinishEventOnMatchOver();
+        _events.Add(new GameEvent(GameEventType.MatchFinished, _pilots[0].Position, 0f, 0));
     }
 
     private void UpdatePilot(int slot, PlayerInput input, float dt)
@@ -719,6 +1185,27 @@ public sealed class GameWorld
         pilot.Facing = plane.Velocity.X >= 0f ? 1f : -1f;
         pilot.GlideRemaining = GameBalance.PilotGlideDuration;
         _events.Add(new GameEvent(GameEventType.Eject, pilot.Position, 0f, pilot.Slot));
+
+        if (Rules.Training == TrainingMode.Normal
+            && pilot.Slot == 0
+            && NormalTrainingStage == TrainingNormalStage.BotAttack)
+        {
+            // Игрок может катапультироваться раньше критического здоровья:
+            // бот сразу переходит к тому же пассивному поведению, что и после 10–20%.
+            EnterEjectReturn();
+        }
+        else if (Rules.Training == TrainingMode.Expert && pilot.Slot == 1)
+        {
+            // В экспертном обучении лётчик бота выбрасывается к центру своей
+            // стороны, чтобы его было удобно ловить на парашюте и на земле.
+            var sideCenter = (GameBalance.TowerX + GameBalance.WorldWidth) * 0.5f;
+            var towardCenter = sideCenter - plane.Position.X;
+            var horizontal = MathF.Abs(towardCenter) > 1f ? MathF.Sign(towardCenter) : 1f;
+            pilot.Velocity = new Vector2(
+                horizontal * 130f,
+                -GameBalance.PilotEjectImpulse * 0.9f);
+            pilot.Facing = horizontal >= 0f ? 1f : -1f;
+        }
     }
 
     private void UpdateFreePilot(Pilot pilot, PlayerInput input, float dt)
@@ -789,10 +1276,7 @@ public sealed class GameWorld
             pilot.Velocity = new Vector2(moveX * GameBalance.PilotGroundSpeed, 0f);
             pilot.Position += pilot.Velocity * dt;
             pilot.Position = new Vector2(
-                GameMath.Clamp(
-                    pilot.Position.X,
-                    GameBalance.WorldPadding,
-                    GameBalance.WorldWidth - GameBalance.WorldPadding),
+                WrapWorldX(pilot.Position.X),
                 GameBalance.GroundY - GameBalance.PilotRadius);
 
             if (MathF.Abs(moveX) > 0.05f)
@@ -870,10 +1354,7 @@ public sealed class GameWorld
 
         pilot.Position += pilot.Velocity * dt;
         pilot.Position = new Vector2(
-            GameMath.Clamp(
-                pilot.Position.X,
-                GameBalance.WorldPadding,
-                GameBalance.WorldWidth - GameBalance.WorldPadding),
+            WrapWorldX(pilot.Position.X),
             pilot.Position.Y);
     }
 
@@ -922,7 +1403,8 @@ public sealed class GameWorld
     /// </summary>
     /// <param name="pilot">Лётчик под куполом.</param>
     /// <param name="position">Позиция попадания в купол.</param>
-    private void DestroyParachute(Pilot pilot, Vector2 position)
+    /// <param name="attackerSlot">Слот стрелявшего или -1.</param>
+    private void DestroyParachute(Pilot pilot, Vector2 position, int attackerSlot = -1)
     {
         if (pilot.State != PilotState.Parachuting || pilot.IsParachuteBroken)
         {
@@ -932,6 +1414,26 @@ public sealed class GameWorld
         pilot.IsParachuteBroken = true;
         pilot.State = PilotState.Falling;
         _events.Add(new GameEvent(GameEventType.ParachuteDestroyed, position, 0f, pilot.Slot));
+
+        if (Rules.Training == TrainingMode.Expert && pilot.Slot == 1 && attackerSlot == 0)
+        {
+            ExpertCanopyHits = System.Math.Min(ExpertTaskGoal, ExpertCanopyHits + 1);
+            CheckExpertTrainingComplete();
+        }
+    }
+
+    /// <summary>
+    /// Завершает экспертное обучение, когда все три задания выполнены.
+    /// </summary>
+    private void CheckExpertTrainingComplete()
+    {
+        if (Rules.Training == TrainingMode.Expert
+            && ExpertCanopyHits >= ExpertTaskGoal
+            && ExpertParachuteHits >= ExpertTaskGoal
+            && ExpertGroundHits >= ExpertTaskGoal)
+        {
+            CompleteTraining();
+        }
     }
 
     private bool TryReenterPlane(Pilot pilot)
@@ -999,6 +1501,22 @@ public sealed class GameWorld
             _events.Add(new GameEvent(GameEventType.Respawn, plane.Position, 0f, pilot.Slot));
         }
 
+        if (Rules.Training != TrainingMode.None
+            && pilot.Slot == 0
+            && IsTrainingIntroActionActive
+            && TrainingIntroStage == TrainingIntroStage.Respawn)
+        {
+            _trainingIntroRespawned = true;
+        }
+
+        if (Rules.Training == TrainingMode.Normal
+            && pilot.Slot == 0
+            && NormalTrainingStage == TrainingNormalStage.EjectReturn
+            && _trainingLeftAircraft)
+        {
+            EnterDestroyEnemy();
+        }
+
         return plane;
     }
 
@@ -1031,6 +1549,16 @@ public sealed class GameWorld
             pilot.PlaneId = 0;
         }
 
+        if (Rules.Training == TrainingMode.Normal
+            && plane.Slot == 1
+            && NormalTrainingStage == TrainingNormalStage.DestroyEnemy
+            && !crash
+            && attackerSlot == 0)
+        {
+            CompleteTraining();
+            return;
+        }
+
         if (attackerSlot < 0 || attackerSlot == plane.Slot)
         {
             return;
@@ -1047,7 +1575,10 @@ public sealed class GameWorld
     /// <param name="amount">Количество начисляемых очков.</param>
     private void AwardScore(int slot, Vector2 position, int amount = 1)
     {
-        if (slot < 0 || slot >= _scores.Length || Status == MatchStatus.Finished)
+        if (Rules.Training != TrainingMode.None
+            || slot < 0
+            || slot >= _scores.Length
+            || Status == MatchStatus.Finished)
         {
             return;
         }
@@ -1055,7 +1586,7 @@ public sealed class GameWorld
         _scores[slot] += amount;
         TryTriggerEvent();
 
-        if (_scores[slot] < Rules.ScoreToWin)
+        if (Rules.EndlessScore || _scores[slot] < Rules.ScoreToWin)
         {
             return;
         }
@@ -1095,7 +1626,9 @@ public sealed class GameWorld
     /// </summary>
     private void TryTriggerEvent()
     {
-        if (_eventTriggered || EventPhase != MatchEventPhase.Idle)
+        if (Rules.Training != TrainingMode.None
+            || _eventTriggered
+            || EventPhase != MatchEventPhase.Idle)
         {
             return;
         }
@@ -1551,19 +2084,60 @@ public sealed class GameWorld
 
             if (canopyHit)
             {
-                DestroyParachute(hitPilot, projectile.Position);
+                DestroyParachute(hitPilot, projectile.Position, projectile.OwnerSlot);
             }
             else
             {
+                if (Rules.Training == TrainingMode.Expert
+                    && hitPilot.Slot == 1
+                    && projectile.OwnerSlot == 0)
+                {
+                    if (hitPilot.State == PilotState.Parachuting)
+                    {
+                        ExpertParachuteHits = System.Math.Min(ExpertTaskGoal, ExpertParachuteHits + 1);
+                    }
+                    else if (hitPilot.State == PilotState.OnGround)
+                    {
+                        ExpertGroundHits = System.Math.Min(ExpertTaskGoal, ExpertGroundHits + 1);
+                    }
+                }
+
                 KillPilot(
                     hitPilot,
                     projectile.OwnerSlot,
                     projectile.Position,
                     fromProjectile: true);
+                CheckExpertTrainingComplete();
             }
 
             _projectiles.RemoveAt(i);
         }
+
+        // Снаряды, помеченные истёкшими из обработки попадания, убираем в конце
+        // обхода, чтобы не сбить индексы текущего цикла.
+        for (var i = _projectiles.Count - 1; i >= 0; i--)
+        {
+            if (_projectiles[i].Lifetime <= 0f)
+            {
+                _projectiles.RemoveAt(i);
+            }
+        }
+    }
+
+    private static float WrapWorldX(float x)
+    {
+        // Как и аппараты, лётчик, ушедший за край, появляется у противоположного.
+        if (x < 0f)
+        {
+            return x + GameBalance.WorldWidth;
+        }
+
+        if (x > GameBalance.WorldWidth)
+        {
+            return x - GameBalance.WorldWidth;
+        }
+
+        return x;
     }
 
     private static void KeepInsideWorld(Plane plane)

@@ -11,7 +11,11 @@
     <Deterministic>true</Deterministic>
     <Product>MyaK Biplane</Product>
     <Company>MyaK</Company>
-    <Version>0.1.0</Version>
+    <!-- Ручная major-версия: меняется только в полноценном релизе или при смене движка. -->
+    <MyaKVersionMajor>0</MyaKVersionMajor>
+    <!-- Запасное значение, если git-история недоступна (Docker-контекст без .git). -->
+    <Version>0.0.0-dev</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- CS1591: не требуем XML-комментарий у каждого публичного члена. -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>

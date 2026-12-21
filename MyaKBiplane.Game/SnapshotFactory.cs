@@ -135,8 +135,77 @@ public static class SnapshotFactory
             Pilots = pilots,
             Projectiles = projectiles,
             Events = snapshotEvents,
-            MatchEvent = ToMatchEvent(world)
+            MatchEvent = ToMatchEvent(world),
+            Training = ToTraining(world)
         };
+    }
+
+    private static SnapshotTraining? ToTraining(GameWorld world)
+    {
+        if (world.Rules.Training == TrainingMode.Normal
+            || world.Rules.Training == TrainingMode.Expert)
+        {
+            var stageName = world.TrainingIntroStage switch
+            {
+                TrainingIntroStage.Controls => "controls",
+                TrainingIntroStage.Fire => "fire",
+                TrainingIntroStage.Reload => "reload",
+                TrainingIntroStage.Boost => "boost",
+                TrainingIntroStage.EjectParachute => "eject",
+                TrainingIntroStage.Respawn => "respawn",
+                _ => string.Empty
+            };
+            var intro = world.IsTrainingIntroPromptOpen ? stageName : string.Empty;
+            var task = world.IsTrainingIntroActionActive ? stageName : string.Empty;
+
+            if (world.Rules.Training == TrainingMode.Normal)
+            {
+                var stage = world.NormalTrainingStage switch
+                {
+                    TrainingNormalStage.AerialTargets => "targets",
+                    TrainingNormalStage.BotAttack => "attack",
+                    TrainingNormalStage.EjectReturn => "eject",
+                    TrainingNormalStage.DestroyEnemy => "destroy",
+                    TrainingNormalStage.Completed => "completed",
+                    _ => world.TrainingIntroStage == TrainingIntroStage.None
+                        ? "targets"
+                        : "intro"
+                };
+
+                return new SnapshotTraining
+                {
+                    Mode = "normal",
+                    Stage = stage,
+                    Intro = intro,
+                    Task = task,
+                    Goal = GameWorld.TrainingTargetGoal,
+                    Hits = world.TrainingTargetHits,
+                    Completed = world.NormalTrainingStage == TrainingNormalStage.Completed
+                        || world.Status == MatchStatus.Finished
+                };
+            }
+
+            var completed = world.Status == MatchStatus.Finished;
+
+            return new SnapshotTraining
+            {
+                Mode = "expert",
+                Stage = completed
+                    ? "completed"
+                    : world.TrainingIntroStage == TrainingIntroStage.None
+                        ? "tasks"
+                        : "intro",
+                Intro = intro,
+                Task = task,
+                Goal = GameWorld.ExpertTaskGoal,
+                Canopy = world.ExpertCanopyHits,
+                Parachute = world.ExpertParachuteHits,
+                Ground = world.ExpertGroundHits,
+                Completed = completed
+            };
+        }
+
+        return null;
     }
 
     private static SnapshotMatchEvent? ToMatchEvent(GameWorld world)

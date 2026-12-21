@@ -1512,6 +1512,163 @@ html.has-gamepad .help-touch {
     font-size: 0.85rem;
 }
 
+.training-panel {
+    position: absolute;
+    top: calc(1rem + var(--tg-safe-top, 0px));
+    right: calc(1rem + var(--tg-safe-right, 0px));
+    z-index: 2;
+    width: min(18rem, calc(100vw - 7rem));
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--floating-border);
+    border-radius: 0.7rem;
+    background: var(--floating-bg);
+    color: var(--floating-text);
+    text-align: left;
+    pointer-events: none;
+    backdrop-filter: blur(8px);
+}
+
+.training-panel-title {
+    margin: 0 0 0.4rem;
+    color: var(--cyan);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.training-task-list {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.82rem;
+}
+
+.training-task-list li,
+.training-task-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin: 0;
+    font-size: 0.82rem;
+}
+
+.training-task-list li.is-done {
+    color: var(--cyan);
+}
+
+.training-task-list strong,
+.training-task-line strong {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.training-panel-hint {
+    margin: 0.35rem 0 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.35;
+}
+
+.pause-training-hints {
+    margin: 0.9rem 0 0;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--floating-border);
+    border-radius: 0.7rem;
+    background: var(--floating-bg);
+    text-align: left;
+}
+
+.pause-training-hints .training-panel-title {
+    margin-bottom: 0.2rem;
+}
+
+.pause-training-hints .overlay-text {
+    margin-top: 0.35rem;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+/* Иконки кнопок внутри подсказок обучения. */
+.hint-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.45em;
+    height: 1.45em;
+    margin: 0 0.12em;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+    vertical-align: -0.35em;
+    line-height: 1;
+}
+
+.hint-button svg {
+    width: 62%;
+    height: 62%;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.hint-button-fire {
+    background: rgba(248, 113, 113, 0.78);
+    color: #ffffff;
+}
+
+.hint-button-reload {
+    background: rgba(248, 113, 113, 0.88);
+    color: #ffffff;
+}
+
+.hint-button-reload svg path {
+    fill: none;
+    stroke-width: 2;
+}
+
+.hint-button-reload svg rect,
+.hint-button-fire svg circle {
+    fill: currentColor;
+    stroke: none;
+}
+
+.hint-button-fire svg path {
+    fill: none;
+    stroke-width: 2;
+}
+
+.hint-button-gas {
+    background: rgba(250, 204, 21, 0.86);
+    color: #422006;
+}
+
+.hint-button-gas svg path {
+    fill: none;
+    stroke-width: 2.2;
+}
+
+.hint-button-boost,
+.hint-button-dash,
+.hint-button-throw {
+    background: rgba(56, 189, 248, 0.72);
+    color: #082f49;
+}
+
+.hint-button-throw svg {
+    fill: none;
+    stroke-width: 2;
+}
+
+.hint-button-eject {
+    background: rgba(74, 222, 128, 0.85);
+    color: #052e16;
+}
+
 .button-small {
     padding: 0.45rem 0.7rem;
     font-size: 0.8rem;
@@ -1873,8 +2030,8 @@ html.telegram-webapp .menu-shell {
 
 /* По часовой сверху: парашют/лётчик (Y), ускорение (B), газ (A), огонь (X). */
 .touch-context {
-    --layout-x: 73.8%;
-    --layout-y: 10.8%;
+    --layout-x: 72.8%;
+    --layout-y: 73.6%;
     background: rgba(74, 222, 128, 0.85);
     color: #052e16;
     box-shadow: 0 0 0.7rem rgba(74, 222, 128, 0.35);
@@ -1906,8 +2063,9 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-reload {
-    --layout-x: 56.5%;
-    --layout-y: 9.5%;
+    --layout-x: 78%;
+    --layout-y: 54.8%;
+    --layout-scale: 1.8;
     width: calc(var(--touch-size) * 0.62);
     height: calc(var(--touch-size) * 0.62);
     background: rgba(248, 113, 113, 0.88);
@@ -1921,15 +2079,17 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-fire {
-    --layout-x: 58.1%;
-    --layout-y: 18.5%;
+    --layout-x: 91.1%;
+    --layout-y: 60.1%;
+    --layout-scale: 1.65;
     background: rgba(248, 113, 113, 0.78);
     color: #ffffff;
 }
 
 .touch-gas {
-    --layout-x: 73.8%;
-    --layout-y: 26.1%;
+    --layout-x: 83.5%;
+    --layout-y: 78.5%;
+    --layout-scale: 1.25;
     background: rgba(250, 204, 21, 0.86);
     color: #422006;
 }
@@ -1984,15 +2144,24 @@ html.telegram-webapp .menu-shell {
 }
 
 .touch-ability {
-    --layout-x: 89.5%;
-    --layout-y: 18.5%;
+    --layout-x: 85.8%;
+    --layout-y: 81.8%;
     background: rgba(56, 189, 248, 0.72);
     color: #082f49;
 }
 
 /* Птеро: катапульта сверху, рывок под ней — обе внутри одного овала. */
+.touch-controls[data-kind="pterodactyl"] .touch-context,
 .touch-controls[data-kind="pterodactyl"] .touch-ability {
-    --layout-x: 73.8%;
+    --layout-x: 92.9%;
+}
+
+.touch-controls[data-kind="pterodactyl"] .touch-context {
+    --layout-y: 52.6%;
+}
+
+.touch-controls[data-kind="pterodactyl"] .touch-ability {
+    --layout-y: 72.6%;
 }
 
 /* Редактор раскладки: элементы видны, двигаются и выделяются поверх сцены. */

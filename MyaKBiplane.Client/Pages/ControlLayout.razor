@@ -86,7 +86,7 @@
 
     private string PresetControl => _preset == "biplane-classic" ? "classic" : "modern";
 
-    private string Version => Configuration["App:Version"] ?? "0.0.0";
+    private string Version => GameInfo.Version;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

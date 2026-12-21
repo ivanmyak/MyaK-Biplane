@@ -22,6 +22,7 @@ public sealed class BotController
     private bool _pullingUp;
     private float _ejectCooldown;
     private float _reenterDelay;
+    private bool _trainingAttackMode;
 
     /// <summary>
     /// Создаёт бота.
@@ -64,6 +65,7 @@ public sealed class BotController
         _pullingUp = false;
         _ejectCooldown = 0f;
         _reenterDelay = 0f;
+        _trainingAttackMode = false;
     }
 
     /// <summary>
@@ -82,7 +84,69 @@ public sealed class BotController
         var targetPlane = world.ActivePlane(0);
         var targetPilot = world.Pilot(0);
 
-        if (bot is null || !bot.IsAlive || bot.IsEntering || world.Status == MatchStatus.Finished)
+        if (world.Status == MatchStatus.Finished)
+        {
+            _chargeHeld = false;
+            return default;
+        }
+
+        if (world.IsTrainingIntroActive)
+        {
+            // На вводных окнах обучение стоит на паузе: бот ещё не появился.
+            _chargeHeld = false;
+            _decisionTimer = 0f;
+            _cachedInput = default;
+            _trainingAttackMode = false;
+            return default;
+        }
+
+        if (world.Rules.Training == TrainingMode.Expert)
+        {
+            if (bot is null || !bot.IsAlive)
+            {
+                _chargeHeld = false;
+                _decisionTimer = 0f;
+                _cachedInput = default;
+                return UpdateExpertBotPilot(world, botPilot);
+            }
+
+            if (bot.IsEntering)
+            {
+                _chargeHeld = false;
+                _decisionTimer = 0f;
+                _cachedInput = default;
+                return default;
+            }
+
+            return UpdateExpertTraining(world, bot, botPilot, targetPlane, targetPilot, deltaSeconds);
+        }
+
+        if (world.Rules.Training == TrainingMode.Normal)
+        {
+            if (bot is null || !bot.IsAlive)
+            {
+                _chargeHeld = false;
+                _decisionTimer = 0f;
+                _cachedInput = default;
+                _trainingAttackMode = false;
+                return botPilot.State is (PilotState.Falling or PilotState.Parachuting or PilotState.OnGround)
+                    ? UpdateBotPilot(world, botPilot, targetPlane, targetPilot)
+                    : default;
+            }
+
+            if (bot.IsEntering)
+            {
+                _chargeHeld = false;
+                _decisionTimer = 0f;
+                _cachedInput = default;
+                _trainingAttackMode = false;
+                return default;
+            }
+
+            return UpdateNormalTraining(world, bot, botPilot, targetPlane, targetPilot, deltaSeconds);
+        }
+
+        if (bot is null || !bot.IsAlive || bot.IsEntering)
         {
             _chargeHeld = false;
             return botPilot.State is (PilotState.Falling or PilotState.Parachuting or PilotState.OnGround)
@@ -136,6 +200,196 @@ public sealed class BotController
             : UpdatePterodactyl(bot, botPilot, shouldEject, targetPosition, targetVelocity, canShoot);
 
         return _cachedInput;
+    }
+
+    /// <summary>
+    /// Управляет ботом в обычном обучении: цель для попаданий, атака до
+    /// повреждённого состояния, пассивный наставник и финальный бой без
+    /// катапультирования.
+    /// </summary>
+    private PlayerInput UpdateNormalTraining(
+        GameWorld world,
+        Plane bot,
+        Pilot botPilot,
+        Plane? targetPlane,
+        Pilot targetPilot,
+        float deltaSeconds)
+    {
+        var targetAvailable = targetPlane is not null
+            || targetPilot.State is (PilotState.Falling or PilotState.Parachuting or PilotState.OnGround);
+        var attacking = world.NormalTrainingStage
+                is TrainingNormalStage.BotAttack or TrainingNormalStage.DestroyEnemy
+            && targetAvailable;
+
+        if (attacking != _trainingAttackMode)
+        {
+            _trainingAttackMode = attacking;
+            _decisionTimer = 0f;
+            _cachedInput = default;
+        }
+
+        _decisionTimer -= deltaSeconds;
+
+        if (_decisionTimer > 0f)
+        {
+            return _cachedInput;
+        }
+
+        _decisionTimer = Skill.ReactionSeconds * (1f + ((float)_random.NextDouble() * 0.5f));
+
+        if (attacking)
+        {
+            var targetPosition = targetPlane?.Position ?? targetPilot.Position;
+            var targetVelocity = targetPlane?.Velocity ?? targetPilot.Velocity;
+            var canShoot = targetPlane is null || !targetPlane.IsProtected;
+            _cachedInput = bot.Kind == PlaneKind.Biplane
+                ? UpdateBiplane(bot, botPilot, shouldEject: false, targetPosition, targetVelocity, canShoot)
+                : UpdatePterodactyl(bot, botPilot, shouldEject: false, targetPosition, targetVelocity, canShoot);
+            return _cachedInput;
+        }
+
+        // Мишень и наставник не стреляют: летают по плавной траектории,
+        // чтобы игрок мог целиться и учиться.
+        _chargeHeld = false;
+        var waypoint = TrainingPatrolPoint(world.Elapsed);
+        _cachedInput = bot.Kind == PlaneKind.Biplane
+            ? UpdateBiplane(bot, botPilot, shouldEject: false, waypoint, Vector2.Zero, canShoot: false)
+            : UpdatePterodactyl(bot, botPilot, shouldEject: false, waypoint, Vector2.Zero, canShoot: false);
+        return _cachedInput;
+    }
+
+    /// <summary>
+    /// Управляет ботом в экспертном обучении: аппарат летает под защитой,
+    /// затем катапультируется, чтобы игрок стрелял по куполу, лётчику и бегущему.
+    /// </summary>
+    private PlayerInput UpdateExpertTraining(
+        GameWorld world,
+        Plane bot,
+        Pilot botPilot,
+        Plane? targetPlane,
+        Pilot targetPilot,
+        float deltaSeconds)
+    {
+        if (!bot.IsProtected)
+        {
+            // Защита закончилась: катапультируемся сразу, не дожидаясь
+            // очередного решения ИИ.
+            _chargeHeld = false;
+            _decisionTimer = 0f;
+            _cachedInput = new PlayerInput
+            {
+                Eject = true,
+                AimX = (targetPlane?.Position ?? targetPilot.Position).X,
+                AimY = (targetPlane?.Position ?? targetPilot.Position).Y
+            };
+            return _cachedInput;
+        }
+
+        _decisionTimer -= deltaSeconds;
+
+        if (_decisionTimer > 0f)
+        {
+            return _cachedInput;
+        }
+
+        _decisionTimer = Skill.ReactionSeconds * (1f + ((float)_random.NextDouble() * 0.5f));
+        var targetPosition = targetPlane?.Position ?? targetPilot.Position;
+        var targetVelocity = targetPlane?.Velocity ?? targetPilot.Velocity;
+        _cachedInput = bot.Kind == PlaneKind.Biplane
+            ? UpdateBiplane(bot, botPilot, shouldEject: false, targetPosition, targetVelocity, canShoot: false)
+            : UpdatePterodactyl(bot, botPilot, shouldEject: false, targetPosition, targetVelocity, canShoot: false);
+        return _cachedInput;
+    }
+
+    /// <summary>
+    /// Управляет лётчиком бота в экспертном обучении: раскрытие парашюта,
+    /// спуск к центру своей стороны и бег к башне с уклонением от снарядов.
+    /// </summary>
+    private static PlayerInput UpdateExpertBotPilot(GameWorld world, Pilot pilot)
+    {
+        if (pilot.State == PilotState.WaitingRespawn)
+        {
+            return default;
+        }
+
+        var sideCenterX = pilot.Slot == 1
+            ? (GameBalance.TowerX + GameBalance.WorldWidth) * 0.5f
+            : GameBalance.TowerX * 0.5f;
+
+        if (pilot.State == PilotState.Falling)
+        {
+            return new PlayerInput
+            {
+                MoveX = DriftToward(pilot.Position.X, sideCenterX, 18f),
+                Parachute = !pilot.IsParachuteBroken
+                    && pilot.Position.Y < GameBalance.GroundY - 130f
+                    && !pilot.WasParachutePressed
+            };
+        }
+
+        if (pilot.State == PilotState.Parachuting)
+        {
+            return new PlayerInput
+            {
+                MoveX = DriftToward(pilot.Position.X, sideCenterX, 18f)
+            };
+        }
+
+        if (pilot.State == PilotState.OnGround)
+        {
+            var move = MathF.Abs(GameBalance.TowerX - pilot.Position.X) > 12f
+                ? MathF.Sign(GameBalance.TowerX - pilot.Position.X)
+                : 0f;
+
+            // Уклоняемся от снарядов игрока: если траектория проходит рядом,
+            // отбегаем в противоположную сторону.
+            foreach (var projectile in world.Projectiles)
+            {
+                if (projectile.OwnerSlot != 0)
+                {
+                    continue;
+                }
+
+                var speedSquared = projectile.Velocity.LengthSquared();
+
+                if (speedSquared <= 1f)
+                {
+                    continue;
+                }
+
+                var relative = pilot.Position - projectile.Position;
+                var time = GameMath.Clamp(
+                    Vector2.Dot(relative, projectile.Velocity) / speedSquared,
+                    0f,
+                    0.45f);
+                var closest = projectile.Position + (projectile.Velocity * time);
+                var dangerRadius = 60f;
+
+                if (Vector2.DistanceSquared(closest, pilot.Position) <= dangerRadius * dangerRadius)
+                {
+                    move = closest.X >= pilot.Position.X ? -1f : 1f;
+                    break;
+                }
+            }
+
+            return new PlayerInput { MoveX = move };
+        }
+
+        return default;
+    }
+
+    private static Vector2 TrainingPatrolPoint(float elapsed)
+    {
+        var phase = elapsed * 0.4f;
+        return new Vector2(
+            GameBalance.TowerX + (MathF.Sin(phase) * 430f),
+            GameBalance.GroundY - 350f - (MathF.Sin(phase * 2f) * 70f));
+    }
+
+    private static float DriftToward(float current, float target, float deadZone)
+    {
+        var delta = target - current;
+        return MathF.Abs(delta) <= deadZone ? 0f : MathF.Sign(delta);
     }
 
     /// <summary>

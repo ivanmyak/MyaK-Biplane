@@ -293,22 +293,32 @@ dotnet test MyaKBiplane.Tests/MyaKBiplane.Tests.csproj
 
 ### Версия проекта
 
-Версия показывается в правом нижнем углу меню (и на экране помощи) в формате
-`0.<минор>.<патч>[-dev]`:
+Версия вычисляется из git-истории при каждой сборке и показывается в правом нижнем углу меню
+(и на экране помощи) в формате `0.<минор>.<патч>[-dev]`. Правила собраны в `scripts/get-version.ps1`:
 
-- **минор** — количество слияний в master (`git rev-list --merges --count`). Увеличивается
-  только при слиянии в главную ветвь;
-- **патч** — при слиянии обнуляется и становится равным числу коммитов в слитой ветке
-  (`HEAD^1..HEAD^2`). Если правки шли сразу в master — это все коммиты после последнего
-  слияния (`<последний merge>..HEAD`), то есть версия растёт на каждый коммит;
-- **`-dev`** — добавляется, когда сборка запущена не из master (патч в этом случае считается
-  как `origin/master..HEAD`).
+- **major** (`0`) зафиксирован в `Directory.Build.props` (`MyaKVersionMajor`) и меняется вручную
+  только в полноценном релизе или при смене движка — коммит-префикса для него пока нет;
+- **ломающие коммиты** с `!` (`feat!`) считаются минорными, но дают `+10` к минору и сбрасывают
+  патч в `0`: `0.4.0 → 0.14.0`;
+- **`feat`** даёт `+1` к минору и сбрасывает патч в `0`;
+- **`fix`, `perf`, `refactor`, `revert`, `migration`** дают `+1` к патчу (учитываются коммиты
+  после последнего `feat`/`!`);
+- **`docs`, `readme`, `test`, `chore`, `ci`, `build`, `style`, `temp`** версию не меняют;
+- коммиты без префикса (старая история) игнорируются;
+- **`-dev`** добавляется для веток, отличных от `master`.
 
-Примеры: `0.4.6` (правки в master), `0.5.2` (пятое слияние, в ветке 2 коммита),
-`0.4.1-dev` (ветка с одним коммитом от master).
+Посмотреть версию без сборки:
 
-Чтобы получить `-dev`-сборку, запустите **Deploy client to GitHub Pages** вручную через
-**Run workflow** и выберите нужную ветку.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/get-version.ps1
+```
+
+`Directory.Build.targets` вызывает этот скрипт при сборке и подставляет `Version`, `AssemblyVersion`
+и `InformationalVersion` всем проектам. Клиент и сервер читают `GameInfo.Version` из атрибута
+сборки — поэтому локальная сборка, GitHub Pages, Fly.io и Docker показывают одну и ту же версию без
+ручной правки `appsettings.json`. Там, где git-истории нет (Docker-контекст, удалённый билдер Fly),
+версия передаётся явно: `APP_VERSION` для `docker compose` или `--build-arg APP_VERSION=...` для Fly.
+Сервер по-прежнему принимает секрет `App__Version` как переопределение.
 
 Сервер отдаёт **ту же версию** в `GET /` — при деплое её записывает `scripts/deploy-fly.ps1`
 в секрет `App__Version`. Поэтому деплоить сервер нужно этим скриптом, а не просто `fly deploy`:
@@ -317,13 +327,8 @@ dotnet test MyaKBiplane.Tests/MyaKBiplane.Tests.csproj
 powershell -ExecutionPolicy Bypass -File scripts/deploy-fly.ps1
 ```
 
-Значение вычисляется при деплое в workflow и записывается в `publish/wwwroot/appsettings.json`
-(ключ `App:Version`). Локально по умолчанию отображается `0.0.0`; чтобы получить то же значение,
-запустите:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/update-version.ps1
-```
+Чтобы получить `-dev`-сборку, запустите **Deploy client to GitHub Pages** вручную через
+**Run workflow** и выберите нужную ветку.
 
 ### Telegram Mini App
 
@@ -339,8 +344,12 @@ powershell -ExecutionPolicy Bypass -File scripts/update-version.ps1
 ```powershell
 Copy-Item .env.example .env
 # заполните .env при необходимости
+$env:APP_VERSION = powershell -NoProfile -ExecutionPolicy Bypass -File scripts/get-version.ps1
 docker compose up -d --build
 ```
+
+Если `APP_VERSION` не задан, образы соберутся с запасной версией `0.0.0-dev`. Версия из git
+нужна, потому что `.dockerignore` не пускает `.git` в контекст сборки.
 
 - клиент: `http://localhost:8081`
 - сервер: `http://localhost:8080`
@@ -353,7 +362,15 @@ Nginx проксирует `/hubs/` на `server:8080`, включая WebSocket
 ```powershell
 Copy-Item debug.env.example debug.env
 # укажите параметры существующего PostgreSQL из shared-net
-docker compose --env-file debug.env -f docker-compose.debug.yml up -d --build
+.\compose-debug.cmd
+```
+
+`compose-debug.cmd` сам считает версию через `scripts/get-version.ps1`, выставляет
+`APP_VERSION` и запускает `docker compose` с `--force-recreate --remove-orphans`.
+Можно запускать и напрямую:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/compose-debug.ps1
 ```
 
 - клиент: `http://localhost:5081`

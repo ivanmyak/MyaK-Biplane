@@ -17,38 +17,40 @@
         return !!window.matchMedia?.("(pointer: coarse)").matches;
     }
 
+    // Раскладка для нового игрока без сохранённых настроек: совпадает с
+    // эталонными экранами сенсорного управления для каждого пресета.
     const defaultPresets = {
         "biplane-modern": {
             kind: "biplane",
             control: "modern",
             objects: {
-                move: { type: "zone", x: 0.23, y: 0.64, w: 0.46, h: 0.72, scale: 1 },
-                context: { type: "button", x: 0.738, y: 0.108, scale: 1 },
-                reload: { type: "button", x: 0.565, y: 0.095, scale: 1 },
-                fire: { type: "button", x: 0.581, y: 0.185, scale: 1 },
-                ability: { type: "button", x: 0.895, y: 0.185, scale: 1 }
+                move: { type: "zone", x: 0.226, y: 0.651, w: 0.451, h: 0.698, scale: 1 },
+                context: { type: "button", x: 0.728, y: 0.736, scale: 1.5 },
+                reload: { type: "button", x: 0.78, y: 0.548, scale: 1.8 },
+                fire: { type: "button", x: 0.911, y: 0.601, scale: 1.65 },
+                ability: { type: "button", x: 0.858, y: 0.818, scale: 1 }
             }
         },
         "biplane-classic": {
             kind: "biplane",
             control: "classic",
             objects: {
-                steer: { type: "zone", x: 0.23, y: 0.64, w: 0.46, h: 0.72, scale: 1 },
-                context: { type: "button", x: 0.738, y: 0.108, scale: 1 },
-                reload: { type: "button", x: 0.565, y: 0.095, scale: 1 },
-                fire: { type: "button", x: 0.581, y: 0.185, scale: 1 },
-                gas: { type: "button", x: 0.738, y: 0.261, scale: 1 },
-                ability: { type: "button", x: 0.895, y: 0.185, scale: 1 }
+                steer: { type: "zone", x: 0.229, y: 0.642, w: 0.458, h: 0.716, scale: 1 },
+                context: { type: "button", x: 0.862, y: 0.423, scale: 1 },
+                reload: { type: "button", x: 0.747, y: 0.351, scale: 1.65 },
+                fire: { type: "button", x: 0.736, y: 0.559, scale: 1.75 },
+                gas: { type: "button", x: 0.835, y: 0.785, scale: 1.25 },
+                ability: { type: "button", x: 0.922, y: 0.615, scale: 1 }
             }
         },
         "pterodactyl": {
             kind: "pterodactyl",
             control: "modern",
             objects: {
-                move: { type: "zone", x: 0.23, y: 0.64, w: 0.46, h: 0.72, scale: 1 },
-                throw: { type: "zone", x: 0.79, y: 0.66, w: 0.42, h: 0.68, scale: 1 },
-                context: { type: "button", x: 0.738, y: 0.108, scale: 1 },
-                ability: { type: "button", x: 0.738, y: 0.185, scale: 1 }
+                move: { type: "zone", x: 0.177, y: 0.721, w: 0.353, h: 0.559, scale: 1 },
+                throw: { type: "zone", x: 0.651, y: 0.654, w: 0.418, h: 0.692, scale: 1 },
+                context: { type: "button", x: 0.929, y: 0.526, scale: 1 },
+                ability: { type: "button", x: 0.929, y: 0.726, scale: 1 }
             }
         }
     };

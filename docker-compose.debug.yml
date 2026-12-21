@@ -21,6 +21,7 @@ services:
       dockerfile: MyaKBiplane.Server/Dockerfile
       args:
         BUILD_CONFIGURATION: Debug
+        APP_VERSION: ${APP_VERSION:-0.0.0-dev}
     restart: unless-stopped
     env_file:
       - debug.env
@@ -44,6 +45,7 @@ services:
       dockerfile: MyaKBiplane.Client/Dockerfile
       args:
         BUILD_CONFIGURATION: Debug
+        APP_VERSION: ${APP_VERSION:-0.0.0-dev}
     restart: unless-stopped
     env_file:
       - debug.env

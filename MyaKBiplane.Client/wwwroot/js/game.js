@@ -1516,8 +1516,10 @@
         ctx.fillText(t("МАЯК"), cx, top - 38);
 
         // Счёт матча — прямо на башне, ниже фонаря: у верхней трети он
-        // сливался с галереей в одно тёмное пятно.
-        drawTowerScore(ctx, state, cx, top + (height * 0.56));
+        // сливался с галереей в одно тёмное пятно. В обучении счёт отключён.
+        if (!state.training) {
+            drawTowerScore(ctx, state, cx, top + (height * 0.56));
+        }
 
         ctx.restore();
     }

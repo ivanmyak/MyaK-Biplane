@@ -60,6 +60,12 @@ Telegram WebView ── HTTPS ──> GitHub Pages (клиент, Mini App)
 Мини-приложение можно открыть и по прямой ссылке вида
 `https://t.me/<bot_username>/<app_short_name>`.
 
+Приглашение из игры отправляет именно такую ссылку:
+`https://t.me/biplane_bot/myak_biplane?startapp=join_<код>_<класс>`. При запуске
+`telegram.js` читает `startapp`, а главная страница переходит в `play?mode=join&invite=1...`
+без перезагрузки — игра открывается внутри Telegram, а не в браузере. Длинный ручной код
+без сервера в `startapp` не помещается — для него остаётся прежняя ссылка GitHub Pages.
+
 ## 2. Сервер не нужен
 
 Игра работает полностью на GitHub Pages: матч с ботом считается в браузере, а сетевой

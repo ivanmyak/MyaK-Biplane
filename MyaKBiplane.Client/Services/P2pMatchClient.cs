@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.JSInterop;
 using MyaKBiplane.Core.Simulation;
 using MyaKBiplane.Game;
+using MyaKBiplane.Shared;
 using MyaKBiplane.Shared.Contracts;
 
 namespace MyaKBiplane.Client.Services;
@@ -80,7 +81,7 @@ public sealed class P2pMatchClient : IManualMatchClient
     {
         _configuration = configuration;
         _js = js;
-        _version = configuration["App:Version"] ?? "0.0.0";
+        _version = GameInfo.Version;
         _localizer = localizer;
     }
 

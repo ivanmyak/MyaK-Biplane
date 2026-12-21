@@ -1,0 +1,28 @@
+<Project>
+
+  <!--
+    Версия из git-истории: scripts/get-version.ps1 — единственный источник правил.
+    Явный /p:Version=... или /p:MyaKUseGitVersion=false отключают автоподсчёт
+    (CI и Docker передают версию явно).
+  -->
+  <PropertyGroup>
+    <MyaKPowerShell Condition="'$(MyaKPowerShell)' == '' and '$(OS)' == 'Windows_NT'">powershell</MyaKPowerShell>
+    <MyaKPowerShell Condition="'$(MyaKPowerShell)' == '' and '$(OS)' != 'Windows_NT'">pwsh</MyaKPowerShell>
+  </PropertyGroup>
+
+  <Target Name="MyaKComputeProjectVersion"
+          BeforeTargets="GetAssemblyVersion"
+          Condition="'$(MyaKUseGitVersion)' != 'false' and '$(Version)' == '0.0.0-dev' and Exists('$(MSBuildThisFileDirectory).git')">
+    <Exec Command="&quot;$(MyaKPowerShell)&quot; -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)scripts/get-version.ps1&quot; -Major $(MyaKVersionMajor)"
+          ConsoleToMSBuild="true"
+          EchoOff="true"
+          StandardOutputImportance="Low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_MyaKVersionLines" />
+    </Exec>
+    <PropertyGroup>
+      <_MyaKComputedVersion>$([System.String]::Copy('$(_MyaKVersionLines)').Trim())</_MyaKComputedVersion>
+      <Version>$(_MyaKComputedVersion)</Version>
+    </PropertyGroup>
+  </Target>
+
+</Project>

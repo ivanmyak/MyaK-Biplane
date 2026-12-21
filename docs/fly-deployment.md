@@ -145,24 +145,24 @@ Set-Location C:\Users\myaki\source\repos\MyaK-Biplane
 
 ### Версия сервера
 
-`get-version.ps1` считает версию так же, как CI считает для клиента. При деплое она пишется
-в секрет `App__Version`, и сервер возвращает её в `GET /` — поэтому клиент и сервер показывают
-одинаковую версию. Простой `flyctl deploy` этот секрет не обновит, поэтому **используйте готовый
-скрипт**:
+`get-version.ps1` — единственный источник версии и для клиента, и для сервера. При деплое она
+передаётся в `--build-arg APP_VERSION` и пишется в секрет `App__Version`, и сервер возвращает её
+в `GET /` — поэтому клиент и сервер показывают одинаковую версию. Простой `flyctl deploy` этот
+секрет не обновит, поэтому **используйте готовый скрипт**:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/deploy-fly.ps1
 ```
 
-Он делает три шага: считает версию, `--stage`-секрет `App__Version`, `fly deploy` из корня
-репозитория. Проверить совпадение можно так:
+Он считает версию, ставит `--stage`-секрет `App__Version` и запускает `fly deploy` с
+`--build-arg APP_VERSION`. Проверить совпадение можно так:
 
 ```powershell
 # версия на сервере
 (Invoke-RestMethod https://myak-biplane-server.fly.dev/).version
 
-# версия клиента на Pages
-(Invoke-RestMethod https://ivanmyak.github.io/MyaK-Biplane/appsettings.json).App.Version
+# ожидаемая версия из текущей git-истории
+powershell -ExecutionPolicy Bypass -File scripts/get-version.ps1
 ```
 
 Если файл лежит в другом месте, укажите его явно:

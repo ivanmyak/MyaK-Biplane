@@ -943,4 +943,283 @@
   <data name="Отдельно поддерживается Telegram Mini App: та же сборка открывается внутри Telegram на телефоне." xml:space="preserve">
     <value>A Telegram Mini App is supported as well: the same build opens inside Telegram on a phone.</value>
   </data>
+  <data name="Обучение" xml:space="preserve">
+    <value>Training</value>
+  </data>
+  <data name="Далее" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Современный: стик задаёт направление полёта, газ включается автоматически." xml:space="preserve">
+    <value>Modern: the stick sets the flight direction, throttle engages automatically.</value>
+  </data>
+  <data name="Классика: отдельный руль и кнопка газа, как раньше." xml:space="preserve">
+    <value>Classic: separate steering and throttle button, as before.</value>
+  </data>
+  <data name="Режим обучения" xml:space="preserve">
+    <value>Training mode</value>
+  </data>
+  <data name="Обычное обучение" xml:space="preserve">
+    <value>Normal training</value>
+  </data>
+  <data name="Воздушные мишени, атака бота до критического здоровья, катапультирование и возврат к маяку." xml:space="preserve">
+    <value>Aerial targets, a bot attack down to critical health, ejection and return to the beacon.</value>
+  </data>
+  <data name="Ас" xml:space="preserve">
+    <value>Ace</value>
+  </data>
+  <data name="Три задания по три попадания: купол парашюта, лётчик под куполом и бегущий лётчик." xml:space="preserve">
+    <value>Three tasks, three hits each: a parachute canopy, a pilot under the canopy and a running pilot.</value>
+  </data>
+  <data name="Обучение пройдено" xml:space="preserve">
+    <value>Training complete</value>
+  </data>
+  <data name="Все задания экспертного обучения выполнены." xml:space="preserve">
+    <value>All expert training tasks are complete.</value>
+  </data>
+  <data name="Вы освоили управление, катапультирование и возврат к маяку." xml:space="preserve">
+    <value>You have mastered flying, ejection and returning to the beacon.</value>
+  </data>
+  <data name="Повторить обучение" xml:space="preserve">
+    <value>Repeat training</value>
+  </data>
+  <data name="Задания Эксперт обучения" xml:space="preserve">
+    <value>Expert training tasks</value>
+  </data>
+  <data name="Сбейте купол парашюта" xml:space="preserve">
+    <value>Shoot down the parachute canopy</value>
+  </data>
+  <data name="Попадите в лётчика под куполом" xml:space="preserve">
+    <value>Hit the pilot under the canopy</value>
+  </data>
+  <data name="Уничтожьте бегущего лётчика" xml:space="preserve">
+    <value>Kill the running pilot</value>
+  </data>
+  <data name="Поразите воздушные мишени" xml:space="preserve">
+    <value>Hit the aerial targets</value>
+  </data>
+  <data name="Бот атакует" xml:space="preserve">
+    <value>The bot is attacking</value>
+  </data>
+  <data name="Уклоняйтесь, пока здоровье не упадёт до критического." xml:space="preserve">
+    <value>Dodge until your health drops to critical.</value>
+  </data>
+  <data name="Катапультируйтесь и вернитесь к маяку" xml:space="preserve">
+    <value>Eject and return to the beacon</value>
+  </data>
+  <data name="Раскройте парашют и добегите до башни-маяка." xml:space="preserve">
+    <value>Open the parachute and run to the beacon tower.</value>
+  </data>
+  <data name="Обучение управлению" xml:space="preserve">
+    <value>Controls training</value>
+  </data>
+  <data name="Управление аппаратом" xml:space="preserve">
+    <value>Aircraft controls</value>
+  </data>
+  <data name="Стрельба" xml:space="preserve">
+    <value>Firing</value>
+  </data>
+  <data name="Катапультирование и парашют" xml:space="preserve">
+    <value>Ejection and parachute</value>
+  </data>
+  <data name="Возврат к маяку" xml:space="preserve">
+    <value>Return to the beacon</value>
+  </data>
+  <data name="Ускорение и рывок" xml:space="preserve">
+    <value>Boost and dash</value>
+  </data>
+  <data name="Сессия остановлена до подтверждения." xml:space="preserve">
+    <value>The session is paused until you confirm.</value>
+  </data>
+  <data name="Понятно" xml:space="preserve">
+    <value>Got it</value>
+  </data>
+  <data name="Классика: руль направления и отдельная кнопка газа. На компьютере — W/S газ, A/D поворот; на экране — руль слева и газ справа." xml:space="preserve">
+    <value>Classic: separate steering and throttle. On a keyboard, W/S is throttle and A/D is steering; on screen, steering is on the left and throttle on the right.</value>
+  </data>
+  <data name="Современный режим: стик задаёт направление полёта, газ включается автоматически. На компьютере — W/S тяга, A/D поворот." xml:space="preserve">
+    <value>Modern mode: the stick sets the flight direction and throttle engages automatically. On a keyboard, W/S is throttle and A/D is steering.</value>
+  </data>
+  <data name="Стик или WASD задаёт движение, мышь или зона броска — направление. На экране слева 2D-стик движения." xml:space="preserve">
+    <value>The stick or WASD moves the aircraft; the mouse or throw zone sets the direction. On screen, the 2D movement stick is on the left.</value>
+  </data>
+  <data name="Огонь — кнопка X на экране, ЛКМ или F на компьютере. Очередь расходует патроны магазина." xml:space="preserve">
+    <value>Fire with X on screen, or the left mouse button or F on a computer. Each burst uses magazine rounds.</value>
+  </data>
+  <data name="Огонь — кнопка X на экране или ЛКМ на компьютере: удерживайте, чтобы зарядить копьё, наводите и отпустите для броска." xml:space="preserve">
+    <value>Fire with X on screen or the left mouse button on a computer: hold to charge the spear, aim, and release to throw.</value>
+  </data>
+  <data name="Перезарядка — кнопка R (или LB на геймпаде). В магазине 5 патронов: перезаряжайтесь, когда патроны закончились." xml:space="preserve">
+    <value>Reload with R (or LB on a gamepad). The magazine holds 5 rounds: reload when it runs empty.</value>
+  </data>
+  <data name="Копьё перезаряжается автоматически после броска — дождитесь окончания перезарядки." xml:space="preserve">
+    <value>The spear reloads automatically after a throw - wait for the reload to finish.</value>
+  </data>
+  <data name="Ускорение — кнопка B на экране, Пробел или B на геймпаде. После использования нужно дождаться кулдауна." xml:space="preserve">
+    <value>Boost with B on screen, Space, or B on a gamepad. Wait for the cooldown after using it.</value>
+  </data>
+  <data name="Рывок — кнопка B на экране, Пробел или B на геймпаде. После использования нужно дождаться кулдауна." xml:space="preserve">
+    <value>Dash with B on screen, Space, or B on a gamepad. Wait for the cooldown after using it.</value>
+  </data>
+  <data name="Катапультирование — кнопка Y на экране или E на компьютере. После выхода откройте парашют той же кнопкой Y (на компьютере — Пробел) и планируйте к земле." xml:space="preserve">
+    <value>Eject with Y on screen or E on a keyboard. After bailing out, open the parachute with the same Y button (Space on a keyboard) and glide to the ground.</value>
+  </data>
+  <data name="Приземлитесь и добегите до башни-маяка — там появится новый аппарат. Если аппарат уничтожен, можно дождаться возрождения." xml:space="preserve">
+    <value>Land and run to the beacon tower to get a new aircraft. If your aircraft is destroyed, you can wait for respawn.</value>
+  </data>
+  <data name="Попадайте по противнику" xml:space="preserve">
+    <value>Hit the opponent</value>
+  </data>
+  <data name="Уничтожьте аппарат противника" xml:space="preserve">
+    <value>Destroy the opponent's aircraft</value>
+  </data>
+  <data name="В обычном обучении противник не катапультируется." xml:space="preserve">
+    <value>In normal training the opponent does not eject.</value>
+  </data>
+  <data name="Тренировка управления, бой с ботом: попадания, катапультирование, возврат к маяку и уничтожение противника." xml:space="preserve">
+    <value>Controls training and a bot fight: hits, ejection, return to the beacon and destroying the opponent.</value>
+  </data>
+  <data name="Сначала обучение управлению, затем три задания по три попадания: купол парашюта, лётчик под куполом и бегущий лётчик." xml:space="preserve">
+    <value>Controls training first, then three tasks of three hits each: a parachute canopy, a pilot under the canopy and a running pilot.</value>
+  </data>
+  <data name="Вы освоили управление, катапультирование, возврат к маяку и уничтожили противника." xml:space="preserve">
+    <value>You have mastered flying, ejection and returning to the beacon, and destroyed the opponent.</value>
+  </data>
+  <data name="Тренировка приостановлена" xml:space="preserve">
+    <value>Practice paused</value>
+  </data>
+  <data name="Можно повторно отправить приглашение через Telegram, пока ждём соперника." xml:space="preserve">
+    <value>You can resend the Telegram invite while waiting for the opponent.</value>
+  </data>
+  <data name="Закончить тренировку" xml:space="preserve">
+    <value>End practice</value>
+  </data>
+  <data name="Управление" xml:space="preserve">
+    <value>Controls</value>
+  </data>
+  <data name="Задание" xml:space="preserve">
+    <value>Task</value>
+  </data>
+  <data name="Приступить" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="Полетите: измените тягу или поворот" xml:space="preserve">
+    <value>Fly: change the throttle or steering</value>
+  </data>
+  <data name="Полетите: используйте стик движения или WASD" xml:space="preserve">
+    <value>Fly: use the movement stick or WASD</value>
+  </data>
+  <data name="Выстрелите из биплана" xml:space="preserve">
+    <value>Fire the biplane</value>
+  </data>
+  <data name="Бросьте копьё" xml:space="preserve">
+    <value>Throw the spear</value>
+  </data>
+  <data name="Перезарядите магазин" xml:space="preserve">
+    <value>Reload the magazine</value>
+  </data>
+  <data name="Дождитесь окончания перезарядки копья" xml:space="preserve">
+    <value>Wait for the spear to finish reloading</value>
+  </data>
+  <data name="Используйте ускорение" xml:space="preserve">
+    <value>Use boost</value>
+  </data>
+  <data name="Выполните рывок" xml:space="preserve">
+    <value>Dash</value>
+  </data>
+  <data name="Катапультируйтесь и раскройте парашют" xml:space="preserve">
+    <value>Eject and open the parachute</value>
+  </data>
+  <data name="Вернитесь к маяку и возродитесь" xml:space="preserve">
+    <value>Return to the beacon and respawn</value>
+  </data>
+  <data name="ПК: W/S — газ, A/D — руль направления." xml:space="preserve">
+    <value>PC: W/S is throttle, A/D is steering.</value>
+  </data>
+  <data name="Смартфон: слева руль, справа {gas} — газ, {fire} — огонь." xml:space="preserve">
+    <value>Phone: steering on the left, {gas} on the right is throttle, {fire} is fire.</value>
+  </data>
+  <data name="Геймпад: левый стик — газ и поворот, {fire} — огонь." xml:space="preserve">
+    <value>Gamepad: left stick is throttle and steering, {fire} is fire.</value>
+  </data>
+  <data name="ПК: W/S — тяга, A/D — поворот, ЛКМ или F — огонь." xml:space="preserve">
+    <value>PC: W/S is throttle, A/D is steering, LMB or F is fire.</value>
+  </data>
+  <data name="Смартфон: слева стик направления, справа {fire} — огонь; газ включается автоматически." xml:space="preserve">
+    <value>Phone: direction stick on the left, {fire} on the right is fire; throttle is automatic.</value>
+  </data>
+  <data name="ПК: WASD — движение, мышь — прицел, ЛКМ — заряд и бросок копья." xml:space="preserve">
+    <value>PC: WASD moves, mouse aims, LMB charges and throws the spear.</value>
+  </data>
+  <data name="Смартфон: слева 2D-стик движения, справа зона броска." xml:space="preserve">
+    <value>Phone: 2D movement stick on the left, throw zone on the right.</value>
+  </data>
+  <data name="Геймпад: левый стик — движение, правый — прицел, {throw} — заряд и бросок." xml:space="preserve">
+    <value>Gamepad: left stick moves, right stick aims, {throw} charges and throws.</value>
+  </data>
+  <data name="ПК: ЛКМ или F — огонь, очередь расходует патроны." xml:space="preserve">
+    <value>PC: LMB or F fires; a burst uses magazine rounds.</value>
+  </data>
+  <data name="Смартфон: кнопка {fire} справа — огонь." xml:space="preserve">
+    <value>Phone: the {fire} button on the right fires.</value>
+  </data>
+  <data name="Геймпад: {fire} — огонь." xml:space="preserve">
+    <value>Gamepad: {fire} fires.</value>
+  </data>
+  <data name="ПК: удерживайте ЛКМ для заряда, наводите мышью и отпустите для броска." xml:space="preserve">
+    <value>PC: hold LMB to charge, aim with the mouse, and release to throw.</value>
+  </data>
+  <data name="Смартфон: удерживайте зону броска справа, наводите и отпустите." xml:space="preserve">
+    <value>Phone: hold the throw zone on the right, aim, and release.</value>
+  </data>
+  <data name="Геймпад: удерживайте {throw} для заряда, правый стик — направление, отпустите для броска." xml:space="preserve">
+    <value>Gamepad: hold {throw} to charge, the right stick aims, release to throw.</value>
+  </data>
+  <data name="ПК: R — перезарядка магазина (5 патронов)." xml:space="preserve">
+    <value>PC: R reloads the magazine (5 rounds).</value>
+  </data>
+  <data name="Смартфон: кнопка {reload} — перезарядка магазина (5 патронов)." xml:space="preserve">
+    <value>Phone: the {reload} button reloads the magazine (5 rounds).</value>
+  </data>
+  <data name="Геймпад: {reload} — перезарядка магазина (5 патронов)." xml:space="preserve">
+    <value>Gamepad: {reload} reloads the magazine (5 rounds).</value>
+  </data>
+  <data name="Копьё перезаряжается автоматически после броска — дождитесь окончания." xml:space="preserve">
+    <value>The spear reloads automatically after a throw - wait for it to finish.</value>
+  </data>
+  <data name="ПК: Пробел — ускорение, после использования нужен кулдаун." xml:space="preserve">
+    <value>PC: Space boosts; wait for the cooldown afterwards.</value>
+  </data>
+  <data name="Смартфон: кнопка {boost} справа — ускорение; после использования нужен кулдаун." xml:space="preserve">
+    <value>Phone: the {boost} button on the right boosts; wait for the cooldown afterwards.</value>
+  </data>
+  <data name="Геймпад: {boost} — ускорение; после использования нужен кулдаун." xml:space="preserve">
+    <value>Gamepad: {boost} boosts; wait for the cooldown afterwards.</value>
+  </data>
+  <data name="ПК: Пробел — рывок, после использования нужен кулдаун." xml:space="preserve">
+    <value>PC: Space dashes; wait for the cooldown afterwards.</value>
+  </data>
+  <data name="Смартфон: кнопка {dash} справа — рывок; после использования нужен кулдаун." xml:space="preserve">
+    <value>Phone: the {dash} button on the right dashes; wait for the cooldown afterwards.</value>
+  </data>
+  <data name="Геймпад: {dash} — рывок; после использования нужен кулдаун." xml:space="preserve">
+    <value>Gamepad: {dash} dashes; wait for the cooldown afterwards.</value>
+  </data>
+  <data name="ПК: E — катапультироваться, Пробел — раскрыть парашют." xml:space="preserve">
+    <value>PC: E ejects, Space opens the parachute.</value>
+  </data>
+  <data name="Смартфон: {eject} справа — выпрыгнуть и раскрыть купол." xml:space="preserve">
+    <value>Phone: {eject} on the right ejects and opens the canopy.</value>
+  </data>
+  <data name="Геймпад: {eject} — выпрыгнуть и раскрыть купол." xml:space="preserve">
+    <value>Gamepad: {eject} ejects and opens the canopy.</value>
+  </data>
+  <data name="ПК: приземлитесь и добегите до башни-маяка клавишами A/D." xml:space="preserve">
+    <value>PC: land and run to the beacon tower with A/D.</value>
+  </data>
+  <data name="Смартфон: приземлитесь и бегите к башне-маяку стиком влево/вправо." xml:space="preserve">
+    <value>Phone: land and run to the beacon tower with the left/right stick.</value>
+  </data>
+  <data name="Геймпад: приземлитесь и бегите к башне-маяку левым стиком." xml:space="preserve">
+    <value>Gamepad: land and run to the beacon tower with the left stick.</value>
+  </data>
 </root>

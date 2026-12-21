@@ -37,17 +37,24 @@ public sealed class GameSession
     /// <param name="settings">Настройки комнаты. Если не заданы, используются стандартные.</param>
     /// <param name="opponentKind">Аппарат бота. По умолчанию — противоположный класс.</param>
     /// <param name="difficulty">Сложность управления ботом.</param>
+    /// <param name="endlessScore">Не завершать матч по достижении лимита очков.</param>
+    /// <param name="training">Режим обучения или <see cref="TrainingMode.None"/>.</param>
     public GameSession(
         PlaneKind playerKind,
         int seed = 0,
         RoomSettings? settings = null,
         PlaneKind? opponentKind = null,
-        BotDifficulty difficulty = BotDifficulty.Normal)
+        BotDifficulty difficulty = BotDifficulty.Normal,
+        bool endlessScore = false,
+        TrainingMode training = TrainingMode.None)
     {
         PlayerKind = playerKind;
         BotKind = opponentKind ?? GameWorld.Opposite(playerKind);
         Settings = (settings ?? RoomSettings.Default).Normalized();
-        _world = new GameWorld(Settings.ToBalance(), seed: seed, rules: Settings.ToMatchRules());
+        _world = new GameWorld(
+            Settings.ToBalance(),
+            seed: seed,
+            rules: Settings.ToMatchRules() with { EndlessScore = endlessScore, Training = training });
         _bot = new BotController(seed + 1, _world.Balance, difficulty);
         Reset(playerKind);
     }
@@ -78,6 +85,11 @@ public sealed class GameSession
         _pendingEvents.Clear();
         _accumulator = 0f;
     }
+
+    /// <summary>
+    /// Подтверждает текущее окно обучения управлению.
+    /// </summary>
+    public void ConfirmTrainingIntro() => _world.ConfirmTrainingIntro();
 
     /// <summary>
     /// Обновляет сессию на основе ввода игрока и прошедшего времени.

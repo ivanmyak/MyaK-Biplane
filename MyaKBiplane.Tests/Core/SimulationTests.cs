@@ -825,6 +825,41 @@ public sealed class PilotTests
     }
 
     /// <summary>
+    /// Лётчик, как и аппарат, переходит через край мира на противоположную сторону.
+    /// </summary>
+    [Fact]
+    public void FreePilot_WrapsAcrossWorldEdges()
+    {
+        var world = new GameWorld(seed: 29);
+        world.Reset(PlaneKind.Biplane, PlaneKind.Pterodactyl, secondIsBot: false);
+        TestSetup.ReadyPlane(world, 0);
+        TestSetup.ReadyPlane(world, 1);
+        world.Step(new PlayerInput { Eject = true }, default, 1f / 60f);
+
+        var pilot = world.Pilot(0);
+        pilot.State = PilotState.Falling;
+        pilot.Position = new Vector2(1f, 200f);
+        pilot.Velocity = new Vector2(-120f, 0f);
+        world.Step(default, default, 1f / 60f);
+
+        Assert.InRange(pilot.Position.X, GameBalance.WorldWidth - 5f, GameBalance.WorldWidth);
+
+        pilot.State = PilotState.OnGround;
+        pilot.Position = new Vector2(1f, GameBalance.GroundY - GameBalance.PilotRadius);
+        pilot.Velocity = Vector2.Zero;
+        world.Step(new PlayerInput { MoveX = -1f }, default, 1f / 60f);
+
+        Assert.InRange(pilot.Position.X, GameBalance.WorldWidth - 5f, GameBalance.WorldWidth);
+
+        pilot.State = PilotState.Parachuting;
+        pilot.Position = new Vector2(GameBalance.WorldWidth - 1f, 300f);
+        pilot.Velocity = new Vector2(120f, GameBalance.PilotParachuteFallSpeed);
+        world.Step(default, default, 1f / 60f);
+
+        Assert.InRange(pilot.Position.X, 0f, 5f);
+    }
+
+    /// <summary>
     /// Одинаковые классы аппаратов допустимы в сетевом матче без бота.
     /// </summary>
     [Fact]
@@ -1098,6 +1133,35 @@ public sealed class BotAndSessionTests
     }
 
     /// <summary>
+    /// Бесконечный счёт не завершает матч даже после превышения лимита очков.
+    /// </summary>
+    [Fact]
+    public void EndlessScore_DoesNotFinishMatch()
+    {
+        var world = new GameWorld(
+            seed: 32,
+            rules: new MatchRules { ScoreToWin = 1, EndlessScore = true });
+        world.Reset(PlaneKind.Biplane, PlaneKind.Pterodactyl, secondIsBot: false);
+
+        for (var kill = 0; kill < 2; kill++)
+        {
+            var target = world.ActivePlane(1);
+            Assert.NotNull(target);
+            target!.ProtectionRemaining = 0f;
+            world.ApplyDamage(target, 0, GameBalance.MaxHealth, target.Position);
+
+            for (var step = 0; step < 600 && world.ActivePlane(1) is null; step++)
+            {
+                world.Step(default, default, 1f / 60f);
+            }
+        }
+
+        Assert.Equal(MatchStatus.Playing, world.Status);
+        Assert.Equal(-1, world.WinnerSlot);
+        Assert.Equal(2, world.Score(0));
+    }
+
+    /// <summary>
     /// Снимок сессии должен содержать оба аппарата и размеры мира.
     /// </summary>
     [Fact]
@@ -1143,5 +1207,729 @@ public sealed class BotAndSessionTests
         Assert.Equal(first.Score(0), second.Score(0));
         Assert.Equal(first.Score(1), second.Score(1));
         Assert.Equal(first.Status, second.Status);
+    }
+}
+
+/// <summary>
+/// Проверки обычного и экспертного обучения.
+/// </summary>
+public sealed class TrainingTests
+{
+    /// <summary>
+    /// Текущие этапы ввода обучения управлению в порядке прохождения.
+    /// </summary>
+    private static readonly TrainingIntroStage[] TrainingIntroStages =
+    [
+        TrainingIntroStage.Controls,
+        TrainingIntroStage.Fire,
+        TrainingIntroStage.Reload,
+        TrainingIntroStage.Boost,
+        TrainingIntroStage.EjectParachute,
+        TrainingIntroStage.Respawn
+    ];
+
+    /// <summary>
+    /// Подтверждает открытое информационное окно текущего этапа.
+    /// </summary>
+    /// <param name="world">Мир обучения.</param>
+    /// <param name="expected">Ожидаемый этап.</param>
+    private static void ConfirmTrainingPrompt(GameWorld world, TrainingIntroStage expected)
+    {
+        Assert.Equal(expected, world.TrainingIntroStage);
+        Assert.True(world.IsTrainingIntroPromptOpen);
+        Assert.Equal(TrainingIntroPhase.Prompt, world.TrainingIntroPhase);
+
+        world.ConfirmTrainingIntro();
+
+        Assert.Equal(TrainingIntroPhase.Action, world.TrainingIntroPhase);
+        Assert.False(world.IsTrainingIntroPromptOpen);
+        Assert.True(world.IsTrainingIntroActionActive);
+        Assert.Equal(expected, world.TrainingIntroStage);
+    }
+
+    /// <summary>
+    /// Выполняет ключевое действие этапа после подтверждения его окна.
+    /// </summary>
+    /// <param name="world">Мир обучения.</param>
+    /// <param name="stage">Текущий этап.</param>
+    /// <param name="kind">Класс аппарата игрока.</param>
+    private static void PerformTrainingIntroAction(
+        GameWorld world,
+        TrainingIntroStage stage,
+        PlaneKind kind)
+    {
+        switch (stage)
+        {
+            case TrainingIntroStage.Controls:
+                world.Step(
+                    kind == PlaneKind.Biplane
+                        ? new PlayerInput { Thrust = 1f }
+                        : new PlayerInput { MoveX = 1f },
+                    default,
+                    1f / 60f);
+                break;
+
+            case TrainingIntroStage.Fire:
+                world.Step(new PlayerInput { Fire = true }, default, 1f / 60f);
+
+                if (kind == PlaneKind.Pterodactyl)
+                {
+                    // Копьё бросается в момент отпускания огня после заряда.
+                    world.Step(default, default, 1f / 60f);
+                }
+
+                break;
+
+            case TrainingIntroStage.Reload:
+                for (var step = 0; step < 400
+                    && world.TrainingIntroStage == TrainingIntroStage.Reload; step++)
+                {
+                    // Удерживаем аппарат в воздухе, чтобы проверять именно
+                    // перезарядку, а не падение на землю.
+                    KeepPlayerAirborne(world);
+                    world.Step(
+                        kind == PlaneKind.Biplane
+                            ? new PlayerInput { Reload = true }
+                            : default,
+                        default,
+                        1f / 60f);
+                }
+
+                break;
+
+            case TrainingIntroStage.Boost:
+                world.Step(new PlayerInput { Ability = true }, default, 1f / 60f);
+                break;
+
+            case TrainingIntroStage.EjectParachute:
+                world.Step(new PlayerInput { Eject = true }, default, 1f / 60f);
+                Assert.Equal(PilotState.Falling, world.Pilot(0).State);
+                world.Step(new PlayerInput { Parachute = true }, default, 1f / 60f);
+                Assert.Equal(PilotState.Parachuting, world.Pilot(0).State);
+                break;
+
+            case TrainingIntroStage.Respawn:
+                var pilot = world.Pilot(0);
+                pilot.State = PilotState.OnGround;
+                pilot.Position = new Vector2(
+                    GameBalance.TowerX,
+                    GameBalance.GroundY - GameBalance.PilotRadius);
+                pilot.Velocity = Vector2.Zero;
+                world.Step(default, default, 1f / 60f);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Возвращает аппарат игрока в безопасную точку, не меняя этап обучения.
+    /// </summary>
+    /// <param name="world">Мир обучения.</param>
+    private static void KeepPlayerAirborne(GameWorld world)
+    {
+        var plane = world.ActivePlane(0);
+
+        if (plane is not null)
+        {
+            plane.Position = new Vector2(500f, 200f);
+            plane.Velocity = Vector2.Zero;
+        }
+    }
+
+    /// <summary>
+    /// Проводит обучение управлению через подтверждение всех окон и выполнение
+    /// всех заданий, включая возврат к маяку и запуск боя с ботом.
+    /// </summary>
+    /// <param name="world">Мир обучения.</param>
+    private static void CompleteTrainingIntro(GameWorld world)
+    {
+        var plane = TestSetup.ReadyPlane(world, 0);
+        var kind = plane.Kind;
+
+        foreach (var stage in TrainingIntroStages)
+        {
+            ConfirmTrainingPrompt(world, stage);
+            PerformTrainingIntroAction(world, stage, kind);
+
+            if (stage != TrainingIntroStage.Respawn)
+            {
+                Assert.True(world.IsTrainingIntroPromptOpen);
+                Assert.Equal(TrainingIntroPhase.Prompt, world.TrainingIntroPhase);
+            }
+        }
+
+        Assert.False(world.IsTrainingIntroActive);
+        Assert.Equal(TrainingIntroStage.None, world.TrainingIntroStage);
+        Assert.Equal(TrainingIntroPhase.None, world.TrainingIntroPhase);
+        Assert.NotNull(world.ActivePlane(1));
+    }
+
+    /// <summary>
+    /// На вводном этапе мир замирает до подтверждения окна, а затем не
+    /// переходит к следующему этапу без выполнения ключевого действия.
+    /// </summary>
+    /// <param name="mode">Режим обучения.</param>
+    /// <param name="kind">Класс аппарата игрока.</param>
+    [Theory]
+    [InlineData(TrainingMode.Normal, PlaneKind.Biplane)]
+    [InlineData(TrainingMode.Normal, PlaneKind.Pterodactyl)]
+    [InlineData(TrainingMode.Expert, PlaneKind.Biplane)]
+    [InlineData(TrainingMode.Expert, PlaneKind.Pterodactyl)]
+    public void TrainingIntro_StopsWorldUntilEachStageConfirmedAndActionDone(
+        TrainingMode mode,
+        PlaneKind kind)
+    {
+        var world = new GameWorld(seed: 40, rules: new MatchRules { Training = mode });
+        world.Reset(kind, GameWorld.Opposite(kind), secondIsBot: true);
+        var player = TestSetup.ReadyPlane(world, 0);
+        var start = player.Position;
+
+        Assert.Equal(TrainingIntroStage.Controls, world.TrainingIntroStage);
+        Assert.True(world.IsTrainingIntroActive);
+        Assert.True(world.IsTrainingIntroPromptOpen);
+        Assert.Null(world.ActivePlane(1));
+
+        var everyInput = new PlayerInput
+        {
+            Thrust = 1f,
+            Turn = 1f,
+            MoveX = 1f,
+            MoveY = 1f,
+            Fire = true,
+            Reload = true,
+            Ability = true,
+            Eject = true,
+            Parachute = true
+        };
+
+        foreach (var stage in TrainingIntroStages)
+        {
+            Assert.Equal(stage, world.TrainingIntroStage);
+            Assert.True(world.IsTrainingIntroPromptOpen);
+
+            var elapsed = world.Elapsed;
+            var position = player.Position;
+
+            world.Step(everyInput, default, 1f / 60f);
+
+            Assert.Equal(elapsed, world.Elapsed);
+            Assert.Equal(position, player.Position);
+            Assert.Equal(stage, world.TrainingIntroStage);
+            Assert.True(world.IsTrainingIntroPromptOpen);
+            Assert.Null(world.ActivePlane(1));
+
+            world.ConfirmTrainingIntro();
+
+            Assert.True(world.IsTrainingIntroActionActive);
+            Assert.False(world.IsTrainingIntroPromptOpen);
+
+            // Без ключевого действия этап не завершается, даже если мир уже идёт.
+            world.Step(default, default, 1f / 60f);
+
+            Assert.Equal(stage, world.TrainingIntroStage);
+            Assert.True(world.IsTrainingIntroActionActive);
+            Assert.True(world.Elapsed > elapsed);
+            Assert.Null(world.ActivePlane(1));
+
+            PerformTrainingIntroAction(world, stage, kind);
+
+            if (stage != TrainingIntroStage.Respawn)
+            {
+                Assert.True(world.IsTrainingIntroPromptOpen);
+                Assert.Equal(TrainingIntroPhase.Prompt, world.TrainingIntroPhase);
+            }
+        }
+
+        Assert.False(world.IsTrainingIntroActive);
+        Assert.Equal(TrainingIntroStage.None, world.TrainingIntroStage);
+        Assert.Equal(TrainingIntroPhase.None, world.TrainingIntroPhase);
+        var target = world.ActivePlane(1);
+
+        Assert.NotNull(target);
+
+        if (mode == TrainingMode.Normal)
+        {
+            Assert.Equal(TrainingNormalStage.AerialTargets, world.NormalTrainingStage);
+            Assert.Equal(0f, target!.ProtectionRemaining);
+        }
+        else
+        {
+            Assert.Equal(TrainingNormalStage.None, world.NormalTrainingStage);
+        }
+    }
+
+    /// <summary>
+    /// Обычное обучение: после вводных окон пять попаданий по мишени переводят
+    /// на атаку бота, бот доводит здоровье до 15%, катапульта и возврат к маяку
+    /// возрождают игрока для финального уничтожения противника без его катапульты
+    /// и без начисления очков.
+    /// </summary>
+    [Fact]
+    public void NormalTraining_TargetsAttackAndReturnComplete()
+    {
+        var world = new GameWorld(
+            seed: 41,
+            rules: new MatchRules { Training = TrainingMode.Normal });
+        world.Reset(PlaneKind.Biplane, PlaneKind.Pterodactyl, secondIsBot: false);
+        CompleteTrainingIntro(world);
+        var player = TestSetup.ReadyPlane(world, 0);
+        var target = world.ActivePlane(1)!;
+
+        Assert.Equal(0f, target.ProtectionRemaining);
+        Assert.Equal(TrainingNormalStage.AerialTargets, world.NormalTrainingStage);
+
+        for (var hit = 0; hit < GameWorld.TrainingTargetGoal; hit++)
+        {
+            world.ApplyDamage(target, 0, 10f, target.Position);
+        }
+
+        Assert.Equal(TrainingNormalStage.BotAttack, world.NormalTrainingStage);
+        Assert.Equal(GameWorld.TrainingTargetGoal, world.TrainingTargetHits);
+        Assert.Equal(0, world.Score(0));
+        Assert.Equal(MatchStatus.Playing, world.Status);
+
+        for (var hit = 0; hit < 10 && world.NormalTrainingStage == TrainingNormalStage.BotAttack; hit++)
+        {
+            world.ApplyDamage(player, 1, GameBalance.MaxHealth, player.Position);
+        }
+
+        Assert.Equal(TrainingNormalStage.EjectReturn, world.NormalTrainingStage);
+        Assert.Equal(
+            GameBalance.MaxHealth * GameWorld.TrainingCriticalHealthFraction,
+            player.Health,
+            2);
+        Assert.Equal(0, world.Score(1));
+
+        var pilot = world.Pilot(0);
+        world.Step(new PlayerInput { Eject = true }, default, 1f / 60f);
+
+        Assert.Equal(PilotState.Falling, pilot.State);
+
+        pilot.State = PilotState.OnGround;
+        pilot.Position = new Vector2(GameBalance.TowerX, GameBalance.GroundY - GameBalance.PilotRadius);
+        pilot.Velocity = Vector2.Zero;
+        world.Step(default, default, 1f / 60f);
+
+        Assert.Equal(TrainingNormalStage.DestroyEnemy, world.NormalTrainingStage);
+        Assert.Equal(MatchStatus.Playing, world.Status);
+        Assert.NotNull(world.ActivePlane(0));
+
+        var enemy = world.ActivePlane(1)!;
+        world.ApplyDamage(enemy, 0, GameBalance.MaxHealth, enemy.Position);
+
+        Assert.Equal(TrainingNormalStage.Completed, world.NormalTrainingStage);
+        Assert.Equal(MatchStatus.Finished, world.Status);
+        Assert.Equal(0, world.WinnerSlot);
+        Assert.Equal(0, world.Score(0));
+        Assert.Equal(0, world.Score(1));
+        Assert.Null(world.ActivePlane(1));
+
+        var botPilot = world.Pilot(1);
+        Assert.Equal(PilotState.WaitingRespawn, botPilot.State);
+        Assert.DoesNotContain(
+            world.Events,
+            gameEvent => gameEvent.Type == GameEventType.Eject && gameEvent.Slot == 1);
+    }
+
+    /// <summary>
+    /// Катапультирование в обычном обучении до критического здоровья сразу
+    /// переводит бота в пассивный режим.
+    /// </summary>
+    [Fact]
+    public void NormalTraining_EarlyEjectSkipsAttack()
+    {
+        var world = new GameWorld(
+            seed: 42,
+            rules: new MatchRules { Training = TrainingMode.Normal });
+        world.Reset(PlaneKind.Biplane, PlaneKind.Pterodactyl, secondIsBot: false);
+        CompleteTrainingIntro(world);
+        var player = TestSetup.ReadyPlane(world, 0);
+        var target = world.ActivePlane(1)!;
+
+        for (var hit = 0; hit < GameWorld.TrainingTargetGoal; hit++)
+        {
+            world.ApplyDamage(target, 0, 10f, target.Position);
+        }
+
+        Assert.Equal(TrainingNormalStage.BotAttack, world.NormalTrainingStage);
+
+        world.Step(new PlayerInput { Eject = true }, default, 1f / 60f);
+
+        Assert.Equal(TrainingNormalStage.EjectReturn, world.NormalTrainingStage);
+        Assert.Equal(PilotState.Falling, world.Pilot(0).State);
+        Assert.Equal(GameBalance.MaxHealth, player.Health, 2);
+    }
+
+    /// <summary>
+    /// В фазе атаки обычного обучения настоящий бот доводит здоровье игрока
+    /// до критического значения и переводит обучение к катапультированию.
+    /// </summary>
+    /// <param name="playerKind">Класс аппарата игрока.</param>
+    /// <param name="botKind">Класс аппарата бота.</param>
+    [Theory]
+    [InlineData(PlaneKind.Biplane, PlaneKind.Pterodactyl)]
+    [InlineData(PlaneKind.Pterodactyl, PlaneKind.Biplane)]
+    public void NormalTraining_BotAttackDamagesPlayerToCriticalHealth(
+        PlaneKind playerKind,
+        PlaneKind botKind)
+    {
+        var world = new GameWorld(
+            seed: 51,
+            rules: new MatchRules { Training = TrainingMode.Normal });
+        world.Reset(playerKind, botKind, secondIsBot: false);
+        CompleteTrainingIntro(world);
+        var player = TestSetup.ReadyPlane(world, 0);
+        var target = world.ActivePlane(1)!;
+
+        for (var hit = 0; hit < GameWorld.TrainingTargetGoal; hit++)
+        {
+            world.ApplyDamage(target, 0, 10f, target.Position);
+        }
+
+        Assert.Equal(TrainingNormalStage.BotAttack, world.NormalTrainingStage);
+        var bot = new BotController(seed: 52, world.Balance);
+        var holdPosition = new Vector2(500f, 320f);
+
+        for (var step = 0; step < 1800
+            && world.NormalTrainingStage == TrainingNormalStage.BotAttack; step++)
+        {
+            // Держим аппарат игрока на месте, чтобы проверять именно атаку бота.
+            player.Position = holdPosition;
+            player.Velocity = Vector2.Zero;
+            world.Step(default, bot.Update(world, 1f / 60f), 1f / 60f);
+        }
+
+        Assert.Equal(TrainingNormalStage.EjectReturn, world.NormalTrainingStage);
+        Assert.Equal(
+            GameBalance.MaxHealth * GameWorld.TrainingCriticalHealthFraction,
+            player.Health,
+            2);
+    }
+
+    /// <summary>
+    /// В финальном бою обычного обучения падение бота не завершает обучение
+    /// и не запускает катапульту: бот возрождается, а бой продолжается.
+    /// </summary>
+    [Fact]
+    public void NormalTraining_BotCrashDoesNotCompleteOrEjectAndRespawns()
+    {
+        var world = new GameWorld(
+            seed: 48,
+            rules: new MatchRules { Training = TrainingMode.Normal });
+        world.Reset(PlaneKind.Biplane, PlaneKind.Pterodactyl, secondIsBot: false);
+        CompleteTrainingIntro(world);
+        var player = TestSetup.ReadyPlane(world, 0);
+        var target = world.ActivePlane(1)!;
+
+        for (var hit = 0; hit < GameWorld.TrainingTargetGoal; hit++)
+        {
+            world.ApplyDamage(target, 0, 10f, target.Position);
+        }
+
+        world.Step(new PlayerInput { Eject = true }, default, 1f / 60f);
+        var pilot = world.Pilot(0);
+        pilot.State = PilotState.OnGround;
+        pilot.Position = new Vector2(GameBalance.TowerX, GameBalance.GroundY - GameBalance.PilotRadius);
+        pilot.Velocity = Vector2.Zero;
+        world.Step(default, default, 1f / 60f);
+        Assert.Equal(TrainingNormalStage.DestroyEnemy, world.NormalTrainingStage);
+
+        var enemy = world.ActivePlane(1)!;
+        enemy.EntryRemaining = 0f;
+        enemy.ProtectionRemaining = 0f;
+        enemy.Position = new Vector2(GameBalance.TowerX, GameBalance.GroundY - enemy.Radius + 0.5f);
+        enemy.Velocity = new Vector2(0f, 120f);
+        world.Step(default, default, 1f / 60f);
+
+        Assert.Null(world.ActivePlane(1));
+        Assert.Equal(TrainingNormalStage.DestroyEnemy, world.NormalTrainingStage);
+        Assert.Equal(MatchStatus.Playing, world.Status);
+        Assert.Equal(PilotState.WaitingRespawn, world.Pilot(1).State);
+        Assert.Contains(
+            world.Events,
+            gameEvent => gameEvent.Type == GameEventType.Crash && gameEvent.Slot == 1);
+        Assert.DoesNotContain(
+            world.Events,
+            gameEvent => gameEvent.Type == GameEventType.Eject && gameEvent.Slot == 1);
+
+        for (var step = 0; step < 180 && world.ActivePlane(1) is null; step++)
+        {
+            world.Step(default, default, 1f / 60f);
+        }
+
+        Assert.NotNull(world.ActivePlane(1));
+        Assert.Equal(TrainingNormalStage.DestroyEnemy, world.NormalTrainingStage);
+        Assert.Equal(MatchStatus.Playing, world.Status);
+        Assert.DoesNotContain(
+            world.Events,
+            gameEvent => gameEvent.Type == GameEventType.Eject && gameEvent.Slot == 1);
+    }
+
+    /// <summary>
+    /// В финальном бою обычного обучения бот уверенно держится в воздухе,
+    /// не разбивается и не катапультируется.
+    /// </summary>
+    /// <param name="playerKind">Класс аппарата игрока.</param>
+    /// <param name="botKind">Класс аппарата бота.</param>
+    [Theory]
+    [InlineData(PlaneKind.Biplane, PlaneKind.Pterodactyl)]
+    [InlineData(PlaneKind.Pterodactyl, PlaneKind.Biplane)]
+    public void NormalTraining_BotStaysAirborneAndDoesNotEjectInFinalFight(
+        PlaneKind playerKind,
+        PlaneKind botKind)
+    {
+        var world = new GameWorld(
+            seed: 49,
+            rules: new MatchRules { Training = TrainingMode.Normal });
+        world.Reset(playerKind, botKind, secondIsBot: false);
+        CompleteTrainingIntro(world);
+        TestSetup.ReadyPlane(world, 0);
+        var target = world.ActivePlane(1)!;
+
+        for (var hit = 0; hit < GameWorld.TrainingTargetGoal; hit++)
+        {
+            world.ApplyDamage(target, 0, 10f, target.Position);
+        }
+
+        world.Step(new PlayerInput { Eject = true }, default, 1f / 60f);
+        var pilot = world.Pilot(0);
+        pilot.State = PilotState.OnGround;
+        pilot.Position = new Vector2(GameBalance.TowerX, GameBalance.GroundY - GameBalance.PilotRadius);
+        pilot.Velocity = Vector2.Zero;
+        world.Step(default, default, 1f / 60f);
+        Assert.Equal(TrainingNormalStage.DestroyEnemy, world.NormalTrainingStage);
+
+        var bot = new BotController(seed: 50, world.Balance);
+
+        for (var step = 0; step < 1200; step++)
+        {
+            var botInput = bot.Update(world, 1f / 60f);
+            world.Step(default, botInput, 1f / 60f);
+
+            Assert.DoesNotContain(
+                world.Events,
+                gameEvent => gameEvent.Slot == 1
+                    && gameEvent.Type is GameEventType.Crash or GameEventType.Eject);
+            Assert.Equal(TrainingNormalStage.DestroyEnemy, world.NormalTrainingStage);
+            Assert.NotEqual(MatchStatus.Finished, world.Status);
+        }
+
+        Assert.NotNull(world.ActivePlane(1));
+    }
+
+    /// <summary>
+    /// Экспертное обучение считает три задания по три попадания и завершается
+    /// после уничтожения бегущего лётчика в третий раз.
+    /// </summary>
+    [Fact]
+    public void ExpertTraining_CountsTasksAndCompletes()
+    {
+        var world = new GameWorld(
+            seed: 43,
+            rules: new MatchRules { Training = TrainingMode.Expert });
+        world.Reset(PlaneKind.Biplane, PlaneKind.Pterodactyl, secondIsBot: false);
+        CompleteTrainingIntro(world);
+        var shooter = TestSetup.ReadyPlane(world, 0);
+        var botPlane = TestSetup.ReadyPlane(world, 1);
+        world.Step(default, new PlayerInput { Eject = true }, 1f / 60f);
+
+        var abandoned = Assert.Single(world.Planes, plane => plane.Slot == 1 && plane.IsAbandoned);
+        abandoned.Position = new Vector2(250f, 120f);
+        abandoned.Velocity = Vector2.Zero;
+        var pilot = world.Pilot(1);
+
+        // Три попадания по куполу.
+        for (var round = 0; round < GameWorld.ExpertTaskGoal; round++)
+        {
+            pilot.State = PilotState.Parachuting;
+            pilot.IsParachuteBroken = false;
+            pilot.Position = new Vector2(900f, 400f);
+            pilot.Velocity = new Vector2(0f, GameBalance.PilotParachuteFallSpeed);
+            var expected = world.ExpertCanopyHits + 1;
+            Shoot(world, shooter, new Vector2(964f, 367f), () => world.ExpertCanopyHits >= expected);
+            Assert.Equal(expected, world.ExpertCanopyHits);
+        }
+
+        // Три попадания по лётчику под парашютом.
+        for (var round = 0; round < GameWorld.ExpertTaskGoal; round++)
+        {
+            pilot.State = PilotState.Parachuting;
+            pilot.IsParachuteBroken = false;
+            pilot.Position = new Vector2(900f, 400f);
+            pilot.Velocity = new Vector2(0f, GameBalance.PilotParachuteFallSpeed);
+            var expected = world.ExpertParachuteHits + 1;
+            Shoot(world, shooter, new Vector2(964f, 400f), () => world.ExpertParachuteHits >= expected);
+            Assert.Equal(expected, world.ExpertParachuteHits);
+            Assert.Equal(PilotState.WaitingRespawn, pilot.State);
+        }
+
+        // Три уничтожения бегущего лётчика.
+        for (var round = 0; round < GameWorld.ExpertTaskGoal; round++)
+        {
+            pilot.State = PilotState.OnGround;
+            pilot.Position = new Vector2(900f, GameBalance.GroundY - GameBalance.PilotRadius);
+            pilot.Velocity = Vector2.Zero;
+            var expected = world.ExpertGroundHits + 1;
+            Shoot(
+                world,
+                shooter,
+                new Vector2(900f, 500f),
+                () => world.ExpertGroundHits >= expected,
+                MathF.PI / 2f);
+            Assert.Equal(expected, world.ExpertGroundHits);
+        }
+
+        Assert.Equal(MatchStatus.Finished, world.Status);
+        Assert.Equal(0, world.WinnerSlot);
+        Assert.Equal(0, world.Score(0));
+        Assert.Equal(0, world.Score(1));
+        Assert.True(SnapshotFactory.Create(world, 0, "finished").Training!.Completed);
+    }
+
+    /// <summary>
+    /// В экспертном обучении бот летает под защитой, затем выбрасывается
+    /// к центру своей стороны, раскрывает парашют и бежит к башне.
+    /// </summary>
+    [Fact]
+    public void ExpertTraining_BotEjectsAfterProtectionAndRunsToTower()
+    {
+        var world = new GameWorld(
+            seed: 44,
+            rules: new MatchRules { Training = TrainingMode.Expert });
+        world.Reset(PlaneKind.Biplane, PlaneKind.Pterodactyl, secondIsBot: true);
+        CompleteTrainingIntro(world);
+        TestSetup.ReadyPlane(world, 0);
+        var botPlane = world.ActivePlane(1)!;
+        botPlane.EntryRemaining = 0f;
+        botPlane.ProtectionRemaining = 0.5f;
+        botPlane.Position = new Vector2(GameBalance.TowerX + GameBalance.SpawnOffsetX, 300f);
+        botPlane.Velocity = Vector2.Zero;
+        var bot = new BotController(seed: 45, world.Balance);
+
+        Assert.False(bot.Update(world, 1f / 60f).Eject);
+
+        botPlane.ProtectionRemaining = 0f;
+        var ejectInput = bot.Update(world, 1f / 60f);
+        Assert.True(ejectInput.Eject);
+
+        world.Step(default, ejectInput, 1f / 60f);
+
+        Assert.Null(world.ActivePlane(1));
+        var pilot = world.Pilot(1);
+        Assert.Equal(PilotState.Falling, pilot.State);
+        Assert.True(pilot.Velocity.X > 0f);
+
+        var openInput = bot.Update(world, 1f / 60f);
+        Assert.True(openInput.Parachute);
+        world.Step(default, openInput, 1f / 60f);
+        Assert.Equal(PilotState.Parachuting, pilot.State);
+
+        for (var step = 0; step < 600 && pilot.State == PilotState.Parachuting; step++)
+        {
+            world.Step(default, bot.Update(world, 1f / 60f), 1f / 60f);
+        }
+
+        Assert.Equal(PilotState.OnGround, pilot.State);
+        var landingX = pilot.Position.X;
+
+        for (var step = 0; step < 10; step++)
+        {
+            world.Step(default, bot.Update(world, 1f / 60f), 1f / 60f);
+        }
+
+        Assert.True(pilot.Position.X < landingX);
+    }
+
+    /// <summary>
+    /// Снимок содержит прогресс обучения, текущее окно или задание, а обычный
+    /// матч обучение не содержит.
+    /// </summary>
+    [Fact]
+    public void Snapshot_IncludesTrainingProgress()
+    {
+        var trainingSession = new GameSession(
+            PlaneKind.Biplane,
+            seed: 46,
+            training: TrainingMode.Normal);
+        var training = trainingSession.CreateSnapshot().Training;
+
+        Assert.NotNull(training);
+        Assert.Equal("normal", training!.Mode);
+        Assert.Equal("intro", training.Stage);
+        Assert.Equal("controls", training.Intro);
+        Assert.Equal(string.Empty, training.Task);
+        Assert.Equal(GameWorld.TrainingTargetGoal, training.Goal);
+
+        trainingSession.ConfirmTrainingIntro();
+        training = trainingSession.CreateSnapshot().Training;
+
+        Assert.NotNull(training);
+        Assert.Equal("intro", training!.Stage);
+        Assert.Equal(string.Empty, training.Intro);
+        Assert.Equal("controls", training.Task);
+
+        var world = new GameWorld(
+            seed: 46,
+            rules: new MatchRules { Training = TrainingMode.Normal });
+        world.Reset(PlaneKind.Biplane, PlaneKind.Pterodactyl, secondIsBot: true);
+        var kind = TestSetup.ReadyPlane(world, 0).Kind;
+
+        foreach (var stage in TrainingIntroStages)
+        {
+            var stageName = stage switch
+            {
+                TrainingIntroStage.Controls => "controls",
+                TrainingIntroStage.Fire => "fire",
+                TrainingIntroStage.Reload => "reload",
+                TrainingIntroStage.Boost => "boost",
+                TrainingIntroStage.EjectParachute => "eject",
+                TrainingIntroStage.Respawn => "respawn",
+                _ => string.Empty
+            };
+            training = SnapshotFactory.Create(world, 0, "playing").Training;
+
+            Assert.NotNull(training);
+            Assert.Equal("intro", training!.Stage);
+            Assert.Equal(stageName, training.Intro);
+            Assert.Equal(string.Empty, training.Task);
+
+            ConfirmTrainingPrompt(world, stage);
+            training = SnapshotFactory.Create(world, 0, "playing").Training;
+
+            Assert.NotNull(training);
+            Assert.Equal("intro", training!.Stage);
+            Assert.Equal(string.Empty, training.Intro);
+            Assert.Equal(stageName, training.Task);
+
+            PerformTrainingIntroAction(world, stage, kind);
+        }
+
+        training = SnapshotFactory.Create(world, 0, "playing").Training;
+
+        Assert.NotNull(training);
+        Assert.Equal("targets", training!.Stage);
+        Assert.Equal(string.Empty, training.Intro);
+        Assert.Equal(string.Empty, training.Task);
+
+        var normalSession = new GameSession(PlaneKind.Biplane, seed: 47);
+        Assert.Null(normalSession.CreateSnapshot().Training);
+    }
+
+    private static void Shoot(
+        GameWorld world,
+        MyaKBiplane.Core.Simulation.Plane shooter,
+        Vector2 position,
+        Func<bool> hit,
+        float rotation = MathF.PI)
+    {
+        shooter.Position = position;
+        shooter.Velocity = Vector2.Zero;
+        shooter.Rotation = rotation;
+        shooter.Ammo = shooter.MagazineSize;
+        shooter.FireCooldown = 0f;
+
+        for (var step = 0; step < 60 && !hit(); step++)
+        {
+            world.Step(new PlayerInput { Fire = true }, default, 1f / 60f);
+        }
     }
 }
