@@ -2845,15 +2845,36 @@
 
     function handleEvents(game, state) {
         const audio = window.myakAudio;
+        const finished = state.status === "finished" || state.winnerSlot >= 0;
+        const introOpen = !!(state.training && state.training.intro);
+        const active = state.status === "playing" && !finished && !introOpen;
 
         if (audio) {
             // Тема может играть и в бою, но во время сражения она приглушена.
-            audio.setBattleMode(state.status === "playing");
+            // На паузе, в окне обучения и после матча звуки событий замолкают.
+            audio.setBattleMode(active);
+            audio.setEffectsPaused(!active);
 
-            if (state.status === "finished" || state.winnerSlot >= 0) {
-                audio.playEffect("result");
+            if (finished) {
+                if (!game.resultPlayed) {
+                    audio.playEffect("result");
+                    game.resultPlayed = true;
+                }
+            } else if (game.resultPlayed) {
+                audio.stopResult();
+                game.resultPlayed = false;
             }
         }
+
+        // События последнего кадра не повторяются на паузе и после финиша.
+        const processEvents = active || (finished && !game.finishedEventsProcessed);
+
+        if (!processEvents) {
+            return;
+        }
+
+        game.finishedEventsProcessed = finished;
+        const eventAudio = active ? audio : null;
 
         for (const event of state.events || []) {
             const color = slotColor(event.slot);
@@ -2861,20 +2882,20 @@
             switch (event.type) {
                 case "shot":
                     spawnParticles(game, event.x, event.y, 3, color, 90, 0.18, 2.5);
-                    audio?.playEffect("shot");
+                    eventAudio?.playEffect("shot");
                     break;
                 case "hit":
                     spawnParticles(game, event.x, event.y, 10, "#fbbf24", 170, 0.35, 3);
-                    audio?.playEffect("hit");
+                    eventAudio?.playEffect("hit");
                     break;
                 case "explosion":
                     spawnParticles(game, event.x, event.y, 34, "#fb923c", 300, 0.8, 4.5);
                     spawnParticles(game, event.x, event.y, 12, "#fde68a", 180, 0.6, 3.5);
-                    audio?.playEffect("explosion");
+                    eventAudio?.playEffect("explosion");
                     break;
                 case "crash":
                     spawnParticles(game, event.x, event.y, 24, "#94a3b8", 220, 0.7, 4);
-                    audio?.playEffect("planeCrash");
+                    eventAudio?.playEffect("planeCrash");
                     break;
                 case "boost":
                     spawnParticles(game, event.x, event.y, 12, "#22d3ee", 180, 0.45, 3);
@@ -2894,7 +2915,7 @@
                     break;
                 case "eject":
                     spawnParticles(game, event.x, event.y, 10, color, 130, 0.4, 3);
-                    audio?.playEffect("eject");
+                    eventAudio?.playEffect("eject");
                     break;
                 case "reenter":
                     spawnParticles(game, event.x, event.y, 10, color, 130, 0.4, 3);
@@ -2917,12 +2938,12 @@
                     spawnParticles(game, event.x, event.y, 8, "#fecaca", 120, 0.45, 2.5);
 
                     if (event.value === 1) {
-                        audio?.playEffect("pilotCrash");
+                        eventAudio?.playEffect("pilotCrash");
                     }
 
                     break;
                 case "spearThrown":
-                    audio?.playEffect("spearThrown");
+                    eventAudio?.playEffect("spearThrown");
                     break;
                 case "lightningStrike":
                     spawnParticles(game, event.x, event.y, 28, "#e0f2fe", 340, 0.55, 3.5);
@@ -2987,6 +3008,12 @@
         game.touch.thrust = 0;
         game.abilityPressed = false;
 
+        if (game.touch.gasLocked) {
+            setGasLocked(game, false);
+        }
+
+        game.touch.lastGasTapAt = 0;
+
         game.touchUi?.stick?.classList.remove("is-active");
         game.touchUi?.throwStick?.classList.remove("is-active");
         game.touchUi?.steerStick?.classList.remove("is-active");
@@ -3006,9 +3033,18 @@
         return (plane?.kind || pilot?.kind) === "pterodactyl";
     }
 
+    /**
+     * Включает и выключает длинный газ классического биплана: двойное
+     * касание оставляет тягу включённой, следующее касание её снимает.
+     */
+    function setGasLocked(game, locked) {
+        game.touch.gasLocked = locked;
+        game.touch.thrust = locked ? 1 : 0;
+        game.touchUi?.gas?.classList.toggle("touch-gas-locked", locked);
+    }
+
     function attachTouchControls(game) {
         const container = document.querySelector(".touch-controls");
-
         if (!container) {
             return;
         }
@@ -3036,6 +3072,7 @@
             context: contextButton,
             reload: reloadButton,
             ability: abilityButton,
+            gas: container.querySelector("[data-touch-action='gas']"),
             throwStick,
             steerStick,
             arrow: throwArrow || null
@@ -3317,9 +3354,28 @@
                     case "ability":
                         game.abilityPressed = true;
                         break;
-                    case "gas":
-                        game.touch.thrust = 1;
+                    case "gas": {
+                        if (game.touch.gasLocked) {
+                            // Следующее касание снимает длинный газ.
+                            setGasLocked(game, false);
+                            game.touch.lastGasTapAt = 0;
+                            break;
+                        }
+
+                        const now = performance.now();
+                        const doubleTap = now - (game.touch.lastGasTapAt || 0) <= 320;
+
+                        if (doubleTap) {
+                            // Двойное касание включает газ до следующего нажатия.
+                            setGasLocked(game, true);
+                            game.touch.lastGasTapAt = 0;
+                        } else {
+                            game.touch.thrust = 1;
+                            game.touch.lastGasTapAt = now;
+                        }
+
                         break;
+                    }
                     case "reload":
                         game.reloadPressed = true;
                         break;
@@ -3365,7 +3421,7 @@
                     game.touch.aimActive = false;
                 }
 
-                if (action === "gas") {
+                if (action === "gas" && !game.touch.gasLocked) {
                     game.touch.thrust = 0;
                 }
             };
@@ -3445,13 +3501,21 @@
         }
 
         if (ui.reload) {
+            const reloading = kind === "biplane"
+                && !!ownPlane
+                && ownPlane.reload > 0
+                && ownPlane.reloadDuration > 0;
             const loaded = kind === "biplane"
                 && !!ownPlane
                 && ownPlane.ammo > 0
-                && !(ownPlane.reload > 0);
+                && !reloading;
+            const progress = reloading
+                ? Math.max(0, Math.min(1, 1 - (ownPlane.reload / ownPlane.reloadDuration)))
+                : 0;
 
             ui.reload.style.display = kind === "biplane" && ownPlane ? "flex" : "none";
             ui.reload.classList.toggle("touch-reload-empty", !loaded);
+            ui.reload.style.setProperty("--reload-progress", `${(progress * 100).toFixed(1)}%`);
             ui.reload.setAttribute(
                 "aria-label",
                 loaded ? `${t("Перезарядка, патронов")} ${ownPlane.ammo}` : t("Магазин пуст"));
@@ -3626,7 +3690,9 @@
                 aimY: 0,
                 aimActive: false,
                 fire: false,
-                thrust: 0
+                thrust: 0,
+                gasLocked: false,
+                lastGasTapAt: 0
             },
             biplaneControl: readBiplaneControl(),
             teamColors,
@@ -3642,6 +3708,8 @@
             particles: [],
             rafId: 0,
             touchUi: null,
+            resultPlayed: false,
+            finishedEventsProcessed: false,
             handlers: {}
         };
 

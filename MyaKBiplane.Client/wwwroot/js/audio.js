@@ -87,6 +87,10 @@
     let themeNodes = [];
     let themeTimer = 0;
     let chargeVoice = null;
+    // Звуки действий глушатся на паузе, в окне обучения и после матча.
+    let effectsPaused = false;
+    // Итоговая тема живёт дольше кадра и останавливается отдельно.
+    let resultNodes = [];
     const lastEffectAt = {};
     const EFFECT_GAP = {
         hit: 0.12, explosion: 0.08, eject: 0.25,
@@ -313,7 +317,50 @@
             return;
         }
 
-        effectGain.gain.setTargetAtTime(EFFECT_BASE * effectsVolume, context.currentTime, 0.05);
+        const level = effectsPaused ? 0 : EFFECT_BASE * effectsVolume;
+        effectGain.gain.setTargetAtTime(level, context.currentTime, 0.05);
+    }
+
+    /**
+     * Останавливает и возобновляет звуки действий, не трогая музыку:
+     * так пауза гасит выстрелы и взрывы, но оставляет тему боя.
+     */
+    function setEffectsPaused(paused) {
+        const value = Boolean(paused);
+
+        if (effectsPaused === value) {
+            return;
+        }
+
+        effectsPaused = value;
+
+        if (effectsPaused) {
+            stopCharge();
+        }
+
+        applyEffectsGain();
+    }
+
+    /** Останавливает итоговую тему матча, чтобы она не тянулась в меню. */
+    function stopResult() {
+        stopResultInternal();
+        lastEffectAt.result = -1;
+    }
+
+    /** Останавливает всю музыку матча: тему и итоговый проигрыш. */
+    function stopMusic() {
+        stopTheme();
+        stopResult();
+        // Канвас остановлен, поэтому кадров для паузы звуков больше не будет.
+        setEffectsPaused(true);
+    }
+
+    function stopResultInternal() {
+        for (const voice of resultNodes) {
+            voice.stop();
+        }
+
+        resultNodes = [];
     }
 
     function clampVolume(value) {
@@ -346,6 +393,11 @@
             return;
         }
 
+        // На паузе события не должны звучать, даже если рендерер их пропустил.
+        if (!isMusic && effectsPaused) {
+            return;
+        }
+
         const now = context.currentTime;
         const gap = EFFECT_GAP[name] || 0.05;
         const last = lastEffectAt[name] ?? -1;
@@ -364,7 +416,10 @@
 
         if (isMusic) {
             loadAsset(name, "midi")
-                .then(() => scheduleMidi(name, musicGain, 1, now + 0.02))
+                .then(() => {
+                    stopResultInternal();
+                    resultNodes = scheduleMidi(name, musicGain, 1, now + 0.02);
+                })
                 .catch(() => { });
             return;
         }
@@ -389,6 +444,12 @@
      */
     function setCharge(value) {
         const charge = Math.max(0, Math.min(1, value || 0));
+
+        // На паузе и после матча натяжение не должно звучать.
+        if (effectsPaused) {
+            stopCharge();
+            return;
+        }
 
         if (effectsVolume <= 0 || !unlocked || !context) {
             return;
@@ -492,7 +553,7 @@
         musicGain.connect(master);
 
         effectGain = context.createGain();
-        effectGain.gain.value = EFFECT_BASE * effectsVolume;
+        effectGain.gain.value = effectsPaused ? 0 : EFFECT_BASE * effectsVolume;
         effectGain.connect(master);
 
         noiseBuffer = createNoiseBuffer();
@@ -953,6 +1014,9 @@
         toggleTheme,
         isThemePlaying,
         setBattleMode,
+        setEffectsPaused,
+        stopResult,
+        stopMusic,
         setCharge,
         playEffect,
         setEnabled,

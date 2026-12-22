@@ -1108,6 +1108,15 @@
   <data name="Полетите: используйте стик движения или WASD" xml:space="preserve">
     <value>Fly: use the movement stick or WASD</value>
   </data>
+  <data name="Удерживайте управление 5 секунд, не разбиваясь" xml:space="preserve">
+    <value>Keep steering for 5 seconds without crashing</value>
+  </data>
+  <data name="Управляйте аппаратом 5 секунд, не разбиваясь" xml:space="preserve">
+    <value>Control the aircraft for 5 seconds without crashing</value>
+  </data>
+  <data name="с" xml:space="preserve">
+    <value>s</value>
+  </data>
   <data name="Выстрелите из биплана" xml:space="preserve">
     <value>Fire the biplane</value>
   </data>

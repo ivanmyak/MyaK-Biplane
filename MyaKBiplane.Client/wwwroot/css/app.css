@@ -2068,13 +2068,17 @@ html.telegram-webapp .menu-shell {
     --layout-scale: 1.8;
     width: calc(var(--touch-size) * 0.62);
     height: calc(var(--touch-size) * 0.62);
-    background: rgba(248, 113, 113, 0.88);
+    background-color: rgba(248, 113, 113, 0.88);
+    background-image: linear-gradient(
+        to top,
+        rgba(125, 211, 252, 0.95) var(--reload-progress, 0%),
+        rgba(125, 211, 252, 0) var(--reload-progress, 0%));
     color: #ffffff;
     font-size: clamp(0.42rem, 1.4vh, 0.58rem);
 }
 
 .touch-reload.touch-reload-empty {
-    background: rgba(250, 204, 21, 0.92);
+    background-color: rgba(250, 204, 21, 0.92);
     color: #422006;
 }
 
@@ -2092,6 +2096,29 @@ html.telegram-webapp .menu-shell {
     --layout-scale: 1.25;
     background: rgba(250, 204, 21, 0.86);
     color: #422006;
+}
+
+/* Длинный газ: вращающийся пунктир показывает, что тяга зафиксирована. */
+.touch-gas::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border: 2px dashed rgba(250, 204, 21, 0.95);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms ease;
+}
+
+.touch-gas.touch-gas-locked::after {
+    opacity: 1;
+    animation: touch-gas-spin 2.4s linear infinite;
+}
+
+@keyframes touch-gas-spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .gamepad-key {

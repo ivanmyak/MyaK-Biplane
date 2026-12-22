@@ -1,5 +1,6 @@
 @page "/play"
 @implements IAsyncDisposable
+@using System.Text.Json.Nodes
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 @inject IConfiguration Configuration
@@ -590,6 +591,13 @@
                 <p class="training-task-line">
                     <span>@TrainingTaskText</span>
                 </p>
+                @if (_training.Task == "controls")
+                {
+                    <p class="training-task-line">
+                        <span>@L["Управление"]</span>
+                        <strong>@ControlProgressLabel</strong>
+                    </p>
+                }
             }
             else if (_trainingMode == TrainingMode.Expert)
             {
@@ -685,6 +693,7 @@
     private string? _error;
     private string? _closedReason;
     private string _latestSnapshot = string.Empty;
+    private string? _pausedSnapshot;
     private string _answerCode = string.Empty;
     private PlaneKind _kind;
     private PlaneKind _requestedKind;
@@ -856,10 +865,14 @@
 
     private string TrainingTaskText => TrainingTaskTextFor(_training?.Task);
 
+    private string ControlProgressLabel => _training is null
+        ? string.Empty
+        : $"{_training.ControlSeconds:0.0} / {_training.ControlGoal:0} {L["с"]}";
+
     private string TrainingTaskTextFor(string? stage) => stage switch
     {
-        "controls" when _kind == PlaneKind.Biplane => L["Полетите: измените тягу или поворот"],
-        "controls" => L["Полетите: используйте стик движения или WASD"],
+        "controls" when _kind == PlaneKind.Biplane => L["Удерживайте управление 5 секунд, не разбиваясь"],
+        "controls" => L["Управляйте аппаратом 5 секунд, не разбиваясь"],
         "fire" when _kind == PlaneKind.Biplane => L["Выстрелите из биплана"],
         "fire" => L["Бросьте копьё"],
         "reload" when _kind == PlaneKind.Biplane => L["Перезарядите магазин"],
@@ -1116,15 +1129,60 @@
 
         if (_warmupActive && warmup is not null)
         {
-            return warmup.Tick(input, timestamp);
+            return _warmupPaused ? GetPausedSnapshot() : warmup.Tick(input, timestamp);
         }
 
-        if (_client is null || _room?.Status != "playing")
+        if (_client is null)
+        {
+            return _latestSnapshot;
+        }
+
+        if (_room?.Status == "paused")
+        {
+            return GetPausedSnapshot();
+        }
+
+        if (_room?.Status != "playing")
         {
             return _latestSnapshot;
         }
 
         return _client.Tick(input, timestamp);
+    }
+
+    /// <summary>
+    /// Возвращает последний снимок с признаком паузы, чтобы рендерер остановил
+    /// игровые звуки и не повторял события прошлого кадра.
+    /// </summary>
+    /// <returns>JSON-снимок со статусом <c>paused</c>.</returns>
+    private string GetPausedSnapshot()
+    {
+        if (_pausedSnapshot is not null)
+        {
+            return _pausedSnapshot;
+        }
+
+        if (string.IsNullOrEmpty(_latestSnapshot))
+        {
+            return _latestSnapshot;
+        }
+
+        try
+        {
+            if (JsonNode.Parse(_latestSnapshot) is JsonObject snapshot)
+            {
+                snapshot["status"] = "paused";
+                _pausedSnapshot = snapshot.ToJsonString();
+                return _pausedSnapshot;
+            }
+        }
+        catch (JsonException)
+        {
+            // Некорректный снимок вернём как есть: рендерер сам его отбросит.
+        }
+
+        _pausedSnapshot = _latestSnapshot;
+        return _pausedSnapshot;
     }
 
     /// <summary>
@@ -1136,6 +1194,7 @@
         if (_warmupActive && !_warmupFinished && _warmup is not null)
         {
             await RunAsync(() => _warmup.TogglePauseAsync());
+            _pausedSnapshot = null;
             return;
         }
 
@@ -1145,6 +1204,7 @@
         }
 
         await RunAsync(() => _client.TogglePauseAsync());
+        _pausedSnapshot = null;
     }
 
     private async Task ToggleMusicThemeAsync()
@@ -1156,6 +1216,37 @@
         catch (JSException)
         {
             // Без звукового модуля кнопка ничего не делает.
+        }
+    }
+
+    /// <summary>
+    /// Останавливает итоговую музыку матча при рестарте или выходе из тренировки.
+    /// </summary>
+    private async Task StopResultMusicAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("myakAudio.stopResult");
+        }
+        catch (JSException)
+        {
+            // Без звукового модуля останавливать нечего.
+        }
+    }
+
+    /// <summary>
+    /// Заглушает звуки боя, когда тренировка остановлена и новых кадров
+    /// рендерера больше не будет.
+    /// </summary>
+    private async Task PauseGameplayAudioAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("myakAudio.setEffectsPaused", true);
+        }
+        catch (JSException)
+        {
+            // Без звукового модуля глушить нечего.
         }
     }
 
@@ -1200,7 +1291,7 @@
             try
             {
                 await JS.InvokeVoidAsync("myakBiplane.stop", CanvasId);
-                await JS.InvokeVoidAsync("myakAudio.stopTheme");
+                await JS.InvokeVoidAsync("myakAudio.stopMusic");
             }
             catch (Exception)
             {
@@ -1886,6 +1977,9 @@
         _warmupFinished = false;
         _warmupYourScore = 0;
         _warmupOpponentScore = 0;
+        _pausedSnapshot = null;
+        await StopResultMusicAsync();
+        await PauseGameplayAudioAsync();
         await _warmup.OfferRematchAsync();
         await InvokeAsync(StateHasChanged);
     }
@@ -1898,6 +1992,7 @@
         _warmupPaused = false;
         _warmupFinished = false;
         _latestSnapshot = string.Empty;
+        _pausedSnapshot = null;
 
         if (warmup is not null)
         {
@@ -1906,6 +2001,8 @@
             await warmup.DisposeAsync();
         }
 
+        await StopResultMusicAsync();
+        await PauseGameplayAudioAsync();
         await InvokeAsync(StateHasChanged);
     }
 
@@ -1927,6 +2024,9 @@
 
     private void OnWarmupSnapshot(string json)
     {
+        Interlocked.Exchange(ref _latestSnapshot, json);
+        _pausedSnapshot = null;
+
         GameSnapshot? snapshot;
 
         try
@@ -2025,6 +2125,7 @@
     private void OnSnapshotReceived(string json)
     {
         Interlocked.Exchange(ref _latestSnapshot, json);
+        _pausedSnapshot = null;
 
         GameSnapshot? snapshot;
 

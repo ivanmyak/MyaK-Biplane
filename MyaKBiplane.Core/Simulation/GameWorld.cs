@@ -31,11 +31,18 @@ public sealed class GameWorld
     private float _lightningFlash;
     private bool _trainingLeftAircraft;
     private bool _trainingIntroRespawned;
+    private float _trainingControlSeconds;
 
     /// <summary>
     /// Цель по попаданиям в воздушные мишени обычного обучения.
     /// </summary>
     public const int TrainingTargetGoal = 5;
+
+    /// <summary>
+    /// Сколько секунд игрок должен управлять аппаратом на этапе обучения
+    /// управлению после спада неуязвимости.
+    /// </summary>
+    public const float TrainingControlGoalSeconds = 5f;
 
     /// <summary>
     /// Цель по попаданиям в каждом задании экспертного обучения.
@@ -138,6 +145,12 @@ public sealed class GameWorld
     /// </summary>
     public bool IsTrainingIntroActionActive => IsTrainingIntroActive
         && TrainingIntroPhase == TrainingIntroPhase.Action;
+
+    /// <summary>
+    /// Сколько секунд игрок уже управляет аппаратом на этапе обучения
+    /// управлению после спада неуязвимости.
+    /// </summary>
+    public float TrainingControlSeconds => _trainingControlSeconds;
 
     /// <summary>Текущий этап обычного обучения.</summary>
     public TrainingNormalStage NormalTrainingStage { get; private set; }
@@ -243,6 +256,7 @@ public sealed class GameWorld
         ExpertGroundHits = 0;
         _trainingLeftAircraft = false;
         _trainingIntroRespawned = false;
+        _trainingControlSeconds = 0f;
         TrainingIntroStage = Rules.Training == TrainingMode.None
             ? TrainingIntroStage.None
             : TrainingIntroStage.Controls;
@@ -365,6 +379,10 @@ public sealed class GameWorld
             return;
         }
 
+        // События прошлого шага не должны повторяться, если мир остановлен
+        // открытым окном обучения: иначе звуки и частицы проигрываются заново.
+        _events.Clear();
+
         var dt = GameMath.Clamp(deltaSeconds, 0f, 0.1f);
 
         if (IsTrainingIntroPromptOpen)
@@ -374,7 +392,6 @@ public sealed class GameWorld
         }
 
         Elapsed += dt;
-        _events.Clear();
 
         UpdateMatchEvent(dt);
 
@@ -407,7 +424,7 @@ public sealed class GameWorld
 
         UpdateProjectiles(dt);
         UpdateTrainingStage();
-        UpdateTrainingIntroAction(firstInput);
+        UpdateTrainingIntroAction(firstInput, dt);
     }
 
     /// <summary>
@@ -415,7 +432,8 @@ public sealed class GameWorld
     /// управлению и переводит обучение дальше только после него.
     /// </summary>
     /// <param name="input">Ввод игрока на текущем шаге.</param>
-    private void UpdateTrainingIntroAction(PlayerInput input)
+    /// <param name="dt">Длительность шага в секундах.</param>
+    private void UpdateTrainingIntroAction(PlayerInput input, float dt)
     {
         if (!IsTrainingIntroActionActive)
         {
@@ -428,7 +446,27 @@ public sealed class GameWorld
             {
                 var plane = ActivePlane(0);
 
-                if (plane is not null && !plane.IsEntering && HasControlInput(plane.Kind, input))
+                if (plane is null || plane.IsEntering)
+                {
+                    _trainingControlSeconds = 0f;
+                    return;
+                }
+
+                // Отсчёт начинается только после спада неуязвимости: иначе
+                // этап засчитывался бы до первого настоящего управления.
+                if (plane.IsProtected)
+                {
+                    return;
+                }
+
+                if (HasControlInput(plane.Kind, input))
+                {
+                    _trainingControlSeconds = MathF.Min(
+                        TrainingControlGoalSeconds,
+                        _trainingControlSeconds + dt);
+                }
+
+                if (_trainingControlSeconds >= TrainingControlGoalSeconds)
                 {
                     CompleteTrainingIntroAction();
                 }
@@ -1047,6 +1085,14 @@ public sealed class GameWorld
 
             plane.Ammo--;
             plane.FireCooldown = balance.FireInterval;
+
+            // Последний патрон магазина сразу запускает перезарядку: игроку
+            // не нужно нажимать отдельную кнопку после каждого пустого магазина.
+            if (plane.Ammo <= 0 && !plane.IsReloading)
+            {
+                plane.ReloadRemaining = balance.ReloadDuration;
+                _events.Add(new GameEvent(GameEventType.ReloadStarted, plane.Position, 0f, plane.Slot));
+            }
         }
     }
 
@@ -1536,6 +1582,14 @@ public sealed class GameWorld
         if (crash)
         {
             _events.Add(new GameEvent(GameEventType.Crash, plane.Position, 0f, plane.Slot));
+        }
+
+        if (plane.Slot == 0
+            && IsTrainingIntroActionActive
+            && TrainingIntroStage == TrainingIntroStage.Controls)
+        {
+            // Разбился — счётчик управления начинается заново.
+            _trainingControlSeconds = 0f;
         }
 
         var pilot = _pilots[plane.Slot];
