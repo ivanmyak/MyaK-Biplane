@@ -179,6 +179,8 @@ public static class SnapshotFactory
                     Intro = intro,
                     Task = task,
                     Goal = GameWorld.TrainingTargetGoal,
+                    ControlSeconds = world.TrainingControlSeconds,
+                    ControlGoal = GameWorld.TrainingControlGoalSeconds,
                     Hits = world.TrainingTargetHits,
                     Completed = world.NormalTrainingStage == TrainingNormalStage.Completed
                         || world.Status == MatchStatus.Finished
@@ -198,6 +200,8 @@ public static class SnapshotFactory
                 Intro = intro,
                 Task = task,
                 Goal = GameWorld.ExpertTaskGoal,
+                ControlSeconds = world.TrainingControlSeconds,
+                ControlGoal = GameWorld.TrainingControlGoalSeconds,
                 Canopy = world.ExpertCanopyHits,
                 Parachute = world.ExpertParachuteHits,
                 Ground = world.ExpertGroundHits,

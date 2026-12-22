@@ -443,10 +443,11 @@ public sealed class CombatTests
 public sealed class ReloadTests
 {
     /// <summary>
-    /// Магазин биплана пустеет через пять выстрелов, после чего стрельба блокируется.
+    /// Магазин биплана пустеет через пять выстрелов, после чего автоматически
+    /// начинается перезарядка и стрельба блокируется до её окончания.
     /// </summary>
     [Fact]
-    public void Biplane_MagazineEmpties_AndBlocksFire()
+    public void Biplane_MagazineEmpties_AndAutoReloads()
     {
         var balance = new GameBalance
         {
@@ -470,6 +471,8 @@ public sealed class ReloadTests
 
         Assert.Equal(0, player.Ammo);
         Assert.Equal(world.Balance.Biplane.MagazineSize, player.MagazineSize);
+        Assert.True(player.IsReloading);
+        Assert.Equal(world.Balance.Biplane.ReloadDuration, player.ReloadRemaining, 2);
 
         for (var i = 0; i < 60; i++)
         {
@@ -477,7 +480,15 @@ public sealed class ReloadTests
         }
 
         Assert.Equal(0, player.Ammo);
+        Assert.True(player.IsReloading);
+
+        for (var i = 0; i < 300; i++)
+        {
+            world.Step(default, default, 1f / 60f);
+        }
+
         Assert.False(player.IsReloading);
+        Assert.Equal(player.MagazineSize, player.Ammo);
     }
 
     /// <summary>
@@ -1261,12 +1272,20 @@ public sealed class TrainingTests
         switch (stage)
         {
             case TrainingIntroStage.Controls:
-                world.Step(
-                    kind == PlaneKind.Biplane
-                        ? new PlayerInput { Thrust = 1f }
-                        : new PlayerInput { MoveX = 1f },
-                    default,
-                    1f / 60f);
+                for (var step = 0; step < 600
+                    && world.TrainingIntroStage == TrainingIntroStage.Controls; step++)
+                {
+                    // Держим аппарат в воздухе: этап требует именно управления,
+                    // а не выживания после падения.
+                    KeepPlayerAirborne(world);
+                    world.Step(
+                        kind == PlaneKind.Biplane
+                            ? new PlayerInput { Thrust = 1f }
+                            : new PlayerInput { MoveX = 1f },
+                        default,
+                        1f / 60f);
+                }
+
                 break;
 
             case TrainingIntroStage.Fire:
@@ -1455,6 +1474,85 @@ public sealed class TrainingTests
         {
             Assert.Equal(TrainingNormalStage.None, world.NormalTrainingStage);
         }
+    }
+
+    /// <summary>
+    /// Этап управления засчитывается только за реальный ввод после спада
+    /// неуязвимости и требует пяти секунд, а не одного касания.
+    /// </summary>
+    [Fact]
+    public void TrainingControls_RequiresSustainedInputAfterProtection()
+    {
+        var world = new GameWorld(seed: 42, rules: new MatchRules { Training = TrainingMode.Normal });
+        world.Reset(PlaneKind.Biplane, PlaneKind.Pterodactyl, secondIsBot: true);
+        var player = TestSetup.ReadyPlane(world, 0, clearProtection: false);
+
+        Assert.True(player.IsProtected);
+
+        world.ConfirmTrainingIntro();
+
+        Assert.True(world.IsTrainingIntroActionActive);
+
+        // Пока действует неуязвимость, ввод не приближает этап к завершению.
+        for (var i = 0; i < 30; i++)
+        {
+            KeepPlayerAirborne(world);
+            world.Step(new PlayerInput { Thrust = 1f }, default, 1f / 60f);
+        }
+
+        Assert.Equal(0f, world.TrainingControlSeconds);
+        Assert.Equal(TrainingIntroStage.Controls, world.TrainingIntroStage);
+
+        player.ProtectionRemaining = 0f;
+
+        for (var i = 0; i < 150; i++)
+        {
+            KeepPlayerAirborne(world);
+            world.Step(new PlayerInput { Thrust = 1f }, default, 1f / 60f);
+        }
+
+        Assert.InRange(world.TrainingControlSeconds, 2.4f, 2.6f);
+        Assert.Equal(TrainingIntroStage.Controls, world.TrainingIntroStage);
+
+        for (var i = 0; i < 160 && world.TrainingIntroStage == TrainingIntroStage.Controls; i++)
+        {
+            KeepPlayerAirborne(world);
+            world.Step(new PlayerInput { Thrust = 1f }, default, 1f / 60f);
+        }
+
+        Assert.Equal(TrainingIntroStage.Fire, world.TrainingIntroStage);
+        Assert.True(world.IsTrainingIntroPromptOpen);
+    }
+
+    /// <summary>
+    /// Крушение на этапе управления сбрасывает накопленные секунды.
+    /// </summary>
+    [Fact]
+    public void TrainingControls_CrashResetsSustainedInput()
+    {
+        var world = new GameWorld(seed: 43, rules: new MatchRules { Training = TrainingMode.Normal });
+        world.Reset(PlaneKind.Biplane, PlaneKind.Pterodactyl, secondIsBot: true);
+        var player = TestSetup.ReadyPlane(world, 0);
+
+        world.ConfirmTrainingIntro();
+
+        for (var i = 0; i < 120; i++)
+        {
+            KeepPlayerAirborne(world);
+            world.Step(new PlayerInput { Thrust = 1f }, default, 1f / 60f);
+        }
+
+        Assert.InRange(world.TrainingControlSeconds, 1.9f, 2.1f);
+
+        // Падение на землю: прогресс управления сбрасывается.
+        player.Position = new Vector2(
+            player.Position.X,
+            GameBalance.GroundY - player.Radius + 1f);
+        player.Velocity = Vector2.Zero;
+        world.Step(default, default, 1f / 60f);
+
+        Assert.Equal(0f, world.TrainingControlSeconds);
+        Assert.Equal(TrainingIntroStage.Controls, world.TrainingIntroStage);
     }
 
     /// <summary>

@@ -104,6 +104,15 @@ public sealed class SnapshotTraining
     /// <summary>Целевое число попаданий/заданий.</summary>
     public int Goal { get; init; }
 
+    /// <summary>
+    /// Сколько секунд игрок уже управляет аппаратом на этапе обучения
+    /// управлению после спада неуязвимости.
+    /// </summary>
+    public float ControlSeconds { get; init; }
+
+    /// <summary>Сколько секунд управления требуется на этапе обучения управлению.</summary>
+    public float ControlGoal { get; init; }
+
     /// <summary>Попадания по воздушным мишеням обычного обучения.</summary>
     public int Hits { get; init; }
 
