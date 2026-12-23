@@ -183,7 +183,9 @@ public static class SnapshotFactory
                     ControlGoal = GameWorld.TrainingControlGoalSeconds,
                     Hits = world.TrainingTargetHits,
                     Completed = world.NormalTrainingStage == TrainingNormalStage.Completed
-                        || world.Status == MatchStatus.Finished
+                        || world.Status == MatchStatus.Finished,
+                    TaskComplete = world.IsTrainingIntroActionComplete,
+                    Subtasks = ToTrainingSubtasks(world)
                 };
             }
 
@@ -205,11 +207,100 @@ public static class SnapshotFactory
                 Canopy = world.ExpertCanopyHits,
                 Parachute = world.ExpertParachuteHits,
                 Ground = world.ExpertGroundHits,
-                Completed = completed
+                Completed = completed,
+                TaskComplete = world.IsTrainingIntroActionComplete,
+                Subtasks = ToTrainingSubtasks(world)
             };
         }
 
         return null;
+    }
+
+    private static SnapshotTrainingSubtask[] ToTrainingSubtasks(GameWorld world)
+    {
+        if (!world.IsTrainingIntroActionActive)
+        {
+            return [];
+        }
+
+        return world.TrainingIntroStage switch
+        {
+            TrainingIntroStage.Controls =>
+            [
+                new SnapshotTrainingSubtask
+                {
+                    Id = "control",
+                    Progress = world.TrainingControlSeconds,
+                    Goal = GameWorld.TrainingControlGoalSeconds,
+                    Done = world.TrainingControlSeconds >= GameWorld.TrainingControlGoalSeconds
+                }
+            ],
+            TrainingIntroStage.Fire =>
+            [
+                new SnapshotTrainingSubtask
+                {
+                    Id = "fire",
+                    Progress = world.TrainingFireShots,
+                    Goal = world.TrainingFireGoal,
+                    Done = world.TrainingFireShots >= world.TrainingFireGoal
+                }
+            ],
+            TrainingIntroStage.Reload =>
+            [
+                new SnapshotTrainingSubtask
+                {
+                    Id = "reload",
+                    Progress = world.TrainingReloadDone ? 1f : 0f,
+                    Goal = 1f,
+                    Done = world.TrainingReloadDone
+                }
+            ],
+            TrainingIntroStage.Boost =>
+            [
+                new SnapshotTrainingSubtask
+                {
+                    Id = "boost",
+                    Progress = world.TrainingBoostDone ? 1f : 0f,
+                    Goal = 1f,
+                    Done = world.TrainingBoostDone
+                }
+            ],
+            TrainingIntroStage.EjectParachute =>
+            [
+                new SnapshotTrainingSubtask
+                {
+                    Id = "eject",
+                    Progress = world.TrainingEjected ? 1f : 0f,
+                    Goal = 1f,
+                    Done = world.TrainingEjected
+                },
+                new SnapshotTrainingSubtask
+                {
+                    Id = "parachute",
+                    Progress = world.TrainingParachuteOpened ? 1f : 0f,
+                    Goal = 1f,
+                    Done = world.TrainingParachuteOpened
+                }
+            ],
+            TrainingIntroStage.Respawn =>
+            [
+                new SnapshotTrainingSubtask
+                {
+                    Id = "land",
+                    Progress = world.TrainingLanded ? 1f : 0f,
+                    Goal = 1f,
+                    Done = world.TrainingLanded
+                },
+                new SnapshotTrainingSubtask
+                {
+                    Id = "respawn",
+                    Progress = world.TrainingRespawned ? 1f : 0f,
+                    Goal = 1f,
+                    Done = world.TrainingRespawned
+                }
+            ],
+            _ => []
+        };
     }
 
     private static SnapshotMatchEvent? ToMatchEvent(GameWorld world)

@@ -293,7 +293,7 @@
     <value>Create room</value>
   </data>
   <data name="рывок" xml:space="preserve">
-    <value>dash</value>
+    <value>Dash</value>
   </data>
   <data name="пауза и меню матча" xml:space="preserve">
     <value>pause and match menu</value>
@@ -1116,6 +1116,39 @@
   </data>
   <data name="с" xml:space="preserve">
     <value>s</value>
+  </data>
+  <data name="Следующий урок" xml:space="preserve">
+    <value>Next lesson</value>
+  </data>
+  <data name="Выстрелы" xml:space="preserve">
+    <value>Shots</value>
+  </data>
+  <data name="Броски копья" xml:space="preserve">
+    <value>Spear throws</value>
+  </data>
+  <data name="Перезарядка магазина" xml:space="preserve">
+    <value>Magazine reload</value>
+  </data>
+  <data name="Перезарядка копья" xml:space="preserve">
+    <value>Spear reload</value>
+  </data>
+  <data name="Ускорение" xml:space="preserve">
+    <value>Boost</value>
+  </data>
+  <data name="Катапультироваться" xml:space="preserve">
+    <value>Eject</value>
+  </data>
+  <data name="Приземлиться" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="Возродиться у маяка" xml:space="preserve">
+    <value>Respawn at the beacon</value>
+  </data>
+  <data name="Выполните 5 выстрелов из биплана" xml:space="preserve">
+    <value>Fire 5 shots from the biplane</value>
+  </data>
+  <data name="Бросьте копьё 3 раза" xml:space="preserve">
+    <value>Throw the spear 3 times</value>
   </data>
   <data name="Выстрелите из биплана" xml:space="preserve">
     <value>Fire the biplane</value>

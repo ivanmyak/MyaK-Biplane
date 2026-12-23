@@ -92,6 +92,11 @@ public sealed class GameSession
     public void ConfirmTrainingIntro() => _world.ConfirmTrainingIntro();
 
     /// <summary>
+    /// Переводит обучение к следующему уроку после выполнения всех подзадач.
+    /// </summary>
+    public void AdvanceTrainingIntro() => _world.AdvanceTrainingIntro();
+
+    /// <summary>
     /// Обновляет сессию на основе ввода игрока и прошедшего времени.
     /// </summary>
     /// <param name="input">Ввод игрока.</param>

@@ -1514,18 +1514,26 @@ html.has-gamepad .help-touch {
 
 .training-panel {
     position: absolute;
-    top: calc(1rem + var(--tg-safe-top, 0px));
-    right: calc(1rem + var(--tg-safe-right, 0px));
+    top: calc(3.2rem + var(--tg-safe-top, 0px));
+    left: calc(1rem + var(--tg-safe-left, 0px));
     z-index: 2;
-    width: min(18rem, calc(100vw - 7rem));
+    width: min(18rem, calc(100vw - 2rem));
     padding: 0.65rem 0.8rem;
     border: 1px solid var(--floating-border);
     border-radius: 0.7rem;
     background: var(--floating-bg);
     color: var(--floating-text);
     text-align: left;
-    pointer-events: none;
+    pointer-events: auto;
     backdrop-filter: blur(8px);
+}
+
+.training-panel > summary {
+    cursor: pointer;
+}
+
+.training-panel > summary::marker {
+    color: var(--cyan);
 }
 
 .training-panel-title {
@@ -1535,6 +1543,11 @@ html.has-gamepad .help-touch {
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
+}
+
+.training-next-button {
+    width: 100%;
+    margin-bottom: 0.45rem;
 }
 
 .training-task-list {
@@ -1558,6 +1571,11 @@ html.has-gamepad .help-touch {
 
 .training-task-list li.is-done {
     color: var(--cyan);
+}
+
+.training-task-list li.is-done span,
+.training-task-list li.is-done strong {
+    text-decoration: line-through;
 }
 
 .training-task-list strong,
@@ -2768,6 +2786,14 @@ html.needs-landscape .telegram-rotate-overlay {
         left: calc(0.45rem + var(--tg-safe-left, 0px));
         padding: 0.25rem 0.45rem;
         font-size: 0.66rem;
+    }
+
+    .training-panel {
+        top: calc(2.35rem + var(--tg-safe-top, 0px));
+        left: calc(0.45rem + var(--tg-safe-left, 0px));
+        width: min(16rem, calc(100vw - 0.9rem));
+        padding: 0.45rem 0.6rem;
+        font-size: 0.7rem;
     }
 
     .game-meta {
