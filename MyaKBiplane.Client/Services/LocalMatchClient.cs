@@ -167,6 +167,23 @@ public sealed class LocalMatchClient : IMatchClient
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Переводит обучение к следующему уроку после выполнения всех подзадач
+    /// текущего задания.
+    /// </summary>
+    public Task AdvanceTrainingIntroAsync()
+    {
+        if (_session is null || _room.Status != "playing")
+        {
+            return Task.CompletedTask;
+        }
+
+        _session.AdvanceTrainingIntro();
+        _snapshotJson = _session.CreateSnapshotJson();
+        SnapshotReceived?.Invoke(_snapshotJson);
+        return Task.CompletedTask;
+    }
+
     /// <inheritdoc />
     public Task OfferRematchAsync()
     {

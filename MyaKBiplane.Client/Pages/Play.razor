@@ -584,24 +584,55 @@
     @if (IsTraining && _room is not null && _room.Status == "playing"
          && _training is not null && string.IsNullOrEmpty(_training.Intro))
     {
-        <div class="training-panel">
+        <details class="training-panel" open>
+            <summary class="training-panel-title">
+                @if (!string.IsNullOrEmpty(_training.Task))
+                {
+                    @($"{L["Обучение управлению"]} · {TrainingTaskCounter}")
+                }
+                else if (_trainingMode == TrainingMode.Expert)
+                {
+                    @L["Задания Эксперт обучения"]
+                }
+                else
+                {
+                    @L["Обычное обучение"]
+                }
+            </summary>
             @if (!string.IsNullOrEmpty(_training.Task))
             {
-                <p class="training-panel-title">@L["Обучение управлению"] · @TrainingTaskCounter</p>
-                <p class="training-task-line">
-                    <span>@TrainingTaskText</span>
-                </p>
-                @if (_training.Task == "controls")
+                @if (_training.TaskComplete)
+                {
+                    <button type="button"
+                            class="button button-primary button-small training-next-button"
+                            disabled="@_busy"
+                            @onclick="AdvanceTrainingIntroAsync">
+                        @L["Следующий урок"]
+                    </button>
+                }
+                else
                 {
                     <p class="training-task-line">
-                        <span>@L["Управление"]</span>
-                        <strong>@ControlProgressLabel</strong>
+                        <span>@TrainingTaskText</span>
                     </p>
                 }
+                <ul class="training-task-list">
+                    @foreach (var subtask in _training.Subtasks)
+                    {
+                        var progress = SubtaskProgress(subtask);
+
+                        <li class="@(subtask.Done ? "is-done" : string.Empty)">
+                            <span>@SubtaskLabel(subtask)</span>
+                            @if (!string.IsNullOrEmpty(progress))
+                            {
+                                <strong>@progress</strong>
+                            }
+                        </li>
+                    }
+                </ul>
             }
             else if (_trainingMode == TrainingMode.Expert)
             {
-                <p class="training-panel-title">@L["Задания Эксперт обучения"]</p>
                 <ul class="training-task-list">
                     <li class="@(_training.Canopy >= _training.Goal ? "is-done" : string.Empty)">
                         <span>@L["Сбейте купол парашюта"]</span>
@@ -619,7 +650,6 @@
             }
             else
             {
-                <p class="training-panel-title">@L["Обычное обучение"]</p>
                 @switch (_training.Stage)
                 {
                     case "targets":
@@ -645,7 +675,7 @@
                         break;
                 }
             }
-        </div>
+        </details>
     }
 </div>
 
@@ -865,16 +895,32 @@
 
     private string TrainingTaskText => TrainingTaskTextFor(_training?.Task);
 
-    private string ControlProgressLabel => _training is null
-        ? string.Empty
-        : $"{_training.ControlSeconds:0.0} / {_training.ControlGoal:0} {L["с"]}";
+    private string SubtaskLabel(SnapshotTrainingSubtask subtask) => subtask.Id switch
+    {
+        "control" => L["Управление"],
+        "fire" => _kind == PlaneKind.Biplane ? L["Выстрелы"] : L["Броски копья"],
+        "reload" => _kind == PlaneKind.Biplane ? L["Перезарядка магазина"] : L["Перезарядка копья"],
+        "boost" => _kind == PlaneKind.Biplane ? L["Ускорение"] : L["рывок"],
+        "eject" => L["Катапультироваться"],
+        "parachute" => L["Раскрыть парашют"],
+        "land" => L["Приземлиться"],
+        "respawn" => L["Возродиться у маяка"],
+        _ => subtask.Id
+    };
+
+    private string SubtaskProgress(SnapshotTrainingSubtask subtask) => subtask.Id switch
+    {
+        "control" => $"{subtask.Progress:0.0} / {subtask.Goal:0} {L["с"]}",
+        "fire" => $"{subtask.Progress:0} / {subtask.Goal:0}",
+        _ => string.Empty
+    };
 
     private string TrainingTaskTextFor(string? stage) => stage switch
     {
         "controls" when _kind == PlaneKind.Biplane => L["Удерживайте управление 5 секунд, не разбиваясь"],
         "controls" => L["Управляйте аппаратом 5 секунд, не разбиваясь"],
-        "fire" when _kind == PlaneKind.Biplane => L["Выстрелите из биплана"],
-        "fire" => L["Бросьте копьё"],
+        "fire" when _kind == PlaneKind.Biplane => L["Выполните 5 выстрелов из биплана"],
+        "fire" => L["Бросьте копьё 3 раза"],
         "reload" when _kind == PlaneKind.Biplane => L["Перезарядите магазин"],
         "reload" => L["Дождитесь окончания перезарядки копья"],
         "boost" when _kind == PlaneKind.Biplane => L["Используйте ускорение"],
@@ -1662,6 +1708,11 @@
             ? RunAsync(() => local.ConfirmTrainingIntroAsync())
             : Task.CompletedTask;
 
+    private Task AdvanceTrainingIntroAsync() =>
+        _client is LocalMatchClient local && IsTraining
+            ? RunAsync(() => local.AdvanceTrainingIntroAsync())
+            : Task.CompletedTask;
+
     private Task OfferRematchAsync() =>
         _client is null ? Task.CompletedTask : RunAsync(() => _client.OfferRematchAsync());
 
@@ -2188,11 +2239,46 @@
             && left.Intro == right.Intro
             && left.Task == right.Task
             && left.Goal == right.Goal
+            && left.ControlSeconds == right.ControlSeconds
+            && left.ControlGoal == right.ControlGoal
             && left.Hits == right.Hits
             && left.Canopy == right.Canopy
             && left.Parachute == right.Parachute
             && left.Ground == right.Ground
-            && left.Completed == right.Completed;
+            && left.Completed == right.Completed
+            && left.TaskComplete == right.TaskComplete
+            && SubtasksEqual(left.Subtasks, right.Subtasks);
+    }
+
+    private static bool SubtasksEqual(
+        SnapshotTrainingSubtask[]? left,
+        SnapshotTrainingSubtask[]? right)
+    {
+        if (left is null || right is null)
+        {
+            return left is null && right is null;
+        }
+
+        if (left.Length != right.Length)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < left.Length; i++)
+        {
+            var a = left[i];
+            var b = right[i];
+
+            if (a.Id != b.Id
+                || a.Progress != b.Progress
+                || a.Goal != b.Goal
+                || a.Done != b.Done)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void OnConnectionClosed(string reason)

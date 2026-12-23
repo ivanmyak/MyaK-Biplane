@@ -87,6 +87,17 @@ public sealed class SnapshotTraining
     public string Stage { get; init; } = string.Empty;
 
     /// <summary>
+    /// Возвращает или задаёт значение, указывающее, что все подзадачи
+    /// текущего задания обучения выполнены и можно перейти к следующему уроку.
+    /// </summary>
+    public bool TaskComplete { get; init; }
+
+    /// <summary>
+    /// Возвращает или задаёт подзадачи текущего задания обучения.
+    /// </summary>
+    public SnapshotTrainingSubtask[] Subtasks { get; init; } = [];
+
+    /// <summary>
     /// Возвращает или задаёт текущее открытое окно обучения управлению: <c>controls</c>,
     /// <c>fire</c>, <c>reload</c>, <c>boost</c>, <c>eject</c> или <c>respawn</c>.
     /// Пустая строка означает, что окно сейчас не показано.
@@ -127,6 +138,28 @@ public sealed class SnapshotTraining
 
     /// <summary>Завершено ли обучение.</summary>
     public bool Completed { get; init; }
+}
+
+/// <summary>
+/// Подзадача текущего задания обучения.
+/// </summary>
+public sealed class SnapshotTrainingSubtask
+{
+    /// <summary>
+    /// Возвращает или задаёт идентификатор подзадачи: <c>control</c>, <c>fire</c>,
+    /// <c>reload</c>, <c>boost</c>, <c>eject</c>, <c>parachute</c>, <c>land</c>
+    /// или <c>respawn</c>.
+    /// </summary>
+    public string Id { get; init; } = string.Empty;
+
+    /// <summary>Возвращает или задаёт текущий прогресс подзадачи.</summary>
+    public float Progress { get; init; }
+
+    /// <summary>Возвращает или задаёт целевое значение прогресса подзадачи.</summary>
+    public float Goal { get; init; }
+
+    /// <summary>Возвращает или задаёт значение, указывающее, выполнена ли подзадача.</summary>
+    public bool Done { get; init; }
 }
 
 /// <summary>

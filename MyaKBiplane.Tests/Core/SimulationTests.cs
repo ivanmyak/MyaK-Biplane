@@ -1273,7 +1273,7 @@ public sealed class TrainingTests
         {
             case TrainingIntroStage.Controls:
                 for (var step = 0; step < 600
-                    && world.TrainingIntroStage == TrainingIntroStage.Controls; step++)
+                    && !world.IsTrainingIntroActionComplete; step++)
                 {
                     // Держим аппарат в воздухе: этап требует именно управления,
                     // а не выживания после падения.
@@ -1289,19 +1289,34 @@ public sealed class TrainingTests
                 break;
 
             case TrainingIntroStage.Fire:
-                world.Step(new PlayerInput { Fire = true }, default, 1f / 60f);
-
-                if (kind == PlaneKind.Pterodactyl)
+                if (kind == PlaneKind.Biplane)
                 {
-                    // Копьё бросается в момент отпускания огня после заряда.
-                    world.Step(default, default, 1f / 60f);
+                    for (var step = 0; step < 1200
+                        && !world.IsTrainingIntroActionComplete; step++)
+                    {
+                        KeepPlayerAirborne(world);
+                        world.Step(new PlayerInput { Fire = true }, default, 1f / 60f);
+                    }
+                }
+                else
+                {
+                    for (var step = 0; step < 3000
+                        && !world.IsTrainingIntroActionComplete; step++)
+                    {
+                        KeepPlayerAirborne(world);
+                        var plane = world.ActivePlane(0);
+                        var fire = plane is not null
+                            && plane.ReloadRemaining <= 0f
+                            && plane.Charge <= 0f;
+                        world.Step(new PlayerInput { Fire = fire }, default, 1f / 60f);
+                    }
                 }
 
                 break;
 
             case TrainingIntroStage.Reload:
-                for (var step = 0; step < 400
-                    && world.TrainingIntroStage == TrainingIntroStage.Reload; step++)
+                for (var step = 0; step < 900
+                    && !world.IsTrainingIntroActionComplete; step++)
                 {
                     // Удерживаем аппарат в воздухе, чтобы проверять именно
                     // перезарядку, а не падение на землю.
@@ -1323,8 +1338,12 @@ public sealed class TrainingTests
             case TrainingIntroStage.EjectParachute:
                 world.Step(new PlayerInput { Eject = true }, default, 1f / 60f);
                 Assert.Equal(PilotState.Falling, world.Pilot(0).State);
+                Assert.True(world.TrainingEjected);
+                Assert.False(world.TrainingParachuteOpened);
+                Assert.False(world.IsTrainingIntroActionComplete);
                 world.Step(new PlayerInput { Parachute = true }, default, 1f / 60f);
                 Assert.Equal(PilotState.Parachuting, world.Pilot(0).State);
+                Assert.True(world.TrainingParachuteOpened);
                 break;
 
             case TrainingIntroStage.Respawn:
@@ -1335,8 +1354,47 @@ public sealed class TrainingTests
                     GameBalance.GroundY - GameBalance.PilotRadius);
                 pilot.Velocity = Vector2.Zero;
                 world.Step(default, default, 1f / 60f);
+                Assert.True(world.TrainingLanded);
+                Assert.True(world.TrainingRespawned);
                 break;
         }
+
+        Assert.True(world.IsTrainingIntroActionComplete);
+    }
+
+    /// <summary>
+    /// Делает ровно один засчитанный выстрел или бросок копья на этапе стрельбы.
+    /// </summary>
+    /// <param name="world">Мир обучения.</param>
+    /// <param name="kind">Класс аппарата игрока.</param>
+    private static void PerformSingleTrainingShot(GameWorld world, PlaneKind kind)
+    {
+        var plane = world.ActivePlane(0)!;
+
+        if (kind == PlaneKind.Biplane)
+        {
+            for (var step = 0; step < 120 && plane.FireCooldown > 0f; step++)
+            {
+                KeepPlayerAirborne(world);
+                world.Step(default, default, 1f / 60f);
+            }
+
+            KeepPlayerAirborne(world);
+            world.Step(new PlayerInput { Fire = true }, default, 1f / 60f);
+            return;
+        }
+
+        for (var step = 0; step < 600
+            && (plane.ReloadRemaining > 0f || plane.Charge > 0f); step++)
+        {
+            KeepPlayerAirborne(world);
+            world.Step(default, default, 1f / 60f);
+        }
+
+        KeepPlayerAirborne(world);
+        world.Step(new PlayerInput { Fire = true }, default, 1f / 60f);
+        KeepPlayerAirborne(world);
+        world.Step(default, default, 1f / 60f);
     }
 
     /// <summary>
@@ -1368,6 +1426,11 @@ public sealed class TrainingTests
         {
             ConfirmTrainingPrompt(world, stage);
             PerformTrainingIntroAction(world, stage, kind);
+            Assert.True(world.IsTrainingIntroActionComplete);
+            Assert.True(world.IsTrainingIntroActionActive);
+            Assert.Equal(stage, world.TrainingIntroStage);
+
+            world.AdvanceTrainingIntro();
 
             if (stage != TrainingIntroStage.Respawn)
             {
@@ -1451,6 +1514,12 @@ public sealed class TrainingTests
 
             PerformTrainingIntroAction(world, stage, kind);
 
+            Assert.True(world.IsTrainingIntroActionComplete);
+            Assert.True(world.IsTrainingIntroActionActive);
+            Assert.Equal(stage, world.TrainingIntroStage);
+
+            world.AdvanceTrainingIntro();
+
             if (stage != TrainingIntroStage.Respawn)
             {
                 Assert.True(world.IsTrainingIntroPromptOpen);
@@ -1514,11 +1583,17 @@ public sealed class TrainingTests
         Assert.InRange(world.TrainingControlSeconds, 2.4f, 2.6f);
         Assert.Equal(TrainingIntroStage.Controls, world.TrainingIntroStage);
 
-        for (var i = 0; i < 160 && world.TrainingIntroStage == TrainingIntroStage.Controls; i++)
+        for (var i = 0; i < 160 && !world.IsTrainingIntroActionComplete; i++)
         {
             KeepPlayerAirborne(world);
             world.Step(new PlayerInput { Thrust = 1f }, default, 1f / 60f);
         }
+
+        Assert.True(world.IsTrainingIntroActionComplete);
+        Assert.Equal(TrainingIntroStage.Controls, world.TrainingIntroStage);
+        Assert.True(world.IsTrainingIntroActionActive);
+
+        world.AdvanceTrainingIntro();
 
         Assert.Equal(TrainingIntroStage.Fire, world.TrainingIntroStage);
         Assert.True(world.IsTrainingIntroPromptOpen);
@@ -1553,6 +1628,73 @@ public sealed class TrainingTests
 
         Assert.Equal(0f, world.TrainingControlSeconds);
         Assert.Equal(TrainingIntroStage.Controls, world.TrainingIntroStage);
+    }
+
+    /// <summary>
+    /// Этап стрельбы требует несколько выстрелов или бросков копья и не
+    /// переводит к следующему уроку до достижения цели класса аппарата.
+    /// </summary>
+    /// <param name="kind">Класс аппарата игрока.</param>
+    /// <param name="goal">Сколько выстрелов или бросков нужно сделать.</param>
+    [Theory]
+    [InlineData(PlaneKind.Biplane, GameWorld.TrainingFireBiplaneGoal)]
+    [InlineData(PlaneKind.Pterodactyl, GameWorld.TrainingFirePterodactylGoal)]
+    public void TrainingFire_RequiresMultipleShotsBeforeNextLesson(
+        PlaneKind kind,
+        int goal)
+    {
+        var world = new GameWorld(seed: 45, rules: new MatchRules { Training = TrainingMode.Normal });
+        world.Reset(kind, GameWorld.Opposite(kind), secondIsBot: true);
+        TestSetup.ReadyPlane(world, 0);
+
+        foreach (var stage in TrainingIntroStages)
+        {
+            if (stage == TrainingIntroStage.Fire)
+            {
+                break;
+            }
+
+            ConfirmTrainingPrompt(world, stage);
+            PerformTrainingIntroAction(world, stage, kind);
+            world.AdvanceTrainingIntro();
+        }
+
+        ConfirmTrainingPrompt(world, TrainingIntroStage.Fire);
+
+        Assert.Equal(TrainingIntroStage.Fire, world.TrainingIntroStage);
+        Assert.False(world.IsTrainingIntroActionComplete);
+        Assert.Equal(0, world.TrainingFireShots);
+        Assert.Equal(goal, world.TrainingFireGoal);
+
+        // Пока цель не достигнута, переход к следующему уроку игнорируется.
+        world.AdvanceTrainingIntro();
+
+        Assert.Equal(TrainingIntroStage.Fire, world.TrainingIntroStage);
+        Assert.True(world.IsTrainingIntroActionActive);
+        Assert.False(world.IsTrainingIntroPromptOpen);
+
+        for (var shot = 1; shot <= goal; shot++)
+        {
+            PerformSingleTrainingShot(world, kind);
+
+            Assert.Equal(shot, world.TrainingFireShots);
+
+            if (shot < goal)
+            {
+                Assert.False(world.IsTrainingIntroActionComplete);
+                world.AdvanceTrainingIntro();
+                Assert.Equal(TrainingIntroStage.Fire, world.TrainingIntroStage);
+                Assert.False(world.IsTrainingIntroPromptOpen);
+            }
+        }
+
+        Assert.True(world.IsTrainingIntroActionComplete);
+        Assert.Equal(goal, world.TrainingFireShots);
+
+        world.AdvanceTrainingIntro();
+
+        Assert.Equal(TrainingIntroStage.Reload, world.TrainingIntroStage);
+        Assert.True(world.IsTrainingIntroPromptOpen);
     }
 
     /// <summary>
@@ -1983,12 +2125,23 @@ public sealed class TrainingTests
                 TrainingIntroStage.Respawn => "respawn",
                 _ => string.Empty
             };
+            string[] expectedSubtasks = stage switch
+            {
+                TrainingIntroStage.Controls => ["control"],
+                TrainingIntroStage.Fire => ["fire"],
+                TrainingIntroStage.Reload => ["reload"],
+                TrainingIntroStage.Boost => ["boost"],
+                TrainingIntroStage.EjectParachute => ["eject", "parachute"],
+                TrainingIntroStage.Respawn => ["land", "respawn"],
+                _ => []
+            };
             training = SnapshotFactory.Create(world, 0, "playing").Training;
 
             Assert.NotNull(training);
             Assert.Equal("intro", training!.Stage);
             Assert.Equal(stageName, training.Intro);
             Assert.Equal(string.Empty, training.Task);
+            Assert.False(training.TaskComplete);
 
             ConfirmTrainingPrompt(world, stage);
             training = SnapshotFactory.Create(world, 0, "playing").Training;
@@ -1997,8 +2150,27 @@ public sealed class TrainingTests
             Assert.Equal("intro", training!.Stage);
             Assert.Equal(string.Empty, training.Intro);
             Assert.Equal(stageName, training.Task);
+            Assert.False(training.TaskComplete);
+            Assert.Equal(expectedSubtasks.Length, training.Subtasks.Length);
+
+            for (var i = 0; i < expectedSubtasks.Length; i++)
+            {
+                Assert.Equal(expectedSubtasks[i], training.Subtasks[i].Id);
+                Assert.False(training.Subtasks[i].Done);
+            }
 
             PerformTrainingIntroAction(world, stage, kind);
+            training = SnapshotFactory.Create(world, 0, "playing").Training;
+
+            Assert.NotNull(training);
+            Assert.True(training!.TaskComplete);
+
+            foreach (var subtask in training.Subtasks)
+            {
+                Assert.True(subtask.Done);
+            }
+
+            world.AdvanceTrainingIntro();
         }
 
         training = SnapshotFactory.Create(world, 0, "playing").Training;

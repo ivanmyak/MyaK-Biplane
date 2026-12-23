@@ -32,11 +32,27 @@ public sealed class GameWorld
     private bool _trainingLeftAircraft;
     private bool _trainingIntroRespawned;
     private float _trainingControlSeconds;
+    private int _trainingFireShots;
+    private bool _trainingReloadDone;
+    private bool _trainingBoostDone;
+    private bool _trainingEjected;
+    private bool _trainingParachuteOpened;
+    private bool _trainingLanded;
 
     /// <summary>
     /// Цель по попаданиям в воздушные мишени обычного обучения.
     /// </summary>
     public const int TrainingTargetGoal = 5;
+
+    /// <summary>
+    /// Сколько выстрелов нужно сделать на этапе стрельбы биплана.
+    /// </summary>
+    public const int TrainingFireBiplaneGoal = 5;
+
+    /// <summary>
+    /// Сколько бросков копья нужно сделать на этапе стрельбы птеродактиля.
+    /// </summary>
+    public const int TrainingFirePterodactylGoal = 3;
 
     /// <summary>
     /// Сколько секунд игрок должен управлять аппаратом на этапе обучения
@@ -152,6 +168,49 @@ public sealed class GameWorld
     /// </summary>
     public float TrainingControlSeconds => _trainingControlSeconds;
 
+    /// <summary>Число засчитанных выстрелов или бросков на этапе стрельбы.</summary>
+    public int TrainingFireShots => _trainingFireShots;
+
+    /// <summary>
+    /// Сколько выстрелов или бросков нужно на этапе стрельбы для класса игрока.
+    /// </summary>
+    public int TrainingFireGoal => _pilots[0].Kind == PlaneKind.Biplane
+        ? TrainingFireBiplaneGoal
+        : TrainingFirePterodactylGoal;
+
+    /// <summary>Выполнена ли перезарядка на текущем этапе обучения.</summary>
+    public bool TrainingReloadDone => _trainingReloadDone;
+
+    /// <summary>Использовал ли игрок ускорение или рывок на текущем этапе.</summary>
+    public bool TrainingBoostDone => _trainingBoostDone;
+
+    /// <summary>Катапультировался ли игрок на текущем этапе обучения.</summary>
+    public bool TrainingEjected => _trainingEjected;
+
+    /// <summary>Раскрыл ли игрок парашют на текущем этапе обучения.</summary>
+    public bool TrainingParachuteOpened => _trainingParachuteOpened;
+
+    /// <summary>Приземлился ли игрок на текущем этапе обучения.</summary>
+    public bool TrainingLanded => _trainingLanded;
+
+    /// <summary>Возродился ли игрок на текущем этапе обучения.</summary>
+    public bool TrainingRespawned => _trainingIntroRespawned;
+
+    /// <summary>
+    /// Выполнены ли все подзадачи текущего задания обучения управлению.
+    /// </summary>
+    public bool IsTrainingIntroActionComplete => IsTrainingIntroActionActive
+        && TrainingIntroStage switch
+        {
+            TrainingIntroStage.Controls => _trainingControlSeconds >= TrainingControlGoalSeconds,
+            TrainingIntroStage.Fire => _trainingFireShots >= TrainingFireGoal,
+            TrainingIntroStage.Reload => _trainingReloadDone,
+            TrainingIntroStage.Boost => _trainingBoostDone,
+            TrainingIntroStage.EjectParachute => _trainingEjected && _trainingParachuteOpened,
+            TrainingIntroStage.Respawn => _trainingLanded && _trainingIntroRespawned,
+            _ => false
+        };
+
     /// <summary>Текущий этап обычного обучения.</summary>
     public TrainingNormalStage NormalTrainingStage { get; private set; }
 
@@ -255,8 +314,7 @@ public sealed class GameWorld
         ExpertParachuteHits = 0;
         ExpertGroundHits = 0;
         _trainingLeftAircraft = false;
-        _trainingIntroRespawned = false;
-        _trainingControlSeconds = 0f;
+        ResetTrainingIntroProgress();
         TrainingIntroStage = Rules.Training == TrainingMode.None
             ? TrainingIntroStage.None
             : TrainingIntroStage.Controls;
@@ -300,6 +358,20 @@ public sealed class GameWorld
     }
 
     /// <summary>
+    /// Переводит обучение управлению к следующему этапу после выполнения всех
+    /// подзадач текущего задания. Пока подзадачи не выполнены, вызов игнорируется.
+    /// </summary>
+    public void AdvanceTrainingIntro()
+    {
+        if (!IsTrainingIntroActionComplete || Status == MatchStatus.Finished)
+        {
+            return;
+        }
+
+        CompleteTrainingIntroAction();
+    }
+
+    /// <summary>
     /// Завершает задание текущего этапа и показывает окно следующего этапа
     /// либо запускает бой с ботом после последнего задания.
     /// </summary>
@@ -330,12 +402,25 @@ public sealed class GameWorld
             case TrainingIntroStage.Respawn:
                 TrainingIntroStage = TrainingIntroStage.None;
                 TrainingIntroPhase = TrainingIntroPhase.None;
-                _trainingIntroRespawned = false;
+                ResetTrainingIntroProgress();
                 StartTrainingCombat();
                 return;
         }
 
+        ResetTrainingIntroProgress();
         TrainingIntroPhase = TrainingIntroPhase.Prompt;
+    }
+
+    private void ResetTrainingIntroProgress()
+    {
+        _trainingControlSeconds = 0f;
+        _trainingFireShots = 0;
+        _trainingReloadDone = false;
+        _trainingBoostDone = false;
+        _trainingEjected = false;
+        _trainingParachuteOpened = false;
+        _trainingLanded = false;
+        _trainingIntroRespawned = false;
     }
 
     /// <summary>
@@ -435,7 +520,7 @@ public sealed class GameWorld
     /// <param name="dt">Длительность шага в секундах.</param>
     private void UpdateTrainingIntroAction(PlayerInput input, float dt)
     {
-        if (!IsTrainingIntroActionActive)
+        if (!IsTrainingIntroActionActive || IsTrainingIntroActionComplete)
         {
             return;
         }
@@ -466,20 +551,24 @@ public sealed class GameWorld
                         _trainingControlSeconds + dt);
                 }
 
-                if (_trainingControlSeconds >= TrainingControlGoalSeconds)
+                return;
+            }
+            case TrainingIntroStage.Fire:
+            {
+                var goal = TrainingFireGoal;
+
+                foreach (var gameEvent in _events)
                 {
-                    CompleteTrainingIntroAction();
+                    if (gameEvent.Type == GameEventType.Shot
+                        && gameEvent.Slot == 0
+                        && _trainingFireShots < goal)
+                    {
+                        _trainingFireShots++;
+                    }
                 }
 
                 return;
             }
-            case TrainingIntroStage.Fire:
-                if (HasPlayerEvent(GameEventType.Shot))
-                {
-                    CompleteTrainingIntroAction();
-                }
-
-                return;
             case TrainingIntroStage.Reload:
             {
                 var plane = ActivePlane(0);
@@ -490,7 +579,7 @@ public sealed class GameWorld
                         ? plane.Ammo >= plane.MagazineSize
                         : plane.ReloadRemaining <= 0f))
                 {
-                    CompleteTrainingIntroAction();
+                    _trainingReloadDone = true;
                 }
 
                 return;
@@ -498,21 +587,28 @@ public sealed class GameWorld
             case TrainingIntroStage.Boost:
                 if (HasPlayerEvent(GameEventType.Boost) || HasPlayerEvent(GameEventType.Dash))
                 {
-                    CompleteTrainingIntroAction();
+                    _trainingBoostDone = true;
                 }
 
                 return;
             case TrainingIntroStage.EjectParachute:
-                if (_pilots[0].State == PilotState.Parachuting)
+                if (HasPlayerEvent(GameEventType.Eject))
                 {
-                    CompleteTrainingIntroAction();
+                    _trainingEjected = true;
+                }
+
+                if (HasPlayerEvent(GameEventType.ParachuteOpened)
+                    || _pilots[0].State == PilotState.Parachuting)
+                {
+                    _trainingParachuteOpened = true;
                 }
 
                 return;
             case TrainingIntroStage.Respawn:
-                if (_trainingIntroRespawned)
+                if (_pilots[0].State == PilotState.OnGround
+                    || HasPlayerEvent(GameEventType.Landed))
                 {
-                    CompleteTrainingIntroAction();
+                    _trainingLanded = true;
                 }
 
                 return;
@@ -1553,6 +1649,7 @@ public sealed class GameWorld
             && TrainingIntroStage == TrainingIntroStage.Respawn)
         {
             _trainingIntroRespawned = true;
+            _trainingLanded = true;
         }
 
         if (Rules.Training == TrainingMode.Normal
@@ -1586,7 +1683,8 @@ public sealed class GameWorld
 
         if (plane.Slot == 0
             && IsTrainingIntroActionActive
-            && TrainingIntroStage == TrainingIntroStage.Controls)
+            && TrainingIntroStage == TrainingIntroStage.Controls
+            && _trainingControlSeconds < TrainingControlGoalSeconds)
         {
             // Разбился — счётчик управления начинается заново.
             _trainingControlSeconds = 0f;
